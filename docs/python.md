@@ -1,8 +1,16 @@
-# Running Behemoth-QC from Python
+# Running Behemoth from Python
 
-**[Input examples](../examples)** · [Methods and capabilities](../README.md#methods) · [Building a wheel](../packaging/README.md#python-wheels) · [GFN1-xTB functions](methods/gfn1-xtb.md#python-interface)
+**[Python examples and matching inputs](../python_examples/README.md)** · [Native inputs](../examples) · [Methods and capabilities](../README.md#methods) · [Building a wheel](../packaging/README.md#python-wheels) · [GFN1-xTB functions](methods/gfn1-xtb.md#python-interface)
 
 The distribution is called `behemoth-qc`. Import it as `behemoth`. The wheel includes the native calculation driver. You can run an existing input unchanged, write it as multiline text or build it from Python values. All three routes use the same Rust parser, method defaults, derivative selection and numerical routines as the executable. Available methods depend on the features built into the installed extension. Methods that use external programs still need those programs.
+
+## Installation
+
+**Local source** · Install the [native prerequisites](../README.md#build-on-linux) and Python development headers, then run the following command from the repository root in a virtual environment.
+
+```sh
+python -m pip install .
+```
 
 ## Start with an input file
 
@@ -14,9 +22,12 @@ import behemoth as bh
 path = "examples/hf/water_energy.inp"
 print(bh.check_file(path).stdout)
 water = bh.run_file(path, workdir="runs/water")
-print(water["energy_hartree"])
-print(water.stdout)
+energy = water["energy_hartree"]
 ```
+
+`run`, `run_file` and `run_args` print the native Behemoth output as the job runs. The report already includes the SCF iterations, energy and timings. Printing `water.stdout` would repeat it. The call also keeps the unrounded energy in `water["energy_hartree"]`.
+
+For a batch job, use `water = bh.run_file(path, stream=False)` to capture both output streams silently. You can save the report with `Path("water.out").write_text(water.stdout, encoding="utf-8")` after importing `Path` from `pathlib`.
 
 Pass a file path to `run_file` or `check_file`. An `xyzfile` next to the input stays accessible when you select a different output directory. You can also use `.kinetics.toml` and `.vibronic.toml` files. For a matrix transport model, use `run_file("model.json")` directly. This JSON workflow has no separate preflight.
 
@@ -157,7 +168,7 @@ A successful call returns a `Result`. Use `print(result)` for a short summary, `
 | `result.driver`, `result.check_only` | Dispatch path and preflight flag |
 | `result.workdir`, `result.files` | Working directory and its new or changed top-level entries, as paths |
 
-A counterpoise job stores complex and interaction energies under `result["counterpoise"]`, grouped by method. The signed basis set superposition error is the uncorrected interaction energy minus the corrected one. A `scan` returns the point index, requested and reached coordinates (ångström or degrees), status and energies at every attempted point. Check each status before fitting a potential.
+A [counterpoise job](counterpoise.md) stores complex and interaction energies under `result["counterpoise"]`, grouped by method. The signed basis set superposition error is the uncorrected interaction energy minus the corrected one. A `scan` returns the point index, requested and reached coordinates (ångström or degrees), status and energies at every attempted point. Check each status before fitting a potential.
 
 The `thermal_ks`, `constrained_dft` and `omega_tuning` entries also give direct access to the corresponding JSON traces. Other drivers can return records such as `casscf`, `nevpt2`, `ring_series`, `dynamics`, `kinetics` or `spectroscopy`. The complete report remains available even when a particular table has no dictionary representation. Preserve the output files if you need trajectories, spectra or other arrays written to disk.
 
@@ -173,7 +184,7 @@ Pass `timeout` in seconds. A failed native calculation raises `CalculationError`
 try:
     result = bh.run(h2, workdir="runs/check-gradient", timeout=120)
 except bh.CalculationError as error:
-    print(error.returncode, error.stderr, error.files)
+    print(error.returncode, error.files)
     raise
 ```
 

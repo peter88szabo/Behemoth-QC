@@ -106,6 +106,7 @@ systems.
 
 | Feature | Input or control | What you can calculate |
 |---|---|---|
+| [Counterpoise correction](docs/counterpoise.md) | `todo = Counterpoise`, `@counterpoise` | Calculate interaction energies with and without the Boys–Bernardi correction for basis set superposition error. [Water dimer input](examples/pt2/water_dimer_counterpoise_mp2.inp) · [Python](python_examples/water_dimer_counterpoise_mp2.py) |
 | [Geometry optimization](examples/hf/water_opt.inp) | `Opt`, `Opt Freq` | Find a minimum and optionally check it with harmonic frequencies. |
 | [Searches and reaction paths](docs/input.md#tasks) | `ConformerSearch`, `Scan`, `TS`, `IRC`, `RDA`, `NEB` | Search for conformers and transition states, scan coordinates and follow reaction paths. |
 | [Vibrations and thermochemistry](examples/dft/force_constants/) | `Hessian`, `Freq` | Cartesian force constants, normal modes, IR intensities where available, zero-point energies and [thermal corrections](docs/input.md#thermochemistry). |
@@ -216,27 +217,51 @@ List methods, orbital bases, [fitting sets](docs/basis.md) and named functional 
 
 ### Python example
 
-Calculate the HF energy and analytical gradient of H₂. The coordinates are in ångströms. The Python dictionary named `scf` sets the options inside `@scf`.
+**[Browse Python examples and matching command-line inputs](python_examples/README.md)**
+
+Calculate the first five singlet excitation energies of acetone with PBE0/def2-SVP. Coordinates are in ångströms.
 
 ```python
-import behemoth
+import behemoth as bh
 
-xyz = """
-H  0.000  0.000  0.000
-H  0.000  0.000  0.740
-"""
+result = bh.run(
+    nproc=8,
+    memory=8000,
 
-result = behemoth.run(
-    nproc=2, memory=1024,
-    method="HF", basis="sto-3g", todo="Gradient",
-    charge=0, multi=1, xyz=xyz,
-    scf={"direct_scf": True, "max_iterations": 150},
+    method="RKS PBE0 TDDFT",
+    basis="def2-SVP",
+    todo="Energy",
+
+    charge=0,
+    multi=1,
+    xyz="""
+    C   0.00000000   0.00000000   0.09952603
+    C   0.00000000   1.28064827  -0.69726848
+    C   0.00000000  -1.28064827  -0.69726848
+    O   0.00000000   0.00000000   1.31378294
+    H   0.00000000   2.13623851  -0.02743853
+    H   0.00000000  -2.13623851  -0.02743853
+    H   0.87875797   1.31458431  -1.34408463
+    H  -0.87875797   1.31458431  -1.34408463
+    H   0.87875797  -1.31458431  -1.34408463
+    H  -0.87875797  -1.31458431  -1.34408463
+    """,
+
+    scf={
+        "max_iterations": 150,
+        "energy_threshold": 1e-10,
+        "density_threshold": 1e-8,
+    },
+
+    tddft={
+        "roots": 5,
+    },
 )
-print(result["energy_hartree"])
-print(result["gradient_hartree_per_bohr"])
 ```
 
-Run an existing input with `behemoth.run_file("water.inp")`. The [Python guide](docs/python.md) also covers excited states, combined tasks, result fields and convergence failures.
+The native report shows the excitation energies and oscillator strengths. The `scf` and `tddft` dictionaries correspond to the `@scf` and `@tddft` blocks in the [matching input](examples/response/acetone_pbe0_tddft.inp).
+
+Use `bh.run_file("water.inp")` to run an existing input. The [Python guide](docs/python.md) covers settings, result fields and convergence failures.
 
 ## Use from a Rust application
 

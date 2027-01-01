@@ -12,5 +12,6 @@ multi = 1
 xyzfile = n2_casscf.xyz
 
 @nevpt2
+  variant = sc
   frozen_core = auto
 end

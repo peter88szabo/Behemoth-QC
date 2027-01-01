@@ -134,6 +134,7 @@ Compare grid levels at fixed geometry when studying small energy differences. Ch
 | `todo` value | Requested quantity |
 |---|---|
 | `Energy` | Single-point total energy |
+| [`Counterpoise`](#counterpoise-correction) | Corrected and uncorrected interaction energies and the signed basis set superposition error |
 | `Energy Dipole`, `Energy Orbitals` | Additional reference properties on supported SCF jobs |
 | `Gradient` | Cartesian derivative of the total energy in Hartree per bohr |
 | `Opt` | Minimize the energy, saving the accepted geometries |
@@ -216,6 +217,18 @@ The [spectroscopy guide](spectroscopy.md) covers electronic relaxation, harmonic
 * `todo = Raman` computes static activities on one ground surface. Use restricted HF or Kohn–Sham DFT without an excited-state keyword.
 
 For gas-phase TDDFT or TDA use `spin = singlet` or `spin = triplet` in `@tddft` and keep `multi = 1`. Triplets support spin-free Franck–Condon probabilities with `solver = sticks`. Electric transition intensities vanish. Analytical excited-state force constants are the default where supported. The default `follow = overlap` matches transition densities within the requested root window. The optional `excited_guess` filename is resolved relative to the input. [Electronic adiabatic jobs](../examples/workflows/) also cover correlated methods with gradients.
+
+## Counterpoise correction
+
+For a fixed complex, select `todo = Counterpoise`. Define the fragment membership after the coordinates. In the water dimer, atoms 1–3 belong to the first water and 4–6 to the second.
+
+```text
+@counterpoise
+  fragments = [1-3] [4-6]
+end
+```
+
+Behemoth creates the ghost centres automatically. Read `dE CP` in the final table for the corrected interaction energy. See the [counterpoise guide](counterpoise.md) for fragment charges, multiplicities and the BSSE sign convention, or open the [MP2 input](../examples/pt2/water_dimer_counterpoise_mp2.inp) and [Python example](../python_examples/water_dimer_counterpoise_mp2.py).
 
 ## Solvent and corrections
 
