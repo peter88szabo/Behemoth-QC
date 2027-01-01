@@ -36,17 +36,25 @@ cargo test --release --locked -p behemoth-libxc-src -p behemoth-libecpint-sys
 
 The script leaves three versioned archives in Cargo's `target/package/`
 directory, or `$CARGO_TARGET_DIR/package/` when set. It checks each size,
-extracts the packages outside the checkout, tests both native packages and
-tests molecular and matrix inputs with a temporary debug installation of the CLI.
-Use `--offline` with a populated Cargo cache, `--allow-dirty` for local work,
-or `--archives-only` to skip the installation tests.
+tests both native packages and installs `behemoth-qc` by name into a
+temporary directory. It checks a molecular input and runs a matrix model
+with the installed executable. Use `--allow-dirty` for local work or
+`--archives-only` to skip compilation and installation.
 
-The engine specifies both local paths and exact package versions for its two
-native dependencies. Cargo removes the paths from the normalized manifest.
-While those versions are unpublished, the script supplies command-local
-overrides for packaging and uses the unpacked sources for installation.
-No user Cargo configuration is needed. A lone engine archive therefore needs
-those local overrides until its matching native versions are on crates.io.
+The engine depends on exact versions of the two native packages. Cargo
+removes the workspace paths from the packaged manifest. To test those
+versions before publication, the script builds a temporary directory
+source with `cargo vendor --locked` and adds the unpacked archives with
+their SHA-256 checksums. The packaged engine lockfile must resolve with
+`cargo metadata --frozen`, even with `--archives-only`. Installation uses
+only this temporary source. The script leaves the user's Cargo configuration
+unchanged and deletes the temporary source after verification.
+
+For a fully offline run, cache the complete workspace lockfile first with
+`cargo fetch --locked`, then run `./packaging/build-cargo.sh --offline`.
+Allow about 0.5 GiB of temporary space for the source directory in addition
+to build space. The native packages must be available to anyone installing
+the engine separately.
 
 For a future release, review the three source lists, native licence notices,
 upstream revisions and compressed sizes before enabling publication. Release
