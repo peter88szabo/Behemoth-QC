@@ -165,6 +165,8 @@ local artifacts. The Python package is prepared separately from the Rust crates.
 
 ## First calculation
 
+**[Browse Behemoth input examples](examples/)**
+
 ### Energy and dipole of water
 
 From the repository root, check the [water input](examples/hf/water_energy.inp), then run the HF/def2-SVP calculation.
