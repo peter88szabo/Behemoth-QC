@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import json
 import math
 import os
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional, Tuple
@@ -92,8 +94,57 @@ def _result_fields(record):
     return data
 
 
-def _invoke(args, directory, timeout, *, check_only=False):
-    """Run one bundled driver. Never change cwd or native pools in the host."""
+def _relay(pipe, stream):
+    """Retain the original bytes and forward each available chunk immediately.
+
+    Native tables can use multibyte symbols and progress messages can lack a
+    trailing newline. Decode across chunk boundaries, without line splitting
+    or translating carriage returns. Keep draining if a display goes away.
+    """
+    data = bytearray()
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    while True:
+        chunk = pipe.read1(65536)
+        data.extend(chunk)
+        if stream is not None:
+            try:
+                text = decoder.decode(chunk, final=not chunk)
+                if text:
+                    stream.write(text)
+                    stream.flush()
+            except (OSError, ValueError):
+                stream = None
+        if not chunk:
+            return bytes(data)
+
+
+def _execute_worker(command, directory, timeout, stream):
+    """Run once and drain both pipes concurrently, also on failure or timeout.
+
+    Only the worker changes directory. Respect redirected sys.stdout and
+    sys.stderr (including notebooks), and keep both streams for the result.
+    """
+    out, err = (sys.stdout, sys.stderr) if stream else (None, None)
+    with subprocess.Popen(command, cwd=directory, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
+        with ThreadPoolExecutor(max_workers=2) as readers:
+            stdout = readers.submit(_relay, child.stdout, out)
+            stderr = readers.submit(_relay, child.stderr, err)
+            try:
+                code = child.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+                code = None
+            except BaseException:
+                # Do not let the reader threads wait on an abandoned solver.
+                child.kill()
+                child.wait()
+                raise
+            return subprocess.CompletedProcess(command, code, stdout.result(), stderr.result())
+
+
+def _invoke(args, directory, timeout, *, check_only=False, stream=True):
     if timeout is not None and (not math.isfinite(timeout) or timeout <= 0):
         raise ValueError("timeout must be a positive number of seconds")
     before = _snapshot(directory)
@@ -101,14 +152,7 @@ def _invoke(args, directory, timeout, *, check_only=False):
         destination = Path(temp).resolve() / "result.json"
         worker = Path(__file__).resolve().with_name("_worker.py")
         command = [sys.executable, "-I", "-B", "-S", str(worker), str(destination), *args]
-        try:
-            process = subprocess.run(
-                command, cwd=directory, stdin=subprocess.DEVNULL,
-                capture_output=True, timeout=timeout, check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            # subprocess.run has already stopped and reaped this worker.
-            process = subprocess.CompletedProcess(command, None, exc.stdout, exc.stderr)
+        process = _execute_worker(command, directory, timeout, stream)
 
         after = _snapshot(directory)
         outputs = tuple(sorted(p for p, stamp in after.items() if before.get(p) != stamp))
@@ -142,7 +186,7 @@ def _directory(workdir):
     return path
 
 
-def _file(path, workdir, timeout, check_only):
+def _file(path, workdir, timeout, check_only, stream):
     """Resolve the input before changing the child's working directory."""
     source = Path(path).expanduser().absolute()
     if not source.is_file():
@@ -151,24 +195,25 @@ def _file(path, workdir, timeout, check_only):
         raise ValueError("matrix transport JSON supports run_file only, without --check")
     args = ["--check"] if check_only else []
     args.append(str(source))
-    return _invoke(args, _directory(workdir), timeout, check_only=check_only)
+    return _invoke(args, _directory(workdir), timeout, check_only=check_only, stream=stream)
 
 
-def run_file(path, *, workdir=None, timeout=None) -> Result:
+def run_file(path, *, workdir=None, timeout=None, stream=True) -> Result:
     """Run an existing .inp, .kinetics.toml, .vibronic.toml or transport .json.
 
     Relative XYZ paths remain relative to the input. Outputs use workdir
     (the current directory by default). A timeout, if given, is in seconds.
+    The native report prints live. Use stream=False to capture it silently.
     """
-    return _file(path, workdir, timeout, False)
+    return _file(path, workdir, timeout, False, stream)
 
 
 def check_file(path, *, workdir=None, timeout=None) -> Result:
     """Preflight an existing input with the native --check command."""
-    return _file(path, workdir, timeout, True)
+    return _file(path, workdir, timeout, True, False)
 
 
-def _text(source, settings, workdir, timeout, check_only):
+def _text(source, settings, workdir, timeout, check_only, stream):
     """Use a unique input in workdir so relative filenames behave naturally."""
     if source is not None and settings:
         raise TypeError("supply either a complete input or keyword settings")
@@ -187,37 +232,40 @@ def _text(source, settings, workdir, timeout, check_only):
     try:
         with file:
             file.write(source)
-        return _file(file.name, directory, timeout, check_only)
+        return _file(file.name, directory, timeout, check_only, stream)
     finally:
         Path(file.name).unlink(missing_ok=True)
 
 
-def run(text=None, *, workdir=None, timeout=None, **settings) -> Result:
+def run(text=None, *, workdir=None, timeout=None, stream=True, **settings) -> Result:
     """Run a native input string, a settings dictionary or keyword arguments.
 
+    The native report prints live and is retained in the result. Pass
+    stream=False to capture stdout and stderr without printing them.
     Nested dictionaries such as scf={"guess": "sad"} become input blocks.
     Use make_input to inspect the generated file. Choose a separate workdir
     for each job that writes files. Native errors raise CalculationError.
     """
-    return _text(text, settings, workdir, timeout, False)
+    return _text(text, settings, workdir, timeout, False, stream)
 
 
 def check(text=None, *, workdir=None, timeout=None, **settings) -> Result:
     """Validate a native input string or settings with the same CLI preflight."""
-    return _text(text, settings, workdir, timeout, True)
+    return _text(text, settings, workdir, timeout, True, False)
 
 
-def run_args(args, *, workdir=None, timeout=None) -> Result:
+def run_args(args, *, workdir=None, timeout=None, stream=True) -> Result:
     """Pass an argument list directly to the bundled command dispatcher.
 
     Omit the executable name. No shell is involved. Unlike run_file, all
     relative arguments are resolved from workdir, exactly as in a terminal.
-    Prefer run or run_file for normal input calculations.
+    Prefer run or run_file for normal input calculations. Use stream=False
+    to retain the report without printing it on the calling interpreter.
     """
     if isinstance(args, (str, bytes)) or not isinstance(args, Sequence):
         raise TypeError("expected an argument list without the program name")
     argv = [os.fsdecode(arg) for arg in args]
-    return _invoke(argv, _directory(workdir), timeout, check_only="--check" in argv)
+    return _invoke(argv, _directory(workdir), timeout, check_only="--check" in argv, stream=stream)
 
 
 def input_help(topic: Optional[str] = None) -> str:
@@ -227,11 +275,11 @@ def input_help(topic: Optional[str] = None) -> str:
         if not isinstance(topic, str) or not topic.strip() or topic.startswith("-"):
             raise ValueError("supply one help topic")
         args.append(topic)
-    return run_args(args).stdout
+    return run_args(args, stream=False).stdout
 
 
 def catalog(topic: str) -> str:
     """Read a native listing, e.g. methods, basis, aux, func, xc or scf."""
     if not isinstance(topic, str) or not topic.strip() or topic.startswith("-"):
         raise ValueError("supply one catalog name")
-    return run_args(["--list", topic]).stdout
+    return run_args(["--list", topic], stream=False).stdout

@@ -17,7 +17,7 @@ mod output;
 #[derive(Serialize)]
 #[serde(tag = "driver", content = "data", rename_all = "snake_case")]
 pub(crate) enum Outcome {
-    Engine(Box<CalculationResult>),
+    Engine(EngineOutput),
     Specialized(serde_json::Map<String, serde_json::Value>),
     Check {
         description: String,
@@ -26,6 +26,15 @@ pub(crate) enum Outcome {
     Transport(serde_json::Value),
     Vibronic(serde_json::Map<String, serde_json::Value>),
     Information,
+}
+
+/// Ordinary requests keep the same Python driver name with either reporting
+/// path. Native fields and library results already contain their own keys.
+#[derive(Serialize)]
+#[serde(untagged)]
+pub(crate) enum EngineOutput {
+    Native(serde_json::Map<String, serde_json::Value>),
+    Library(Box<CalculationResult>),
 }
 
 /// Dispatch the method-specific job once. Only use the native ledger for
@@ -114,6 +123,15 @@ pub(crate) fn run(argv: Vec<String>) -> anyhow::Result<Outcome> {
         });
     }
     output::check_paths(&cmd.job, cmd.json.as_deref())?;
+    // The executable and Python must emit the very same native report.
+    // Structured Python values travel out of band and never select a
+    // different calculation or a shorter output format.
+    let start = std::time::Instant::now();
+    if cmd.json.is_none() && advanced::try_native_report(&argv, &cmd.job)? {
+        return Ok(Outcome::Engine(EngineOutput::Native(
+            advanced::records::finish_native(&cmd.job, start.elapsed().as_secs_f64())?,
+        )));
+    }
     if cmd.job.control.verbosity > 0 {
         println!("Behemoth-QC {}", env!("CARGO_PKG_VERSION"));
         println!("{}", cmd.describe());
@@ -137,5 +155,5 @@ pub(crate) fn run(argv: Vec<String>) -> anyhow::Result<Outcome> {
     if let Some(path) = cmd.json {
         output::write_json(&path, &result)?
     }
-    Ok(Outcome::Engine(Box::new(result)))
+    Ok(Outcome::Engine(EngineOutput::Library(Box::new(result))))
 }

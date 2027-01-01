@@ -720,6 +720,15 @@ fn report(response: &ExactResponseResult, seconds: f64, terms: &[Option<String>]
         name, response.spin_channel.as_str(), &response.excitation_energies,
         response.oscillator_strengths.as_deref(),
     );
+    crate::advanced::records::collect(|out| {
+        if let Some(states) = out.get_mut("excitations").and_then(serde_json::Value::as_array_mut) {
+            for (i, state) in states.iter_mut().enumerate() {
+                let dipole = response.transition_dipoles.as_ref()
+                    .and_then(|values| values.get(i)).copied().unwrap_or([0.; 3]);
+                state["transition_dipole_au"] = serde_json::json!(dipole);
+            }
+        }
+    });
     let path = if response.response_mode == ExactResponseMode::Tda {
         "exact_tda_spectrum.dat"
     } else {

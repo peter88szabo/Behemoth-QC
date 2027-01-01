@@ -160,6 +160,8 @@ pub(crate) fn run_unrestricted(mol: &mut Molecule, cli: &Cli) -> Result<()> {
     let hf = unrestricted_hartree_fock(mol, &surface.hf)?;
     ensure!(hf.converged, "the {method} UHF reference did not converge");
     let o = surface.options(mol, &hf)?;
+    crate::advanced::records::scf(hf.total_energy, hf.iterations, None);
+    crate::advanced::records::correlation(o.frozen_alpha_occupied_orbitals, surface.aux.as_deref());
     energy_ledger::record("UHF", hf.total_energy);
     print_frozen_core(method, o.frozen_alpha_occupied_orbitals, surface.core);
     if cli.gradient {

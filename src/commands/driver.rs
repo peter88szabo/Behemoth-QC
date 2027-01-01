@@ -127,11 +127,58 @@ pub(crate) fn execute(args: Vec<String>, check: bool) -> Result<()> {
     if args.len() == 1 && args[0].ends_with(".kinetics.toml") {
         return cli::kinetics::run(&args[0], check);
     }
-    let mut cli = if args.len() == 1 && !args[0].starts_with('-') {
-        Cli::from_input_file(&args[0])?
+    execute_parsed(parse_native(args)?, check, wall_start)
+}
+
+/// Parse before starting the solver. Never retry a failed calculation on a
+/// different driver, including after a convergence or output-file failure.
+fn parse_native(args: Vec<String>) -> Result<Cli> {
+    if args.len() == 1 && !args[0].starts_with('-') {
+        Cli::from_input_file(&args[0])
     } else {
-        Cli::parse(args)?
+        Cli::parse(args)
+    }
+}
+
+/// Prefer the original CLI for ordinary calculation reports. The JSON
+/// exporter and library-only input forms have their own result contract.
+/// A native parser miss is allowed only before the first electronic step.
+pub(crate) fn try_native_report(
+    argv: &[String],
+    job: &behemoth::engine::Calculation,
+) -> Result<bool> {
+    use behemoth::engine::{Method, Task};
+    if job.control.verbosity == 0 || job.control.orbitals
+        || job.task.is_spectroscopy()
+        || matches!(job.control.relax.unwrap_or(job.task), Task::TransitionState | Task::Irc)
+        || matches!(job.method, Method::DirectRpa | Method::Gfn1Xtb)
+    {
+        return Ok(false);
+    }
+    let start = Instant::now();
+    let args = match argv {
+        [flag, file] if matches!(flag.as_str(), "--input" | "-i") => vec![file.clone()],
+        _ => argv.to_vec(),
     };
+    let parsed = match (&args[..], &job.excitations) {
+        ([path], Some(response)) if !path.starts_with('-') => {
+            Cli::from_response_file(path, response.tda)
+        }
+        _ => parse_native(args),
+    };
+    let Ok(cli) = parsed else {
+        return Ok(false);
+    };
+    if cli.exact_response.enabled != job.excitations.is_some() {
+        return Ok(false);
+    }
+    records::begin_ordinary();
+    execute_parsed(cli, false, start)?;
+    Ok(true)
+}
+
+/// Execute the original report path regardless of which front end selected it.
+fn execute_parsed(mut cli: Cli, check: bool, wall_start: Instant) -> Result<()> {
     apply_b97_3c_composite_defaults(&mut cli)?;
     apply_r2scan_3c_composite_defaults(&mut cli)?;
     apply_pbeh_3c_composite_defaults(&mut cli)?;
@@ -583,6 +630,7 @@ fn run(mut cli: Cli) -> Result<()> {
     mol = apply_cli_ao_basis(mol, &cli)?;
     cli::embedding::prepare(&mut mol, &cli)?;
 
+    records::molecule(&mol, (cli.two_electron == TwoElectronChoice::Rijk).then_some(cli.jk_basis.as_str()));
     print_basis_summary(&mol, &cli);
     behemoth::utils::ghost_atoms::print_ghost_summary(&mol);
 
@@ -1687,6 +1735,11 @@ fn report_vibrations(
     dipole_fn: Option<&mut dyn FnMut(&Molecule) -> Result<[f64; 3]>>,
     jacobian: Option<&Array2<f64>>,
 ) -> Result<()> {
+    records::ordinary(|out| {
+        out.insert("hessian_kind".into(), serde_json::json!(
+            if jacobian.is_some() { "analytical" } else { "numerical" }
+        ));
+    });
     records::collect(|out| {
         out.insert("energy_hartree".into(), serde_json::json!(reference_energy));
         let rows: Vec<_> = hessian.rows().into_iter().map(|row| row.to_vec()).collect();
@@ -1816,6 +1869,34 @@ fn report_vibrations(
                 vibrational_cutoff_cm1,
             )
         };
+        // The text report includes all projected translations and rotations.
+        // Keep only the physical modes in the ordinary Python result, in
+        // exactly the same order as the engine API, including imaginary modes.
+        records::ordinary(|out| {
+            let mut indices: Vec<_> = (0..nm.frequencies_au.len()).collect();
+            indices.sort_by(|&i, &j| nm.frequencies_au[i].abs().total_cmp(&nm.frequencies_au[j].abs()));
+            let removed = indices.len().min(if linear { 5 } else { 6 });
+            indices.drain(..removed);
+            indices.sort_unstable();
+            let pick = |values: &[f64]| indices.iter().map(|&i| values[i]).collect::<Vec<_>>();
+            let zpe: f64 = indices.iter().map(|&i| 0.5 * nm.frequencies_au[i].max(0.0)).sum();
+            let modes: Vec<_> = indices.iter().map(|&i| nm.modes.column(i).to_vec()).collect();
+            out.insert("vibrations".into(), serde_json::json!({
+                "frequencies_cm1": pick(&freqs_cm1_all),
+                "ir_intensities_km_mol": ir_intensities.as_deref().map(pick),
+                "modes": modes,
+                "zero_point_hartree": zpe,
+                "thermochemistry": {
+                    "rotational_symmetry": sigma,
+                    "qrrho_cutoff_cm1": vibrational_cutoff_cm1,
+                    "temperature_k": temperature_kelvin,
+                    "pressure_pa": pressure_pascal,
+                    "enthalpy_correction_hartree": thermo.htot,
+                    "gibbs_correction_hartree": thermo.gtot,
+                    "entropy_j_mol_k": thermo.stot * 2_625_499.639,
+                },
+            }));
+        });
         print_thermo(
             &thermo,
             temperature_kelvin,
@@ -2003,6 +2084,7 @@ fn run_hf(mol: &mut Molecule, cli: &Cli, spin: HfSpinPol) -> Result<()> {
                 } else {
                     restricted_hartree_fock(mol, &options)?
                 };
+                records::scf(result.total_energy, result.iterations, None);
                 cli::exact_response::run_rhf(mol, cli, &result)?;
                 let total_energy = energy_with_corrections(mol, result.total_energy)?;
                 print_hf3c_breakdown(mol, result.total_energy)?;
@@ -2084,6 +2166,7 @@ fn run_hf(mol: &mut Molecule, cli: &Cli, spin: HfSpinPol) -> Result<()> {
                 }
             } else {
                 let result = unrestricted_hartree_fock(mol, &options)?;
+                records::scf(result.total_energy, result.iterations, None);
                 let total_energy = energy_with_corrections(mol, result.total_energy)?;
                 print_hf3c_breakdown(mol, result.total_energy)?;
                 if cli.gw.any_requested() {
@@ -2165,6 +2248,7 @@ fn run_hf(mol: &mut Molecule, cli: &Cli, spin: HfSpinPol) -> Result<()> {
                 }
             } else {
                 let result = restricted_open_shell_hartree_fock(mol, &options)?;
+                records::scf(result.total_energy, result.iterations, None);
                 if cli.gw.any_requested() {
                     cli::gw_runner::run_restricted_open_shell_hartree_fock(mol, cli, &result)?;
                 }
@@ -2836,6 +2920,8 @@ fn run_ccsd(mol: &mut Molecule, cli: &Cli) -> Result<()> {
     let mut rhf = restricted_hartree_fock(mol, &rhf_options)?;
 
     let frozen = cli.ccsd.frozen_core.frozen_occupied(mol, rhf.occupied_orbitals)?;
+    records::scf(rhf.total_energy, rhf.iterations, None);
+    records::correlation(frozen, None);
     let defaults = CcsdOptions::default();
     let options = CcsdOptions {
         frozen_occupied_orbitals: frozen,
@@ -2897,6 +2983,7 @@ fn run_ccsd(mol: &mut Molecule, cli: &Cli) -> Result<()> {
                     anyhow::anyhow!("RI-CCSD needs an auxiliary basis; set `auxbasis` or the orbital basis")
                 })?)?,
             };
+            records::correlation(frozen, Some(&auxiliary));
             println!("Two-electron integrals:     RI, auxiliary basis {auxiliary}");
             let clock = std::time::Instant::now();
             // RI-CCSD never reads the four-index AO ERIs of the SCF; for
@@ -3067,6 +3154,7 @@ fn run_uccsd(mol: &mut Molecule, cli: &Cli) -> Result<()> {
                     anyhow::anyhow!("RI-UCCSD needs an auxiliary basis; set `auxbasis` or the orbital basis")
                 })?)?,
             };
+            records::correlation(frozen, Some(&auxiliary));
             println!("Two-electron integrals:     RI, auxiliary basis {auxiliary}");
             ri_correlation_factors(mol, &auxiliary, rhf_options.basis_representation)?
         }
@@ -3255,6 +3343,8 @@ fn run_mp2(mol: &mut Molecule, cli: &Cli) -> Result<()> {
     // all-electron default in a def2-TZVP calculation yields a number that
     // looks like a result and is not one.
     let frozen = cli.mp2_frozen_core.frozen_occupied(mol, rhf.occupied_orbitals)?;
+    records::scf(rhf.total_energy, rhf.iterations, None);
+    records::correlation(frozen, None);
     let mp2_options = Mp2Options {
         frozen_occupied_orbitals: frozen,
         max_memory_mb,
@@ -3450,6 +3540,8 @@ fn run_ri_mp2(mol: &mut Molecule, cli: &Cli) -> Result<()> {
 
     let rhf = restricted_hartree_fock(mol, &rhf_options)?;
     let frozen = cli.mp2_frozen_core.frozen_occupied(mol, rhf.occupied_orbitals)?;
+    records::scf(rhf.total_energy, rhf.iterations, None);
+    records::correlation(frozen, Some(&ri_mp2_options.auxiliary_basis));
     cli::pt2::print_frozen_core("RI-MP2", frozen, cli.mp2_frozen_core);
 
     if cli.gradient {
@@ -3623,6 +3715,7 @@ fn run_native_dft(
                     cli::embedding::write_engrad(cli, _result.uks.total_energy, &_result.gradient)?;
                 } else {
                     let result = mol.density_functional_unrestricted(&options)?;
+                    records::scf(result.total_energy, result.iterations, Some(result.grid_points));
                     cli::exact_response::run_uks(mol, cli, &result, &options)?;
                     // One hook, not two: this block carried a duplicate that ran
                     // the whole GW (and therefore BSE) calculation twice on UKS.
@@ -3686,6 +3779,7 @@ fn run_native_dft(
                 cli::embedding::write_engrad(cli, _result.rks.total_energy, &_result.gradient)?;
             } else {
                 let result = mol.density_functional_closed_shell(&options)?;
+                records::scf(result.total_energy, result.iterations, Some(result.grid_points));
                 cli::exact_response::run_rks(mol, cli, &result, &options)?;
                 print_closed_shell_dipole_moment(
                     mol,
@@ -3813,6 +3907,7 @@ fn run_native_dft(
                 cli::embedding::write_engrad(cli, _result.rks.total_energy, &_result.gradient)?;
             } else {
                 let result = mol.density_functional_closed_shell_pbe(&options)?;
+                records::scf(result.total_energy, result.iterations, Some(result.grid_points));
                 print_closed_shell_dipole_moment(
                     mol,
                     options.basis_representation,
@@ -4013,6 +4108,7 @@ fn run_dft_libxc_spec_named(
                 cli::embedding::write_engrad(cli, _result.uks.total_energy, &_result.gradient)?;
             } else {
                 let result = mol.density_functional_unrestricted_libxc(&options, spec)?;
+                records::scf(result.total_energy, result.iterations, Some(result.grid_points));
                 if cli.casci {
                     run_uks_casci_from_cli(mol, cli, &result)?;
                 }
@@ -4076,6 +4172,7 @@ fn run_dft_libxc_spec_named(
             cli::embedding::write_engrad(cli, _result.rks.total_energy, &_result.gradient)?;
         } else {
             let result = mol.density_functional_closed_shell_libxc(&options, spec)?;
+            records::scf(result.total_energy, result.iterations, Some(result.grid_points));
             print_closed_shell_dipole_moment(mol, options.basis_representation, &result.density)?;
             print_closed_shell_ts_dispersion(mol, options.basis_representation, &result.density)?;
             if cli.casci {
@@ -4191,6 +4288,7 @@ fn run_pbeh_3c(mol: &mut Molecule, cli: &Cli, unrestricted: bool) -> Result<()> 
                 cli::embedding::write_engrad(cli, _result.uks.total_energy, &_result.gradient)?;
             } else {
                 let result = mol.density_functional_unrestricted_pbeh_3c(&options)?;
+                records::scf(result.total_energy, result.iterations, Some(result.grid_points));
                 if cli.casci {
                     run_uks_casci_from_cli(mol, cli, &result)?;
                 }
@@ -4254,6 +4352,7 @@ fn run_pbeh_3c(mol: &mut Molecule, cli: &Cli, unrestricted: bool) -> Result<()> 
             cli::embedding::write_engrad(cli, _result.rks.total_energy, &_result.gradient)?;
         } else {
             let result = mol.density_functional_closed_shell_pbeh_3c(&options)?;
+            records::scf(result.total_energy, result.iterations, Some(result.grid_points));
             print_closed_shell_dipole_moment(mol, options.basis_representation, &result.density)?;
             print_closed_shell_ts_dispersion(mol, options.basis_representation, &result.density)?;
             if cli.casci {
@@ -6120,6 +6219,19 @@ fn run_ao_minimum_optimization(mol: &mut Molecule, cli: &Cli) -> Result<()> {
         bohr_to_ang,
     )?;
     apply_coords_to_cli_molecule(mol, &result.x);
+    records::ordinary(|out| {
+        out.insert("energy_hartree".into(), serde_json::json!(result.energy));
+        out.insert("geometry".into(), serde_json::json!({
+            "symbols": labels, "coordinates_bohr": mol.xyz,
+        }));
+        let frames: Vec<_> = result.trajectory.iter().zip(&result.trajectory_energies)
+            .map(|(x, e)| serde_json::json!({
+                "energy_hartree": e,
+                "geometry": { "symbols": labels, "coordinates_bohr": x.chunks_exact(3).collect::<Vec<_>>() },
+                "rms_gradient": null,
+            })).collect();
+        out.insert("trajectory".into(), serde_json::json!(frames));
+    });
 
     println!();
     println!("Minimum optimization result");

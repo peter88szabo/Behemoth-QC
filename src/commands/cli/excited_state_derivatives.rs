@@ -253,12 +253,14 @@ impl ExcitedSurface {
         } else {
             None
         };
+        let at_center = report_gradient || central.is_some();
         let (
             root,
             energy,
             excitation,
             gradient,
             dipole,
+            transition_dipole,
             oscillator,
             transfer,
             orbitals,
@@ -300,6 +302,7 @@ impl ExcitedSurface {
                 r.excitation_energy,
                 r.total,
                 r.dipole,
+                r.transition_dipole,
                 r.oscillator_strength,
                 r.charge_transfer,
                 r.natural_transition_orbitals,
@@ -342,6 +345,7 @@ impl ExcitedSurface {
                 r.excitation_energy,
                 r.total,
                 r.dipole,
+                r.transition_dipole,
                 r.oscillator_strength,
                 r.charge_transfer,
                 vec![r.natural_transition_orbitals],
@@ -371,6 +375,23 @@ impl ExcitedSurface {
                 requested + 1,
                 root + 1
             );
+        }
+        // Report the root used at the central geometry. Displaced gradients
+        // in a finite-difference stencil must never replace that record.
+        if at_center {
+            crate::advanced::records::ordinary(|out| {
+                use serde_json::json;
+                out.insert("energy_hartree".into(), json!(energy));
+                out.insert("reference_energy_hartree".into(), json!(energy - excitation));
+                out.insert("dipole_au".into(), json!(dipole.excited_state));
+                out.insert("target_root".into(), json!(root + 1));
+                out.insert("gradient_hartree_per_bohr".into(), json!(gradient));
+                out.insert("excitations".into(), json!([{
+                    "root": root + 1, "energy_hartree": excitation,
+                    "energy_ev": excitation * crate::advanced::HARTREE_TO_EV,
+                    "oscillator_strength": oscillator, "transition_dipole_au": transition_dipole,
+                }]));
+            });
         }
         if report_gradient {
             const HARTREE_TO_EV: f64 = 27.211_386_245_988;

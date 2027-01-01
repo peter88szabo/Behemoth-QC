@@ -45,7 +45,10 @@ class OrdinaryJobs(unittest.TestCase):
             g = result["gradient_hartree_per_bohr"]
             self.assertEqual(len(g), 2)
             self.assertAlmostEqual(g[0][2], -g[1][2], places=9)
-            self.assertIn("Total energy", result.stdout)
+            self.assertIn("Final RHF energy", result.stdout)
+            self.assertIn("SCF total energy:", result.stdout)
+            self.assertIn("Analytical RHF nuclear gradient", result.stdout)
+            self.assertNotIn("SCF cycles:", result.stdout)
             self.assertEqual(result.files, ())
         self.assertEqual(path.read_text(), text)
 

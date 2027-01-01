@@ -263,6 +263,10 @@ pub(crate) fn run(cli: &Cli, molecule: &mut Molecule) -> Result<()> {
 
     let gas = gas_energy.context("the vacuum reference did not run")?;
     let solvation_energy = result.free_energy - gas;
+    crate::advanced::records::ordinary(|out| {
+        out.insert("energy_hartree".into(), serde_json::json!(result.free_energy));
+        out.insert("reference_energy_hartree".into(), serde_json::json!(gas));
+    });
     println!("\n  vacuum total energy   : {gas:>20.10} Eh");
     println!("  solution free energy  : {:>20.10} Eh", result.free_energy);
     println!(
@@ -386,6 +390,9 @@ fn report_gradient(
         );
         total.push(g);
     }
+    crate::advanced::records::ordinary(|out| {
+        out.insert("gradient_hartree_per_bohr".into(), serde_json::json!(total));
+    });
     let net: Vec<f64> = (0..3)
         .map(|axis| total.iter().map(|g| g[axis]).sum::<f64>())
         .collect();

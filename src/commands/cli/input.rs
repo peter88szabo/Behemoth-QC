@@ -1399,7 +1399,37 @@ fn validate_casci_active_space_declaration(
 
 impl Cli {
     pub(crate) fn from_input_file(path: &str) -> Result<Self> {
+        Self::from_native_input(path, BehemothInput::parse_file(path)?)
+    }
+
+    /// The ordinary input schema also accepts a response on the todo line.
+    /// After that schema resolves the spin channel and TDA flag, move just
+    /// the response tokens to the method declaration in memory. Keep the
+    /// original path, basis selectors, relative files and all method blocks.
+    pub(crate) fn from_response_file(path: &str, tda: bool) -> Result<Self> {
         let mut input = BehemothInput::parse_file(path)?;
+        for key in ["method", "todo"] {
+            if let Some(value) = input.values.get_mut(key) {
+                let kept: Vec<_> = value.split(|c: char| c.is_whitespace() || c == ',')
+                    .filter(|s| !s.is_empty())
+                    .filter(|word| !matches!(
+                        word.to_ascii_lowercase().replace(['-', '_'], "").as_str(),
+                        "tdhf" | "tda" | "cis" | "tddft" | "tdhftda" | "tddfttda"
+                    ))
+                    .collect();
+                *value = kept.join(" ");
+            }
+        }
+        if input.value("todo") == Some("") {
+            input.values.remove("todo");
+        }
+        let method = input.values.get_mut("method").context("missing response reference")?;
+        method.push_str(if tda { " TDDFT-TDA" } else { " TDDFT" });
+        Self::from_native_input(path, input)
+    }
+
+    /// Apply the regular file parser and the method-specific checks once.
+    fn from_native_input(path: &str, mut input: BehemothInput) -> Result<Self> {
         super::method_blocks::expand_method_blocks(&mut input)?;
         validate_input_keywords(&input)?;
 
