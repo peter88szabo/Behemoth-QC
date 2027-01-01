@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: >-
+  If Behemoth-QC contributed to your research, please cite this software
+  and the primary publications for the methods, basis sets, parameters
+  and numerical libraries you used. Record the version or Git revision
+  and calculation settings so others can reproduce the work.
+type: software
+title: Behemoth-QC
+authors:
+  - family-names: Szabo
+    given-names: Peter
+    affiliation: KU Leuven and BIRA-IASB, Belgium
+version: "0.1.0"
+license: GPL-3.0-only
+repository-code: https://github.com/peter88szabo/Behemoth-QC
+abstract: >-
+  Behemoth-QC is a Gaussian-basis electronic-structure and molecular
+  simulation package written in Rust for ground- and excited-state
+  quantum chemistry.
+keywords:
+  - quantum chemistry
+  - electronic structure
+  - density functional theory
+  - excited states
+  - molecular spectroscopy

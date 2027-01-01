@@ -2,7 +2,7 @@
 name = "behemoth-libxc-src"
 version = "0.1.0"
 edition = "2021"
-publish = false
+publish = ["crates-io"]
 description = "Bundled Libxc with fourth derivatives enabled for Behemoth-QC"
 license = "GPL-3.0-only AND MPL-2.0"
 readme = "README.md"

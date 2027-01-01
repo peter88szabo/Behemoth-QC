@@ -19,8 +19,22 @@ done
 # Package the native sources first. Cargo rewrites their paths in the engine
 # manifest to registry versions. Resolving those versions via path patches
 # would leave both registry checksums out of the engine's bundled Cargo.lock.
-cargo package "${options[@]}" -p behemoth-libxc-src -p behemoth-libecpint-sys
 metadata=$(cargo metadata --no-deps --format-version 1 --locked)
+# Cargo reports an empty list for publish = false and null for unrestricted
+# publication. Fail the rehearsal if any member loses its intended restriction.
+python3 -c '
+import json, sys
+expected = {
+    "behemoth-libxc-src": ["crates-io"],
+    "behemoth-libecpint-sys": ["crates-io"],
+    "behemoth-qc": ["crates-io"],
+    "behemoth-python": [],
+}
+policy = {p["name"]: p["publish"] for p in json.load(sys.stdin)["packages"]}
+if policy != expected:
+    sys.exit(f"Review workspace publication settings before packaging: {policy}")
+' <<<"$metadata"
+cargo package "${options[@]}" -p behemoth-libxc-src -p behemoth-libecpint-sys
 target=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])' <<<"$metadata")
 stage=$(mktemp -d "${TMPDIR:-/tmp}/behemoth-crates.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -52,6 +66,23 @@ for name in behemoth-libxc-src behemoth-libecpint-sys behemoth-qc; do
     (( bytes <= 10 * 1024 * 1024 )) || { echo "Package exceeds 10 MiB" >&2; exit 1; }
     mkdir "$source_dir"
     tar -xzf "$file" -C "$source_dir" --strip-components=1
+    # Check what an independent consumer receives, including upstream notices.
+    case "$name" in
+        behemoth-libxc-src)
+            package_root="crates/$name"
+            notices=(LICENSE upstream/{AUTHORS,CITATION.cff,COPYING}) ;;
+        behemoth-libecpint-sys)
+            package_root="crates/$name"
+            notices=(LICENSE upstream/{CITATION,LICENSE}) ;;
+        behemoth-qc)
+            package_root=.
+            notices=(LICENSE CITATION.cff CITATION.bib docs/third-party.md
+                     LICENSES/*.txt third_party/HermitianToeplitz/LICENSE
+                     validation/response/eom_ccsd/geometries/QUESTDB-LICENSE.txt) ;;
+    esac
+    for entry in "${notices[@]}"; do
+        cmp "$package_root/$entry" "$source_dir/$entry"
+    done
     # Match the checksum format Cargo uses for a vendored registry package.
     python3 - "$file" "$source_dir" <<'VENDOR_DIGEST'
 import hashlib

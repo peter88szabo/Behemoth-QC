@@ -18,58 +18,85 @@ cargo install --locked --path . --root "$HOME/.local/behemoth-qc"
 
 ## Cargo release rehearsal
 
-| Member | Role | Intended registry |
+| Workspace member | Role | Where Cargo can publish |
 |---|---|---|
-| `behemoth-libxc-src` | Pinned Libxc source and fourth-order build | crates.io |
-| `behemoth-libecpint-sys` | libecpint, C++ bridge and raw Rust declarations | crates.io |
-| `behemoth-qc` | Molecular engine, embedded data and CLI | crates.io |
-| `behemoth-python` | PyO3 extension for the `behemoth-qc` distribution | PyPI only |
+| `behemoth-libxc-src` | Libxc sources and build with fourth derivatives enabled | crates.io only |
+| `behemoth-libecpint-sys` | libecpint, C++ bridge and Rust declarations | crates.io only |
+| `behemoth-qc` | Engine, embedded data, Rust library and CLI | crates.io only |
+| `behemoth-python` | PyO3 extension | Disabled |
 
-All four Cargo manifests set `publish = false`. These commands build and
-verify local artifacts without uploading them. The Python package also
-carries the private PyPI classifier.
+Run the following local check from a clean Git checkout with the [Linux build dependencies](../README.md#build-on-linux). A Conda linker can be incompatible with the system compiler and C library. If that happens, use a fresh terminal outside Conda with the system C and C++ toolchain.
 
 ```sh
-cargo test --release --locked -p behemoth-libxc-src -p behemoth-libecpint-sys
+git status --short
 ./packaging/build-cargo.sh
 ```
 
-The script leaves three versioned archives in Cargo's `target/package/`
-directory, or `$CARGO_TARGET_DIR/package/` when set. It checks each size,
-tests both native packages and installs `behemoth-qc` by name into a
-temporary directory. It checks a molecular input and runs a matrix model
-with the installed executable. Use `--allow-dirty` for local work or
-`--archives-only` to skip compilation and installation.
+This command makes **no uploads**. It checks the publication policy, compressed sizes and notices. It tests both packaged native libraries, installs the engine by name into a temporary directory, checks a molecular input and runs a matrix transport example. It leaves three source archives in `target/package/` or `$CARGO_TARGET_DIR/package/`. Use `--archives-only` for a packaging check without compilation, or `--allow-dirty` during development.
 
-The engine depends on exact versions of the two native packages. Cargo
-removes the workspace paths from the packaged manifest. To test those
-versions before publication, the script builds a temporary directory
-source with `cargo vendor --locked` and adds the unpacked archives with
-their SHA-256 checksums. The packaged engine lockfile must resolve with
-`cargo metadata --frozen`, even with `--archives-only`. Installation uses
-only this temporary source. The script leaves the user's Cargo configuration
-unchanged and deletes the temporary source after verification.
+The engine pins the exact versions of both native crates. Cargo replaces workspace paths with registry dependencies in the packaged manifest. For the rehearsal, the script builds a temporary directory source with `cargo vendor --locked` and adds the extracted archives with their SHA-256 checksums. Even in archives-only mode the packaged lockfile must resolve with `cargo metadata --frozen`. The directory source is removed after verification. The user's Cargo configuration stays unchanged.
 
-For a fully offline run, cache the complete workspace lockfile first with
-`cargo fetch --locked`, then run `./packaging/build-cargo.sh --offline`.
-Allow about 0.5 GiB of temporary space for the source directory in addition
-to build space. The native packages must be available to anyone installing
-the engine separately.
+For an offline check, cache the workspace lockfile dependencies with `cargo fetch --locked` beforehand, then run `./packaging/build-cargo.sh --offline`. Allow about 0.5 GiB of temporary space for the source directory in addition to build space.
 
-For a future release, review the three source lists, native licence notices,
-upstream revisions and compressed sizes before enabling publication. Release
-the two native packages first and wait for them to be available. Verify the
-engine again against the registry with no overrides before releasing it.
-When updating a native package, update its exact version in the root manifest
-and refresh the shared lockfile. Engine-only changes do not require new native
-releases. The Python member should stay unpublished on Cargo.
+## Manual release on crates.io
+
+**Only the maintainer runs these steps.** The upload commands below create public versions that cannot be overwritten. Review the [Cargo publishing guide](https://doc.rust-lang.org/cargo/reference/publishing.html), [token permissions](https://blog.rust-lang.org/2023/06/23/improved-api-tokens-for-crates-io.html), [source notices](../docs/third-party.md) and the three package file lists first. Keep the release commit checked out for the whole sequence. The Python member has `publish = false` and its PyPI upload guard remains in place.
+
+### 1. Check the names and authenticate
+
+Verify your email in [account settings](https://crates.io/settings/profile). Create a short-lived [API token](https://crates.io/settings/tokens) with permission to publish new crates. Restrict its scope to the three names above where possible. Enter the token at Cargo's prompt, keeping it out of shell history, source files and logs.
+
+```sh
+cargo login --registry crates-io
+```
+
+### 2. Publish the native dependencies first
+
+These packages are independent. Check each dry run before issuing the corresponding upload command. Skip any version that is already available under your ownership.
+
+```sh
+cargo publish --locked --registry crates-io -p behemoth-libxc-src --dry-run
+cargo publish --locked --registry crates-io -p behemoth-libxc-src
+```
+
+```sh
+cargo publish --locked --registry crates-io -p behemoth-libecpint-sys --dry-run
+cargo publish --locked --registry crates-io -p behemoth-libecpint-sys
+```
+
+Check the published versions from outside the workspace. For version 0.1.0, both lookups must succeed before the engine dry run. If a publish times out, check the registry before retrying.
+
+```sh
+(cd /tmp && cargo info --registry crates-io behemoth-libxc-src@0.1.0)
+(cd /tmp && cargo info --registry crates-io behemoth-libecpint-sys@0.1.0)
+```
+
+### 3. Publish and install the engine
+
+Use the real crates.io index without local dependency overrides. Review the [dry run](https://doc.rust-lang.org/cargo/commands/cargo-publish.html) before sending the engine.
+
+```sh
+cargo publish --locked --registry crates-io -p behemoth-qc --dry-run
+cargo publish --locked --registry crates-io -p behemoth-qc
+```
+
+Test the public install in a fresh directory, preserving any existing installation.
+
+```sh
+prefix=$(mktemp -d)
+cargo install --registry crates-io --locked --version '=0.1.0' --root "$prefix" behemoth-qc
+"$prefix/bin/behemoth" --version
+"$prefix/bin/behemoth" --check examples/hf/water_energy.inp
+```
+
+Revoke a one-use token after the release. For later versions, use permission to publish updates. Only republish a native crate when its contents change. In that case increment its version, update the exact dependency in the engine, refresh the shared lockfile and repeat the checks. Keep the software citations in step with the engine version.
 
 ## Python wheels
 
 The root `pyproject.toml` points maturin to `bindings/python/Cargo.toml`.
 The Python wheel version comes from that member. Keep it aligned with the
 engine release. The compiled extension is `behemoth._native`. The top-level
-`behemoth` package preserves the [five public calls](../bindings/python/README.md).
+`behemoth` package preserves the [five public calls](../docs/methods/gfn1-xtb.md#python-interface).
 The stable CPython ABI targets regular CPython 3.9 and newer on each supported
 platform. Each OS and CPU architecture needs a matching wheel.
 

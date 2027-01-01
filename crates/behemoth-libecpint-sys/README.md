@@ -8,7 +8,12 @@ declarations, the C++ bridge and the Cargo build.
 The bundled library is [v1.1.0, commit d7966f196a52](https://github.com/robashaw/libecpint/commit/d7966f196a5276ac0203c8ff0cca547d840ef51d).
 The original archive has SHA-256
 `34691bc88f94ad912bd3c5bc533c6e231e4cee7138e3dfe48686a3076f05cfcf`.
-Files under `upstream/` are unmodified. The Cargo version tracks this integration.
+The Cargo package contains an unmodified subset of that archive. Its
+version tracks the Behemoth-QC integration. The upstream README also refers
+to the [architecture](https://github.com/robashaw/libecpint/blob/d7966f196a5276ac0203c8ff0cca547d840ef51d/ARCHITECTURE.md),
+[tests](https://github.com/robashaw/libecpint/blob/d7966f196a5276ac0203c8ff0cca547d840ef51d/tests/README.md)
+and [benchmarks](https://github.com/robashaw/libecpint/blob/d7966f196a5276ac0203c8ff0cca547d840ef51d/benchmarks/README.md)
+in the complete source tree.
 
 A C++17 compiler, CMake and Python 3's standard library build the static
 library and bridge from the bundled sources. Upstream tests and documentation

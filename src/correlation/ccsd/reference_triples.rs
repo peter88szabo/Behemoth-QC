@@ -1,3 +1,8 @@
+// Based on PySCF ccsd_t_slow.py.
+// Copyright 2014-2020 The PySCF Developers. All Rights Reserved.
+// Behemoth-QC translated and adapted this code to Rust.
+// For the upstream Apache License, Version 2.0, see LICENSES/Apache-2.0.txt.
+
 //! A literal port of PySCF's reference (T), `cc/ccsd_t_slow.py`.
 //!
 //! Virtual triples `a >= b >= c` with `o^3` arrays and the explicit 36-term

@@ -1,3 +1,8 @@
+// Based on PySCF ccsd.py.
+// Copyright 2014-2021 The PySCF Developers. All Rights Reserved.
+// Behemoth-QC translated and adapted this code to Rust.
+// For the upstream Apache License, Version 2.0, see LICENSES/Apache-2.0.txt.
+
 //! The non-ring CCSD terms and intermediates.
 //!
 //! Ported term by term from PySCF's production closed-shell CCSD

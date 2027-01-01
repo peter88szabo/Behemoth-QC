@@ -1,3 +1,7 @@
+// Adapted for Behemoth-QC from PyBEST by the PyBEST Development Team.
+// Copyright (C) 2016-- The PyBEST Development Team. Upstream GPL-3.0-or-later.
+// The original geminals module was written by Katharina Boguslawski.
+
 //! Diagonal of the pCCD orbital Hessian, from the response densities.
 //!
 //! Port of PyBEST's `OOGeminals.compute_orbital_hessian`

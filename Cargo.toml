@@ -11,7 +11,7 @@ description = "Molecular electronic structure, gradients and vibrational analysi
 readme = "README.md"
 keywords = ["chemistry", "quantum-chemistry", "dft", "molecular", "scf"]
 categories = ["science", "command-line-utilities"]
-publish = false
+publish = ["crates-io"]
 repository = "https://github.com/peter88szabo/Behemoth-QC"
 include = [
     "/Cargo.toml", "/Cargo.lock", "/build.rs", "/src/**",
@@ -22,7 +22,7 @@ include = [
     "/validation/response/eom_ccsd/README.md", "/validation/response/eom_ccsd/*.py",
     "/validation/response/eom_ccsd/geometries/QUESTDB-LICENSE.txt",
     "/README.md", "/docs/*.md", "/docs/methods/*.md", "/docs/images/*.svg",
-    "/LICENSE", "/LICENSES/**",
+    "/LICENSE", "/LICENSES/**", "/CITATION.cff", "/CITATION.bib",
     "/packaging/*.sh", "/packaging/README.md", "/packaging/*.metainfo.xml",
     "/packaging/icons/*.png", "/packaging/icons/*.svg",
 ]

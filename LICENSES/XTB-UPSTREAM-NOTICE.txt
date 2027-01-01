@@ -1,14 +1,41 @@
-GFN-xTB parameter files
------------------------
+GFN1-xTB, EEQ and xTB4sTDA data
+================================
 
-This project may include or read GFN-xTB parameter files originating from the
-official grimme-lab/xtb distribution. These files remain upstream
-Grimme-group/xTB material and are used under the upstream xTB license terms.
+Behemoth-QC includes the following material from the Grimme group and xTB
+contributors. The Rust implementation is distributed under GPL-3.0-only.
+Upstream data retain their original terms. See LICENSE and
+LICENSES/LGPL-3.0.txt for the GNU GPL and LGPL version 3 texts.
 
-The Rust implementation in this repository is an independent implementation
-licensed under GPL-3.0. The included GFN-xTB parameter files are included only
-to allow reproducible use of the published GFN-xTB models.
+GFN1-xTB and EEQ
+----------------
 
-Users of the GFN-xTB models must cite the corresponding original GFN-xTB
-publications.
+https://github.com/grimme-lab/xtb
+GFN1-xTB method paper: https://doi.org/10.1021/acs.jctc.7b00118
 
+The files parameters/xtb/gfn1_behemoth_parameters.json and
+parameters/xtb/gfn1_behemoth_expanded.json contain converted parameters.
+The expanded data use Stewart STO-NG tables from slater.f90 and follow
+xtb/src/xtb/basisset.f90 for diffuse s-shell orthogonalization. The D3
+reference data come from xTB's dispersion modules. The generator
+src/bin/generate_gfn1_baked_params.rs stores the fixed D3 data as
+floating-point bit patterns with a triangular C6 layout in
+src/hamiltonian/xtb_hamiltonian/gfn1_baked_params.rs.
+
+The EEQ data in src/properties/data/eeq2019.json credit Sebastian Ehlert,
+2019-2020, for parameters extracted from xtb/src/disp/encharges.f90
+under LGPL-3.0-or-later. The original xTB revision for the extracted
+parameters was not recorded.
+
+xTB4sTDA
+--------
+
+https://github.com/grimme-lab/xtb4stda/tree/v1.0
+
+The two files below match the upstream dotfiles in v1.0. Their original
+Git object identifiers are
+
+parameters/xtb/param_stda1.xtb  1b07992a71a8714fec882503dea94053291b1ae7
+parameters/xtb/param_stda2.xtb  32410356374d614d623e6dfdef67e78616109508
+
+The global hardness table credits the gam parameters in src/block.f.
+The separately invoked xTB4sTDA executable is external.

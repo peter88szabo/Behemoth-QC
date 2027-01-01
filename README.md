@@ -291,4 +291,6 @@ The Cargo workspace contains the Rust engine and CLI, the [LibXC and libecpint p
 
 ## License and attribution
 
-The Rust code is distributed under [GPL-3.0-only](LICENSE). See [third-party notices](docs/third-party.md) for the bundled numerical libraries, parameter sets and basis data. When publishing calculations, cite the methods, basis sets and numerical libraries used.
+Behemoth-QC is distributed under [GPL-3.0-only](LICENSE). The [third-party notices](docs/third-party.md) identify upstream authors and the terms for adapted code, numerical libraries, parameters and basis data.
+
+**Cite Behemoth-QC** using the [software citation](CITATION.cff) or [BibTeX entry](CITATION.bib). Include the version or Git revision and cite the primary papers for the methods, basis sets and libraries you used. Each method guide ends with its references.

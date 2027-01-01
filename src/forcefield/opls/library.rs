@@ -1,5 +1,9 @@
 //! The built-in OPLS-AA solvent library.
 //!
+//! Behemoth-QC converted the OPLSAA-DB connectivity and geometries to Rust
+//! records and assigned the paper's parameters as described below. See
+//! LICENSES/Apache-2.0.txt for the original database terms.
+//!
 //! Each entry names its OPLS atom types, its connectivity and a reference
 //! geometry. Charges and Lennard-Jones parameters come from
 //! [`super::parameters`], which is the 1996 paper; nothing is taken from a

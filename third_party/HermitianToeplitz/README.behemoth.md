@@ -51,7 +51,7 @@ columns in the second slice. The solution overwrites those columns only
 on success. For example, the following solves for two unit vectors.
 
 ```rust
-use Behemoth::numeric::toeplitz::solve_real_in_place;
+use behemoth::numeric::toeplitz::solve_real_in_place;
 
 fn main() -> anyhow::Result<()> {
     let row = [2.0, -0.5, 0.0];

@@ -1,3 +1,8 @@
+// Based on PySCF rccsd.py and rintermediates.py.
+// Copyright 2014-2021 The PySCF Developers. All Rights Reserved.
+// Behemoth-QC translated and adapted this code to Rust.
+// For the upstream Apache License, Version 2.0, see LICENSES/Apache-2.0.txt.
+
 //! A literal, loop-by-loop port of PySCF's *other* closed-shell CCSD.
 //!
 //! `pyscf/cc/rccsd.py` + `rintermediates.py` (Hirata et al., JCP 120, 2581

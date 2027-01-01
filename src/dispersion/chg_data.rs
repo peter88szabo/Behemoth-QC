@@ -1,7 +1,8 @@
 // Grimme D2 element constants in atomic units, used by Chai–Head-Gordon damping.
 // Data from Psi4 libdisp/dispersion_defines.h (Psi4 Developers, LGPL-3.0).
-// Source: https://github.com/psi4/psi4/blob/master/psi4/src/psi4/libdisp/dispersion_defines.h
-// License text: dft-d3/COPYING.LESSER. Index is the chemical atomic number.
+// Source: https://github.com/psi4/psi4/blob/v1.11/psi4/src/psi4/libdisp/dispersion_defines.h
+// Copyright (c) 2007-2026 The Psi4 Developers. Behemoth-QC stores these
+// constants in atomic units indexed by atomic number. See LICENSES/LGPL-3.0.txt.
 pub const C6: [f64; 55] = [
     0.0000000000000000E+00,
     2.4283353778422600E+00,

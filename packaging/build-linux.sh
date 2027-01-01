@@ -71,7 +71,7 @@ install -Dm644 "packaging/$metainfo" "$prefix/share/metainfo/$metainfo"
 
 install -Dm644 packaging/README.md "$share/packaging/README.md"
 install -Dm644 LICENSE "$share/LICENSE"
-for entry in LICENSES/*.txt docs/*.md docs/methods/*.md \
+for entry in CITATION.cff CITATION.bib LICENSES/*.txt docs/*.md docs/methods/*.md \
              crates/behemoth-libecpint-sys/upstream/{LICENSE,CITATION} \
              bindings/python/README.md crates/{behemoth-libecpint-sys,behemoth-libxc-src}/{README.md,LICENSE} \
              third_party/HermitianToeplitz/{LICENSE,README.behemoth.md} \

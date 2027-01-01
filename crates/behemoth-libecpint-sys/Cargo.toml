@@ -2,7 +2,7 @@
 name = "behemoth-libecpint-sys"
 version = "0.1.0"
 edition = "2021"
-publish = false
+publish = ["crates-io"]
 description = "Bundled libecpint with a C bridge and Rust bindings for scalar ECP integrals and derivatives"
 license = "GPL-3.0-only AND MIT"
 readme = "README.md"
