@@ -2,11 +2,20 @@
 
 ## Two-terminal electronic transport
 
-Use `behemoth-negf` for a model specified by matrices in a JSON file. It reads one input and prints the result as JSON. For example, from a source checkout run
+Run both kinds of transport calculation with the main executable. Cargo installs `behemoth`. The Debian package and portable Linux archive use `behemoth-qc`.
+
+| Input | Command with a Cargo installation | What the program does |
+|---|---|---|
+| Molecular geometry and `@negf` controls | `behemoth junction.inp` | Build the electronic structure and use the contacts defined in the input. |
+| Hamiltonian, overlap and contacts in JSON | `behemoth model.json` | Evaluate the supplied matrices directly, skipping SCF. |
+
+### Matrix model
+
+The matrix calculation writes one JSON result to standard output. To save it, redirect the output to a different file. From a source checkout, run
 
 ```sh
-cargo build --release --locked --bin behemoth-negf
-./target/release/behemoth-negf examples/transport/resonant_level.json
+cargo build --release --locked --bin behemoth
+./target/release/behemoth examples/transport/resonant_level.json > transmission.json
 ```
 
 The [single-level example](../examples/transport/resonant_level.json) has a resonance at zero energy. With lead broadenings of 0.08 and 0.02 eV its elastic transmission per spin is
@@ -17,7 +26,13 @@ $$
 
 The zero-energy transmission is 0.64 in either direction. This gives a check on the broadening and spin conventions.
 
-Use the main `behemoth` executable for jobs that build molecular orbitals from an XYZ geometry and a Gaussian AO basis. The `@negf` section gives the contacts, chemical potential, temperature, biases and quadrature controls.
+### Molecular junction
+
+For an XYZ geometry and a Gaussian basis, put the contacts, chemical potential, temperature, biases and quadrature controls in the `@negf` section of a molecular input. Run the frozen H₂ example from the same checkout with
+
+```sh
+./target/release/behemoth examples/transport/h2_frozen_transport.inp
+```
 
 | Molecular input | Purpose |
 |---|---|
@@ -69,7 +84,7 @@ The default is neutral and singlet. Set `charge`, `multiplicity` and, if necessa
 
 ## Command-line utilities for parameter work
 
-The `tools` feature builds separate programs from the source distribution. The Linux packages install the main chemistry and transport programs. To run a TASI single point, use
+The `tools` feature builds separate programs from the source distribution. The Linux packages include chemistry and transport in one program. To run a TASI single point, use
 
 ```sh
 cargo build --release --locked --features tools --bin tasi_single_point

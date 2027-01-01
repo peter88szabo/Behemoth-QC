@@ -15,8 +15,8 @@
       electronic spectra. The package includes example inputs and basis sets.
     </p>
     <p>
-      Use behemoth-qc to run molecular calculations and behemoth-negf to
-      evaluate electronic transport models.
+      Use behemoth-qc for molecular calculations and for electronic transport
+      with a molecular junction or a JSON matrix model.
     </p>
   </description>
   <icon type="stock">behemoth-qc</icon>
@@ -27,6 +27,5 @@
   </categories>
   <provides>
     <binary>behemoth-qc</binary>
-    <binary>behemoth-negf</binary>
   </provides>
 </component>

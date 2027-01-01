@@ -29,20 +29,18 @@ mkdir -p "$target"
 export CARGO_TARGET_DIR
 CARGO_TARGET_DIR=$(cd -- "$target" && pwd -P)
 executable="$CARGO_TARGET_DIR/release/behemoth"
-transport="$CARGO_TARGET_DIR/release/behemoth-negf"
 if [[ $build == 1 ]]; then
     # Keep compiler source paths out of shipped diagnostics. An isolated
     # Cargo target avoids disturbing a developer's usual build cache.
     export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/user --remap-path-prefix=$CARGO_TARGET_DIR=/build --remap-path-prefix=$root=/src"
     export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/user -ffile-prefix-map=$CARGO_TARGET_DIR=/build -ffile-prefix-map=$root=/src"
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=/user -ffile-prefix-map=$CARGO_TARGET_DIR=/build -ffile-prefix-map=$root=/src"
-    cargo build --release --locked --bin behemoth --bin behemoth-negf
+    cargo build --release --locked --bin behemoth
 fi
-[[ -x "$transport" ]] || { echo "Missing release executable at $transport" >&2; exit 1; }
 [[ -x "$executable" ]] || { echo "Missing release executable at $executable" >&2; exit 1; }
 [[ $("$executable" --version) == "behemoth $version" ]] ||
     { echo "Executable version differs from Cargo.toml" >&2; exit 1; }
-if LC_ALL=C grep -aFq -- "$HOME/" "$executable" "$transport"; then
+if LC_ALL=C grep -aFq -- "$HOME/" "$executable"; then
     echo "The binary contains a build account path. Rebuild with prefix remapping." >&2
     exit 1
 fi
@@ -53,7 +51,6 @@ base="behemoth-qc-$version-linux-$arch"
 prefix="$stage/$base"
 share="$prefix/share/behemoth-qc"
 install -Dm755 "$executable" "$prefix/bin/behemoth-qc"
-install -Dm755 "$transport" "$prefix/bin/behemoth-negf"
 install -Dm644 examples/transport/resonant_level.json "$share/examples/transport/resonant_level.json"
 install -Dm644 README.md "$share/README.md"
 for logo in behemoth-logo.svg behemoth-logo-dark.svg; do
@@ -103,7 +100,7 @@ done
 while IFS= read -r -d '' entry; do
     install -Dm644 "$entry" "$share/$entry"
 done < <(find examples -type f \( -name '*.inp' -o -name '*.xyz' \) -print0)
-"$prefix/bin/behemoth-negf" "$share/examples/transport/resonant_level.json" >/dev/null
+"$prefix/bin/behemoth-qc" "$share/examples/transport/resonant_level.json" >/dev/null
 for sample in hf/water_energy multireference/water_sa_casscf gw/water_evgw_bse \
               gw/water_drpa_ring_series spectroscopy/{hno_triplet_tda,formaldehyde_triplet} \
               excited_states/water_cc2_freq excited_states/water_ri_eom_ccsd_gradient \
@@ -142,7 +139,7 @@ Package: behemoth-qc
 Architecture: any
 Description: Molecular electronic structure and vibrational analysis
 CONTROL
-    deps=$(cd "$stage" && dpkg-shlibdeps -O -e"$pkg/usr/bin/behemoth-qc" -e"$pkg/usr/bin/behemoth-negf" | sed -n 's/^shlibs:Depends=//p')
+    deps=$(cd "$stage" && dpkg-shlibdeps -O -e"$pkg/usr/bin/behemoth-qc" | sed -n 's/^shlibs:Depends=//p')
     [[ -n "$deps" ]] || { echo "Unable to resolve shared library dependencies" >&2; exit 1; }
     cat > "$pkg/DEBIAN/control" <<CONTROL
 Package: behemoth-qc

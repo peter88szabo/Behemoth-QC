@@ -8,6 +8,7 @@ use std::path::PathBuf;
 const HELP: &str = r#"Behemoth-QC   Molecular electronic structure
 
     behemoth [--check] INPUT.inp
+    behemoth MODEL.json          Evaluate an NEGF matrix model and write JSON to stdout
     behemoth [--check] FILE.vibronic.toml
     behemoth --xyz MOL.xyz --method METHOD [--basis BASIS] [OPTIONS]
 

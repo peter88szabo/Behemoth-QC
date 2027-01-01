@@ -121,7 +121,7 @@ systems.
 | [External electric field](docs/electric-field.md) | `electric_field` | Apply a uniform static field to an HF, UHF, RKS or coupled-cluster single point. [Water input](examples/workflows/water_hf_electric_field.inp) |
 | [Electric response](examples/gw/water_c6.inp) | `Dipole` or `@bse` settings | Molecular dipoles, static and imaginary-frequency BSE polarizabilities and isotropic C₆ coefficients. |
 | [Solvation and embedding](docs/input.md#solvent-and-corrections) | `solvent`, `@qmmm` | C-PCM and COSMO continuum models or explicit solvent in QM/MM calculations. The [external Python driver](src/embedding/wrappers/) returns QM and point-charge gradients. |
-| [Electronic transport](docs/tools.md#two-terminal-electronic-transport) | `@negf` or `behemoth-negf` | Two-terminal transmission and current from molecular orbitals or a matrix model. |
+| [Electronic transport](docs/tools.md#two-terminal-electronic-transport) | `@negf` or `behemoth model.json` | Two-terminal transmission and current from molecular orbitals or a matrix model. |
 
 For a closed-shell reference, [TDDFT and TDA](docs/spectroscopy.md) support singlet and triplet relaxation, harmonic 0–0 gaps and Franck–Condon probabilities. [Triplet calculations](examples/spectroscopy/formaldehyde_triplet.inp) give spin-free overlaps with zero electric intensity. Resonance Raman uses singlets. Static Raman accepts restricted HF or Kohn–Sham DFT. See the [task guide](docs/input.md#tasks) for method restrictions.
 
@@ -264,14 +264,14 @@ See the [molecular validation guide](docs/validation.md) for the numerical compa
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=2
-cargo test --release --locked --test examples -- --test-threads=1
+cargo test --release --locked --test examples --test transport_cli -- --test-threads=1
 cargo test --release --locked --test engine --test cli --test extended_methods --test spectroscopy --test library_molecules --test molecular -- --test-threads=1
 cargo test --release --locked --lib -- --test-threads=1
 ```
 
 The first command validates all shipped inputs and verifies that every file reference resolves inside the example collection. The second runs numerical and command-line checks. The library suite includes more expensive derivative and response tests. Use an optimized build for these.
 
-To solve the shipped inputs, use the slower, opt-in check below. It runs the structured library jobs and the extended command-line jobs, using the thread settings in each input. The transport example has a separate analytical transmission check.
+To solve the shipped inputs, use the slower, opt-in check below. It runs the structured library jobs and the extended command-line jobs, using the thread settings in each input. The `transport_cli` test above checks the matrix example against the analytical transmission.
 
 ```sh
 cargo test --release --locked --test examples run_shipped_inputs -- --ignored --exact --nocapture
@@ -285,7 +285,6 @@ cargo test --release --locked --test examples run_shipped_inputs -- --ignored --
 | Rust library | `behemoth` |
 | Executable built by Cargo | `behemoth` |
 | Installed Debian command | `behemoth-qc` |
-| Transport command | `behemoth-negf` |
 | Python distribution and import | `behemoth-qc` and `import behemoth` |
 
 The Cargo workspace contains the Rust engine and CLI, the [LibXC and libecpint packages](docs/third-party.md) and the [Python extension](docs/methods/gfn1-xtb.md#python-interface). Rust applications can use the engine directly without linking PyO3.

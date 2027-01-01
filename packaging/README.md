@@ -2,7 +2,7 @@
 
 The Cargo executable is `behemoth`. The Linux packages install the separate name `behemoth-qc` so an existing `behemoth` command can stay on the same machine.
 
-Both formats also supply `behemoth-negf` for JSON transport models. See the [tool guide](../docs/tools.md). The optional fitting tools have separate data requirements and are built explicitly from source.
+Run a [JSON transport model](../docs/tools.md#two-terminal-electronic-transport) with `behemoth model.json` after a Cargo installation or `behemoth-qc model.json` from either Linux package. The optional fitting tools have separate data requirements and are built explicitly from source.
 
 The Linux packages include the [external QM/MM driver](../src/embedding/wrappers/README.md) under `share/behemoth-qc/src/embedding/wrappers/`. It needs Python 3.9 or newer. The TASI parameter files are under `share/behemoth-qc/parameters/`. See the [basis guide](../docs/basis.md) for the fitting sets that use local data.
 
@@ -37,7 +37,7 @@ cargo test --release --locked -p behemoth-libxc-src -p behemoth-libecpint-sys
 The script leaves three versioned archives in Cargo's `target/package/`
 directory, or `$CARGO_TARGET_DIR/package/` when set. It checks each size,
 extracts the packages outside the checkout, tests both native packages and
-runs a temporary debug installation of the engine and transport commands.
+tests molecular and matrix inputs with a temporary debug installation of the CLI.
 Use `--offline` with a populated Cargo cache, `--allow-dirty` for local work,
 or `--archives-only` to skip the installation tests.
 
@@ -117,7 +117,7 @@ The script writes files to `dist/` by default. To choose another directory set `
 For development snapshots the Debian package has an explicitly non-deliverable maintainer address. Set `BEHEMOTH_MAINTAINER` to the approved name and contact address for a release build. Run the package build from a clean source revision.
 
 Both Linux formats install the Behemoth-QC app icon in the hicolor theme
-under `share/icons/`. AppStream identifies the two commands as a console
+under `share/icons/`. AppStream identifies `behemoth-qc` as a console
 application and uses the `behemoth-qc` icon. The portable layout keeps
 these files inside its own directory. The packaged README includes the
 light and dark versions of the logo.

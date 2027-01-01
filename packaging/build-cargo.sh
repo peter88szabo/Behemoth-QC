@@ -55,4 +55,4 @@ cargo install --locked --debug --path behemoth-qc --root "$stage/prefix" \
     --config 'patch.crates-io.behemoth-libecpint-sys.path="behemoth-libecpint-sys"'
 "$stage/prefix/bin/behemoth" --version
 "$stage/prefix/bin/behemoth" --check behemoth-qc/examples/ecp/auh_pbe.inp
-"$stage/prefix/bin/behemoth-negf" behemoth-qc/examples/transport/resonant_level.json >/dev/null
+"$stage/prefix/bin/behemoth" behemoth-qc/examples/transport/resonant_level.json >/dev/null

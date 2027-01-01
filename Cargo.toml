@@ -38,10 +38,6 @@ name = "behemoth"
 path = "src/main.rs"
 
 [[bin]]
-name = "behemoth-negf"
-path = "src/bin/negf_transport.rs"
-
-[[bin]]
 name = "bh9_cho_parameter_fit"
 path = "src/bin/bh9_cho_parameter_fit.rs"
 required-features = ["tools"]

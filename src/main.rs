@@ -17,8 +17,37 @@ fn main() -> std::process::ExitCode {
     }
 }
 
+/// A standalone matrix model has no SCF step. Keep stdout machine-readable.
+fn run_transport_model(path: &std::path::Path) -> anyhow::Result<()> {
+    use anyhow::Context;
+    use behemoth::transport::input::TransportInput;
+    use std::io::Write;
+
+    let bytes = std::fs::read(path)
+        .with_context(|| format!("cannot read transport model {}", path.display()))?;
+    let input: TransportInput = serde_json::from_slice(&bytes)
+        .with_context(|| format!("invalid transport model {}", path.display()))?;
+    let result = input
+        .evaluate()
+        .with_context(|| format!("cannot evaluate transport model {}", path.display()))?;
+    let mut out = std::io::stdout().lock();
+    serde_json::to_writer_pretty(&mut out, &result)?;
+    writeln!(out)?;
+    Ok(())
+}
+
 fn run() -> anyhow::Result<()> {
     let argv: Vec<_> = std::env::args().skip(1).collect();
+    if let [file] = argv.as_slice() {
+        let path = std::path::Path::new(file);
+        if !file.starts_with('-')
+            && path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+        {
+            return run_transport_model(path);
+        }
+    }
     if argv.iter().any(|a| a.ends_with(".vibronic.toml")) {
         return match argv.as_slice() {
             [file] => output::replay(file, false),

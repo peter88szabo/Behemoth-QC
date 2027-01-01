@@ -177,7 +177,9 @@ Additional development comparisons included 84 double-hybrid vertical jobs on Li
 
 The spin-crossing tests followed water singlet 1 and triplet 2 from the same distorted geometry with a fixed three-occupied, two-virtual quasiparticle window. G₀W₀ and evGW starting from HF converged in both response variants. The maximum difference between final Cartesian coordinates was below $5\times10^{-7}$ bohr. A separate PBE trial led to an unstable triplet in both programs. A failed trial is excluded from numerical comparisons of converged crossings.
 
-Three H₂ transport jobs also compared the complete machine-readable results with the original calculation, including the bias sweep and transmission data. The frozen HF, self-consistent PBE and GW examples reproduced their respective reference JSON results. The separate one-level transport check uses an analytic transmission curve.
+Three H₂ transport jobs also compared the complete machine-readable results with the original calculation, including the bias sweep and transmission data. The frozen HF, self-consistent PBE and GW examples reproduced their respective reference JSON results.
+
+The [one-level transport input](../examples/transport/resonant_level.json) goes through the same command as the molecular inputs. The `transport_cli` test compares both transmission directions against the [analytic Lorentzian](tools.md#matrix-model) and integrates that curve independently for the current. At 0.10 V the transmission at resonance is 0.64 per spin and the total current is 3.89461569 µA. Invalid JSON and an unsupported model version both give a nonzero exit status and leave standard output empty.
 
 ### RI-EOM-CCSD
 

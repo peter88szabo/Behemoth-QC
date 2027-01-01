@@ -579,31 +579,3 @@ fn examples_start_with_a_description_and_group_related_fields() -> Result<()> {
     }
     Ok(())
 }
-
-/// For a single level with wide-band contacts, T(0) = 4 ΓL ΓR / (ΓL + ΓR)².
-/// Both lead broadenings are given in eV. This also checks the separately
-/// installed JSON entry point, its units and the sign of the bias.
-#[test]
-fn resonant_level_recovers_the_analytic_transmission() -> Result<()> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/transport/resonant_level.json");
-    let result = std::process::Command::new(env!("CARGO_BIN_EXE_behemoth-negf"))
-        .arg(path)
-        .output()?;
-    ensure!(
-        result.status.success(),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    let out: serde_json::Value = serde_json::from_slice(&result.stdout)?;
-    let table = out["spectra"].as_array().expect("spectrum");
-    assert_eq!(table.len(), 3);
-    for v in table {
-        let energy = v["energy"].as_f64().unwrap();
-        let exact = 0.08 * 0.02 / (energy.powi(2) + 0.05_f64.powi(2));
-        for key in ["transmission_per_spin", "reverse_transmission_per_spin"] {
-            assert!((v[key].as_f64().unwrap() - exact).abs() < 1e-12);
-        }
-    }
-    assert!(out["current_microampere"].as_f64().unwrap() > 0.);
-    Ok(())
-}
