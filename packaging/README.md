@@ -95,8 +95,7 @@ Revoke a one-use token after the release. For later versions, use permission to 
 
 The root `pyproject.toml` points maturin to `bindings/python/Cargo.toml`.
 The Python wheel version comes from that member. Keep it aligned with the
-engine release. The compiled extension is `behemoth._native`. The top-level
-`behemoth` package preserves the [five public calls](../docs/methods/gfn1-xtb.md#python-interface).
+engine release. The compiled extension is `behemoth._native`. The [Python package](../docs/python.md) includes the same native job dispatcher as the executable and the five GFN1-xTB functions.
 The stable CPython ABI targets regular CPython 3.9 and newer on each supported
 platform. Each OS and CPU architecture needs a matching wheel.
 
@@ -113,7 +112,11 @@ export TMPDIR=/tmp
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/user --remap-path-prefix=$TMPDIR=/build"
 export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/user -ffile-prefix-map=$TMPDIR=/build"
 export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=/user -ffile-prefix-map=$TMPDIR=/build"
-maturin build --sdist --release --locked --out dist/python
+artifacts="$PWD/dist/python"
+stage=$(mktemp -d)
+maturin sdist --out "$artifacts"
+tar -xzf "$artifacts/behemoth_qc-0.1.0.tar.gz" -C "$stage"
+(cd "$stage/behemoth_qc-0.1.0" && maturin build --release --locked --auditwheel repair --out "$artifacts")
 ```
 
 For a source install run `python -m pip install .`. Both source builds need the
@@ -121,7 +124,8 @@ native prerequisites. A standalone Linux wheel can bundle shared libraries,
 including OpenBLAS and the Fortran runtime. Check the actual platform tag,
 linked libraries, source paths and notices on each build host. Include
 applicable runtime notices in `LICENSES/*.txt` on the build copy before
-distributing a wheel. Test from outside the checkout in a fresh environment.
+creating the source archive. The additional PyO3 dependency notices are in
+`bindings/python/THIRD_PARTY.txt`. Verify that the wheel contains the notices for the exact shared libraries it bundles. Test from outside the checkout in a fresh environment.
 
 ```sh
 root=$PWD

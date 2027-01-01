@@ -65,6 +65,61 @@ H  0.000  0.000  0.740
         self.assertEqual([atom[0] for atom in atoms], ["H", "H"])
         self.assertLess(math.dist(atoms[0][1:], atoms[1][1:]), 1.0)
 
+    def test_invalid_multiplicity_is_rejected_by_all_five_calls(self):
+        for function in (behemoth.xtb_energy, behemoth.xtb_gradient, behemoth.xtb_optimize,
+                         behemoth.xtb_finite_field_polarizability, behemoth.xtb_finite_field_dipole):
+            with self.subTest(function=function.__name__):
+                with self.assertRaisesRegex(RuntimeError, "multiplicity"):
+                    function(HYDROGEN, multiplicity=2)
+        with self.assertRaisesRegex(RuntimeError, "explicit electrons"):
+            behemoth.xtb_energy(HYDROGEN, charge=2)
+        with self.assertRaisesRegex(RuntimeError, "multiplicity"):
+            behemoth.xtb_energy(HYDROGEN, multiplicity=3, spinpol="rhf")
+
+    def test_fractional_occupations_energy_pair(self):
+        oh = """
+O  0.000  0.000  0.000
+H  0.000  0.000  0.970
+"""
+        # The CLI single point returns U. Its nuclear gradient follows F.
+        for spin, internal, free in [
+            ("rohf", -5.067343195947, -5.068660235850),
+            ("uhf", -4.937100332594, -4.938417372497),
+            ("total-charge-uhf", -5.067343195947, -5.068660235850),
+        ]:
+            with self.subTest(spin=spin):
+                settings = dict(multiplicity=2, spinpol=spin)
+                u = behemoth.xtb_energy(oh, **settings)
+                f, _ = behemoth.xtb_gradient(oh, **settings)
+                self.assertAlmostEqual(u, internal, places=9)
+                self.assertAlmostEqual(f, free, places=9)
+                self.assertAlmostEqual(u - f, 2 * 3.166811563e-6 * 300 * math.log(2), places=10)
+
+    def test_free_energy_slope(self):
+        # Near-linear H2O+ distinguishes dF/dR from dU/dR because TS varies.
+        x = 0.95 * math.sin(math.radians(82.5))
+        z = 0.95 * math.cos(math.radians(82.5))
+
+        def evaluate(displacement_bohr):
+            shifted = z + displacement_bohr * 0.5291772109
+            return behemoth.xtb_gradient(f"""
+O   0.000  0.000  0.000
+H   {x}    0.000  {shifted}
+H   {-x}   0.000  {z}
+""", charge=1, multiplicity=2)
+
+        h = 1e-4
+        analytical = evaluate(0)[1][1][2]
+        slope = (evaluate(h)[0] - evaluate(-h)[0]) / (2 * h)
+        self.assertAlmostEqual(analytical, slope, delta=1e-7)
+
+    def test_invalid_field_and_optimizer_steps(self):
+        with self.assertRaisesRegex(RuntimeError, "max_cycles"):
+            behemoth.xtb_optimize(HYDROGEN, max_cycles=0)
+        for f in (behemoth.xtb_finite_field_dipole, behemoth.xtb_finite_field_polarizability):
+            with self.assertRaisesRegex(RuntimeError, "delta_field"):
+                f(HYDROGEN, delta_field=0.0)
+
     def test_invalid_input_returns_python_exception(self):
         with self.assertRaises(RuntimeError):
             behemoth.xtb_energy("not a geometry")

@@ -716,6 +716,10 @@ fn report(response: &ExactResponseResult, seconds: f64, terms: &[Option<String>]
     let name = response
         .reference_method
         .response_name(response.response_mode);
+    crate::advanced::records::spectrum(
+        name, response.spin_channel.as_str(), &response.excitation_energies,
+        response.oscillator_strengths.as_deref(),
+    );
     let path = if response.response_mode == ExactResponseMode::Tda {
         "exact_tda_spectrum.dat"
     } else {

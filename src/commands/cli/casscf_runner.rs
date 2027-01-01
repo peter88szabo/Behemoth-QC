@@ -799,6 +799,14 @@ fn run_on_reference(
     println!();
     println!("CASSCF summary");
     println!("  total energy              {:20.10} Eh", result.energy);
+    crate::advanced::records::collect(|out| {
+        out.insert("casscf".into(), serde_json::json!({
+            "energy_hartree": result.energy,
+            "state_energies_hartree": result.state_energies,
+            "spin_squared": result.state_spin_squared,
+            "iterations": result.iterations, "converged": result.converged,
+        }));
+    });
     println!("  CASSCF - RHF              {:20.10} Eh", result.energy - reference.total_energy);
     // (multiplicity, weight) per state, in the order the energies come back.
     let labels: Vec<(Option<usize>, f64)> = if options.spin_blocks.is_empty() {
@@ -985,6 +993,14 @@ fn run_on_reference(
         // Spectra whenever more than one root is corrected: CASSCF transition
         // dipoles with NEVPT2 energies, and for QD the mixed states as well.
         let states = quasi_degenerate.as_ref().map_or(states.as_slice(), |qd| qd.state_specific.as_slice());
+        crate::advanced::records::collect(|out| {
+            let energies: Vec<_> = states.iter().map(|s| s.total_energy).collect();
+            out.insert("nevpt2".into(), serde_json::json!({
+                "variant": settings.nevpt2_variant.label(),
+                "state_energies_hartree": energies,
+                "qd_energies_hartree": quasi_degenerate.as_ref().map(|qd| &qd.energies),
+            }));
+        });
         if states.len() > 1 {
             use behemoth::correlation::nevpt2::{qd_nevpt2_spectrum, sc_nevpt2_spectrum};
             let spectrum_start = std::time::Instant::now();

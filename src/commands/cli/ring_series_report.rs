@@ -16,6 +16,16 @@ pub(crate) fn print_ring_series(reference: &str, auxiliary: &str, frozen_core: u
     // Report the *effective* lengths. Both optional orders are capped by
     // the original series and dense checks can be skipped for memory.
     let last = a.scaled.len() - 1;
+    crate::advanced::records::collect(|out| {
+        let terms: Vec<_> = (2..=last).map(|m| serde_json::json!({
+            "order": m, "energy_hartree": a.coefficient(m),
+            "scaled_hartree": a.scaled[m],
+        })).collect();
+        out.insert("ring_series".into(), serde_json::json!({
+            "rho": rho, "correlation_energy_hartree": a.e_drpa,
+            "frozen_occupied_orbitals": frozen_core, "terms": terms,
+        }));
+    });
     println!("  original terms (orders)   m = 2 to {last} ({} coefficients)", last - 1);
     if let Some((n, _)) = a.conformal.sums.last() {
         println!("  mapped sums (map_order)   through w^{n}, using original terms through m = {n}");

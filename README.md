@@ -151,7 +151,7 @@ The [packaging guide](packaging/README.md) covers the alternative Debian package
 
 ### Python installation
 
-The optional Python interface provides [five GFN1-xTB calculations](docs/methods/gfn1-xtb.md#python-interface). With the native dependencies above and Python development headers installed, run these commands in a virtual environment from the repository root.
+The [Python interface](docs/python.md) accepts standard input files, multiline input text and settings passed as Python values. With the native dependencies above and Python development headers installed, run these commands in a virtual environment from the repository root.
 
 ```sh
 python -m pip install .
@@ -160,7 +160,7 @@ python -c 'import behemoth; print(behemoth.__version__)'
 
 For prebuilt wheels and local packaging tests, see the
 [packaging guide](packaging/README.md#python-wheels). The install commands use
-local artifacts while registry publication is disabled.
+local artifacts. The Python package is prepared separately from the Rust crates.
 
 ## First calculation
 
@@ -216,7 +216,7 @@ List methods, orbital bases, [fitting sets](docs/basis.md) and named functional 
 
 ### Python example
 
-Write the coordinates in ångströms, one atom per line. This example computes the GFN1-xTB energy and gradient of H₂.
+Calculate the HF energy and analytical gradient of H₂. The coordinates are in ångströms. The Python dictionary named `scf` sets the options inside `@scf`.
 
 ```python
 import behemoth
@@ -226,9 +226,17 @@ H  0.000  0.000  0.000
 H  0.000  0.000  0.740
 """
 
-energy, gradient = behemoth.xtb_gradient(xyz)
-print(energy, gradient)
+result = behemoth.run(
+    nproc=2, memory=1024,
+    method="HF", basis="sto-3g", todo="Gradient",
+    charge=0, multi=1, xyz=xyz,
+    scf={"direct_scf": True, "max_iterations": 150},
+)
+print(result["energy_hartree"])
+print(result["gradient_hartree_per_bohr"])
 ```
+
+Run an existing input with `behemoth.run_file("water.inp")`. The [Python guide](docs/python.md) also covers excited states, combined tasks, result fields and convergence failures.
 
 ## Use from a Rust application
 
@@ -287,7 +295,7 @@ cargo test --release --locked --test examples run_shipped_inputs -- --ignored --
 | Installed Debian command | `behemoth-qc` |
 | Python distribution and import | `behemoth-qc` and `import behemoth` |
 
-The Cargo workspace contains the Rust engine and CLI, the [LibXC and libecpint packages](docs/third-party.md) and the [Python extension](docs/methods/gfn1-xtb.md#python-interface). Rust applications can use the engine directly without linking PyO3.
+The Cargo workspace contains the Rust engine and CLI, the [LibXC and libecpint packages](docs/third-party.md) and the [Python extension](docs/python.md). Rust applications can use the engine directly without linking PyO3.
 
 ## License and attribution
 

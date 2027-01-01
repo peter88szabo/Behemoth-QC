@@ -176,6 +176,7 @@ fn engrad_path(cli: &Cli) -> Option<PathBuf> {
 /// The two sections consumed by the supplied external QM/MM wrapper protocol.
 /// Components are dE/dR in atom order, x/y/z, one number per line.
 pub(crate) fn write_engrad(cli: &Cli, energy: f64, gradient: &[[f64; 3]]) -> Result<()> {
+    crate::advanced::records::gradient(Some(energy), gradient);
     let Some(path) = engrad_path(cli) else {
         return Ok(());
     };

@@ -129,14 +129,23 @@ impl ResponseRequest {
         for u in std::iter::once(0.0).chain(self.imaginary_frequencies.iter().copied()) {
             let a = response.polarizability(u)?;
             let mean = (a[0][0] + a[1][1] + a[2][2]) / 3.0;
+            crate::advanced::records::collect(|out| {
+                let rows = out.entry("polarizabilities").or_insert_with(|| serde_json::json!([]));
+                if let Some(rows) = rows.as_array_mut() {
+                    rows.push(serde_json::json!({
+                        "imaginary_frequency_hartree": u, "tensor_au": a, "isotropic_au": mean
+                    }));
+                }
+            });
             println!("  {:>16.9e} {:>17.10e} {:>17.10e} {:>17.10e} {:>17.10e} {:>17.10e} {:>17.10e} {:>17.10e}",
                 u, a[0][0], a[1][1], a[2][2], a[0][1], a[0][2], a[1][2], mean);
         }
         if self.c6 {
-            println!(
-                "  Isotropic C6(A,A) = {:.10} Eh a0^6",
-                response.c6_with(&response)?
-            );
+            let c6 = response.c6_with(&response)?;
+            crate::advanced::records::collect(|out| {
+                out.insert("c6_au".into(), serde_json::json!(c6));
+            });
+            println!("  Isotropic C6(A,A) = {c6:.10} Eh a0^6");
             println!(
                 "  Two identical monomers. Exact Casimir-Polder integral of the active BSE poles."
             );

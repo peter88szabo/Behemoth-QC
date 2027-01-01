@@ -310,6 +310,23 @@ pub(super) fn state_evaluator(cli: &Cli) -> Result<(String, super::optimization:
 /// Keep the spectrum in parent root order. Mark the current target after
 /// overlap matching so that the surface is visible at a root crossing.
 fn summary(name: &str, opt: &EomOptions, e: &EomResult) {
+    crate::advanced::records::collect(|out| {
+        out.insert("energy_hartree".into(), serde_json::json!(e.total_energy));
+        out.insert("ground_energy_hartree".into(), serde_json::json!(e.ground_state_energy));
+        out.insert("target_root".into(), serde_json::json!(e.state.map(|i| i + 1)));
+        out.insert("spectrum_method".into(), serde_json::json!(name));
+        let states = e.roots.iter().enumerate().map(|(i, root)| {
+            serde_json::json!({
+                "root": i + 1, "spin": format!("{:?}", opt.spin),
+                "energy_hartree": root.excitation_energy,
+                "energy_ev": root.excitation_energy * HARTREE_TO_EV,
+                "singles_weight": root.singles_weight,
+                "triples_correction_hartree": root.triples_correction,
+                "residual_hartree": root.residual_norm,
+            })
+        }).collect();
+        out.insert("excitations".into(), serde_json::Value::Array(states));
+    });
     let algorithm = if opt.use_compact() {
         "compact"
     } else {

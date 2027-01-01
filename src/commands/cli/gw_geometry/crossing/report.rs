@@ -178,6 +178,9 @@ impl History {
             "axes":end.axes,"slopes_eh_per_bohr":end.slopes,"details":end.details,
             "evaluations":end.evaluations,"checks":checks,"curvature":curvature,"cycles":self.cycles});
         fs::write(stage.join(&files[0]), serde_json::to_vec_pretty(&data)?)?;
+        crate::advanced::records::collect(|out| {
+            out.insert("crossing".into(), data.clone());
+        });
         fs::write(stage.join(&files[1]), self.current)?;
         fs::write(stage.join(&files[2]), self.trajectory)?;
         println!(

@@ -2491,8 +2491,14 @@ mod casci_input_tests {
 
     #[test]
     fn documented_input_examples_parse_through_the_cli_frontend() {
-        let directory =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("examples/multireference");
+        // The CLI and the Python worker compile this same input adapter.
+        let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let root = if env!("CARGO_PKG_NAME") == "behemoth-python" {
+            manifest.join("../..")
+        } else {
+            manifest
+        };
+        let directory = root.join("examples/multireference");
         let mut inputs = std::fs::read_dir(&directory)
             .unwrap()
             .map(|entry| entry.unwrap().path())

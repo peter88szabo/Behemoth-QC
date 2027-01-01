@@ -102,6 +102,7 @@ use behemoth::writers::write_molden_files;
 
 #[path = "cli/mod.rs"]
 mod cli;
+pub(crate) mod records;
 
 use cli::{HessianMethod,
     build_ao_optimizer_objective, run_ao_moldyn, run_conformer_search_cli, AbInitioScfOverrides,
@@ -115,11 +116,14 @@ const EV_NM_PRODUCT: f64 = 1239.841_984_332_002_6;
 
 /// Parse and execute an extended molecular calculation. Validation resolves
 /// the electronic method and all keywords before SCF or integral setup.
-/// This adapter is executable-only because the original text drivers change
-/// process-wide settings. Library clients use the typed chemical modules.
+/// Run only in the executable or a dedicated worker because the text
+/// drivers change process-wide settings. The parent Python process is isolated.
 pub(crate) fn execute(args: Vec<String>, check: bool) -> Result<()> {
     let wall_start = Instant::now();
     ensure!(!args.is_empty(), "expected an input path or calculation arguments");
+    if Cli::print_information(&args)? {
+        return Ok(());
+    }
     if args.len() == 1 && args[0].ends_with(".kinetics.toml") {
         return cli::kinetics::run(&args[0], check);
     }
@@ -133,6 +137,11 @@ pub(crate) fn execute(args: Vec<String>, check: bool) -> Result<()> {
     apply_pbeh_3c_composite_defaults(&mut cli)?;
     apply_b3lyp_3c_composite_defaults(&mut cli)?;
     apply_hf3c_composite_defaults(&mut cli)?;
+    records::collect(|out| {
+        out.insert("reference".into(), serde_json::json!(format!("{:?}", cli.method)));
+        out.insert("charge".into(), serde_json::json!(cli.charge));
+        out.insert("multiplicity".into(), serde_json::json!(cli.multiplicity));
+    });
     if check {
         if cli.nao.species_dir.is_none() && cli.qmmm.task.is_none() && !cli.uses_endpoint_geometries() {
             let xyz = cli_xyz_text(&cli)?;
@@ -625,6 +634,7 @@ fn run(mut cli: Cli) -> Result<()> {
         };
         println!("Molecular dynamics ({ensemble_label})");
         let (method_label, result) = run_ao_moldyn(&mut mol, &cli, cfg)?;
+        records::dynamics(&result);
         println!("  method     : {method_label}");
         println!("  steps      : {}", result.steps);
         println!("  trajectory : {}", result.trajectory_path);
@@ -1430,6 +1440,7 @@ fn gcp_level_for_functional(functional: &str) -> Result<&'static str> {
 }
 
 fn print_atomic_gradient(title: &str, gradient: &[[f64; 3]]) {
+    records::gradient(None, gradient);
     println!("{title}");
     println!("Units: Hartree/bohr");
     for (atom_index, [gx, gy, gz]) in gradient.iter().enumerate() {
@@ -1449,6 +1460,9 @@ fn print_dipole_moment(
     beta_density: &Array2<f64>,
 ) -> Result<()> {
     let dipole = ab_initio_dipole_moment(mol, basis, alpha_density, beta_density)?;
+    records::collect(|out| {
+        out.insert("dipole_au".into(), serde_json::json!(dipole.mu_total));
+    });
     println!();
     println!("Electric dipole moment");
     println!(
@@ -1673,6 +1687,11 @@ fn report_vibrations(
     dipole_fn: Option<&mut dyn FnMut(&Molecule) -> Result<[f64; 3]>>,
     jacobian: Option<&Array2<f64>>,
 ) -> Result<()> {
+    records::collect(|out| {
+        out.insert("energy_hartree".into(), serde_json::json!(reference_energy));
+        let rows: Vec<_> = hessian.rows().into_iter().map(|row| row.to_vec()).collect();
+        out.insert("hessian_hartree_per_bohr2".into(), serde_json::json!(rows));
+    });
     if cli.hessian {
         let elements: Vec<String> = mol.atom.iter().map(|atom| atom.element.clone()).collect();
         let labels = coord_labels(&elements);
@@ -1728,6 +1747,12 @@ fn report_vibrations(
         }
 
         let freqs_cm1_all = behemoth::normalmode::thermofuncs::freqs_au_to_cm1(&nm.frequencies_au);
+        records::collect(|out| {
+            out.insert("vibrations".into(), serde_json::json!({
+                "frequencies_cm1": freqs_cm1_all,
+                "ir_intensities_km_mol": ir_intensities,
+            }));
+        });
         let imaginary_cutoff_cm1 = 5.0_f64;
         let imaginary_count = freqs_cm1_all
             .iter()
@@ -1956,6 +1981,9 @@ fn run_hf(mol: &mut Molecule, cli: &Cli, spin: HfSpinPol) -> Result<()> {
             if cli.gradient {
                 let result = restricted_hartree_fock_gradient(mol, &options)?;
                 cli::embedding::finish_gradient(cli, result.embedding.as_ref())?;
+                if corrections.is_none() {
+                    records::gradient(Some(result.rhf.total_energy), &result.gradient);
+                }
                 if cli.engrad {
                     let gradient = gradient_with_corrections(mol, result.gradient.clone())?;
                     cli::embedding::write_engrad(
@@ -2038,6 +2066,9 @@ fn run_hf(mol: &mut Molecule, cli: &Cli, spin: HfSpinPol) -> Result<()> {
             if cli.gradient {
                 let result = unrestricted_hartree_fock_gradient(mol, &options)?;
                 cli::embedding::finish_gradient(cli, result.embedding.as_ref())?;
+                if corrections.is_none() {
+                    records::gradient(Some(result.uhf.total_energy), &result.gradient);
+                }
                 if cli.engrad {
                     let gradient = gradient_with_corrections(mol, result.gradient.clone())?;
                     cli::embedding::write_engrad(
@@ -2116,6 +2147,9 @@ fn run_hf(mol: &mut Molecule, cli: &Cli, spin: HfSpinPol) -> Result<()> {
             if cli.gradient {
                 let result = restricted_open_shell_hartree_fock_gradient(mol, &options)?;
                 cli::embedding::finish_gradient(cli, result.embedding.as_ref())?;
+                if corrections.is_none() {
+                    records::gradient(Some(result.rohf.total_energy), &result.gradient);
+                }
                 if cli.engrad {
                     let gradient = gradient_with_corrections(mol, result.gradient.clone())?;
                     cli::embedding::write_engrad(
@@ -2711,6 +2745,13 @@ fn print_cli_casci_summary(
     result: &AbInitioCasciResult,
     user_selected_orbitals: bool,
 ) {
+    records::collect(|out| {
+        let energies: Vec<_> = result.casci.states.iter().map(|s| s.energy).collect();
+        out.insert("casci".into(), serde_json::json!({
+            "provider": provider, "state_energies_hartree": energies,
+            "reference_energy_hartree": result.reference_energy,
+        }));
+    });
     let active_orbitals_display = result
         .active_orbitals
         .iter()
@@ -3356,6 +3397,21 @@ fn run_unoslgpt2(mol: &mut Molecule, cli: &Cli) -> Result<()> {
         VirtualPartitioning::V2 => result.total_energy_v2,
     }
     .unwrap_or(result.static_energy);
+    // Keep both optional partitionings separate. Only the selected total
+    // includes the virtual correction requested by this job (energies in Eh).
+    records::collect(|out| {
+        out.insert("energy_hartree".into(), serde_json::json!(total));
+        out.insert("reference_energy_hartree".into(), serde_json::json!(result.uhf_energy));
+        out.insert("unoslgpt2".into(), serde_json::json!({
+            "spin": if triplet { "triplet" } else { "singlet" },
+            "uhf_spin_squared": result.uhf_spin_squared,
+            "slg_spin_squared": result.slg_spin_squared,
+            "slg_energy_hartree": result.slg_energy,
+            "static_energy_hartree": result.static_energy,
+            "v1_energy_hartree": result.total_energy_v1,
+            "v2_energy_hartree": result.total_energy_v2,
+        }));
+    });
     println!();
     println!(
         "Total UNOSLGPT2 energy ({}, {}):  {:.10} Eh",
@@ -4498,6 +4554,9 @@ where
     let scf = &result.determinant;
     println!();
     println!("Final high-spin ROKS energy");
+    records::collect(|out| {
+        out.insert("energy_hartree".into(), serde_json::json!(scf.total_energy));
+    });
     println!(
         "  Functional                {} ({:.0}% exact exchange)",
         result.functional,
@@ -4663,6 +4722,11 @@ fn report_lowspin_solver_result(
         RoksSolver::Bfgs => "BFGS",
     };
     let gap_ev = (solution.evaluation.energy - reference_total_energy) * HARTREE_TO_EV;
+    records::collect(|out| {
+        out.insert("reference_energy_hartree".into(), serde_json::json!(reference_total_energy));
+        out.insert("energy_hartree".into(), serde_json::json!(solution.evaluation.energy));
+        out.insert("excitation_energy_ev".into(), serde_json::json!(gap_ev));
+    });
     print_report_heading(&format!("{method_label} state-specific calculation"));
     println!("Method:                    {method_label}");
     println!("Solver:                    {engine_label}");
@@ -5794,6 +5858,7 @@ fn run_tasi(mol: &mut Molecule, cli: &Cli) -> Result<()> {
 
     if cli.moldyn.is_some() {
         let (label, result) = run_ao_moldyn(&mut tasi_mol, cli, md_config(cli)?)?;
+        records::dynamics(&result);
         println!("{label} molecular dynamics: {} steps; trajectory: {}", result.steps, result.trajectory_path);
     }
 
@@ -6033,6 +6098,13 @@ fn run_ao_minimum_optimization(mol: &mut Molecule, cli: &Cli) -> Result<()> {
         println!("  opt-coord   : {}", opt_coord_label(cli.opt_coord));
     }
     let result = cli::minimum_coordinates::minimize(&mut objective, cli.opt_coord, options)?;
+    records::collect(|out| {
+        out.insert("optimization".into(), serde_json::json!({
+            "energy_hartree": result.energy, "converged": result.converged,
+            "cycles": result.cycles, "symbols": labels,
+            "coordinates_bohr": result.x, "rms_gradient_hartree_per_bohr": result.grad_rms,
+        }));
+    });
     write_xyz_file(
         "optimized_geometry.xyz",
         &labels,
@@ -6185,6 +6257,7 @@ fn run_xtb(mol: &mut Molecule, cli: &Cli) -> Result<()> {
             .set_scf_mixer(cli.scf_mixer)
             .verbosity(cli.verbosity)
             .run_moldyn(cfg)?;
+        records::dynamics(&result);
         println!("  steps      : {}", result.steps);
         println!("  trajectory : {}", result.trajectory_path);
         energy_result = None;
@@ -6769,6 +6842,10 @@ fn write_stddft_spectrum_file(response: &StddftResult, path: &str) -> Result<()>
         "# root  energy_eV  wavelength_nm  oscillator_strength"
     )?;
     let strengths = response.oscillator_strengths.as_deref().unwrap_or(&[]);
+    records::spectrum(
+        "simplified response", "as requested", &response.excitation_energies,
+        response.oscillator_strengths.as_deref(),
+    );
     for (root, &energy) in response.excitation_energies.iter().enumerate() {
         let energy_ev = energy * HARTREE_TO_EV;
         let wavelength_nm = if energy_ev > 0.0 {
@@ -6812,6 +6889,10 @@ fn write_unrestricted_stddft_spectrum_file(
         "# root  energy_eV  wavelength_nm  oscillator_strength"
     )?;
     let strengths = response.oscillator_strengths.as_deref().unwrap_or(&[]);
+    records::spectrum(
+        "simplified response", "as requested", &response.excitation_energies,
+        response.oscillator_strengths.as_deref(),
+    );
     for (root, &energy) in response.excitation_energies.iter().enumerate() {
         let energy_ev = energy * HARTREE_TO_EV;
         let wavelength_nm = if energy_ev > 0.0 {

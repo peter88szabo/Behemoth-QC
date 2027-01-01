@@ -67,15 +67,17 @@ Here `orbitals = gfn1` in `@stda` selects the internal orbital generator. The di
 
 ## Python interface
 
-The [Python example](../../README.md#python-example) uses `import behemoth` and multiline XYZ coordinates in ångström. The Python extension exposes these five GFN1-xTB calls.
+The [general Python interface](../python.md) supports ordinary GFN1-xTB inputs. You can also use five direct GFN1-xTB functions with multiline XYZ coordinates in ångström.
 
 | Function | Result |
 |---|---|
-| `xtb_energy` | Total energy in hartree |
-| `xtb_gradient` | Energy and atomic gradients in hartree per bohr |
+| `xtb_energy` | Internal energy in hartree |
+| `xtb_gradient` | Variational energy in hartree and atomic gradients in hartree per bohr |
 | `xtb_optimize` | Energy, convergence flag, cycle count and final labelled coordinates in ångström |
 | `xtb_finite_field_dipole` | Cartesian components and magnitudes in atomic units and debye |
 | `xtb_finite_field_polarizability` | Isotropic value, Cartesian tensor, principal values and an optional atom-based estimate |
+
+With fractional occupations, `xtb_gradient` returns the electronic free energy $F = U - TS$ together with its derivative. `xtb_energy` returns the internal energy $U$. To check a gradient by finite differences, use the first value returned by `xtb_gradient` at both displaced geometries. When the entropy contribution vanishes the energies coincide.
 
 Set `charge`, `multiplicity` and optionally `spinpol` for a system other than a neutral singlet. The default field step for the last two calls is `delta_field = 0.002` atomic units. Check the optimization convergence flag before using the final coordinates.
 

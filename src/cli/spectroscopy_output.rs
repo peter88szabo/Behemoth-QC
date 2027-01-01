@@ -314,6 +314,9 @@ pub(crate) fn replay(path: &str, check: bool) -> Result<()> {
     }
     let mut report = table_in(dir, "spectrum.json")?;
     serde_json::to_writer_pretty(&mut report, &r)?;
+    crate::advanced::records::collect(|out| {
+        out.insert("spectroscopy".into(), serde_json::json!(r));
+    });
     report.flush()?;
     let mut outputs = vec!["spectrum.json"];
     if r.absorption.profile.is_some() {

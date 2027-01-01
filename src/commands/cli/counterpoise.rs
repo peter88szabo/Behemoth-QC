@@ -87,7 +87,20 @@ pub(crate) fn run(cli: &Cli, xyz: &str, calculate: impl Fn(Cli) -> Result<()>) -
         Ok(recorded)
     })?;
     // The ledger is empty here (each calculation took its own energies).
-    for interaction in result.interaction_energies() {
+    let interactions = result.interaction_energies();
+    crate::advanced::records::workflow("counterpoise", || {
+        let mut totals = serde_json::Map::new();
+        for row in &interactions {
+            totals.insert(row.label.clone(), serde_json::json!({
+                "complex_hartree": row.complex,
+                "uncorrected_hartree": row.uncorrected,
+                "corrected_hartree": row.corrected,
+                "bsse_hartree": row.bsse(),
+            }));
+        }
+        serde_json::Value::Object(totals)
+    });
+    for interaction in interactions {
         energy_ledger::record(interaction.label.clone(), interaction.complex);
         energy_ledger::record(format!("{} dE", interaction.label), interaction.uncorrected);
         energy_ledger::record(format!("{} dE(CP)", interaction.label), interaction.corrected);

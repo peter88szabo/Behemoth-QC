@@ -244,6 +244,20 @@ fn double_hybrid_parent_pair_includes_y_and_frozen_rows() {
 /// spin-scaling run reproducible from the raw per-spin energies.
 #[cfg(feature = "libxc")]
 fn report(name: &str, opt: &Options, states: &[State]) {
+    crate::advanced::records::collect(|out| {
+        out.insert("spectrum_method".into(), serde_json::json!(name));
+        out.insert("ground_energy_hartree".into(), serde_json::json!(states[0].ground));
+        let rows = states.iter().map(|s| {
+            serde_json::json!({
+                "root": s.root, "spin": format!("{:?}", opt.spin),
+                "energy_hartree": s.excitation,
+                "energy_ev": s.excitation * crate::advanced::HARTREE_TO_EV,
+                "parent_energy_hartree": s.parent,
+                "total_energy_hartree": s.total,
+            })
+        }).collect();
+        out.insert("excitations".into(), serde_json::Value::Array(rows));
+    });
     let s = &states[0];
     println!("\n{name}  perturbative CIS(D) on the uncorrected hybrid roots");
     println!(

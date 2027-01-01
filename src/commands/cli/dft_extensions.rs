@@ -301,6 +301,9 @@ pub(crate) fn run_thermal(
         "occupations":r.occupations,"orbital_energies":r.orbital_energies,
         "iterations":r.iterations,"occupation_residual":r.occupation_residual});
     std::fs::write(&path, serde_json::to_string_pretty(&output)?)?;
+    crate::advanced::records::collect(|out| {
+        out.insert("thermal_ks".into(), output);
+    });
     println!("Thermal result: {}", path.display());
     super::energy_ledger::record("Thermal KS Helmholtz free energy", r.free_energy);
     Ok(())
@@ -403,6 +406,9 @@ pub(crate) fn run_tuning(
             path.display()
         );
     }
+    crate::advanced::records::collect(|out| {
+        out.insert("omega_tuning".into(), trace);
+    });
     super::energy_ledger::record("IP-tuned LC-wPBE", r.best.neutral.energy);
     Ok(())
 }

@@ -360,6 +360,9 @@ fn calculate(mol: &mut Molecule, cli: &Cli, stage: &Path, guess: Option<&[f64]>)
     }
     data["excited_optimized"] = serde_json::json!(true);
     data["excited_guess"] = serde_json::json!(control.guess);
+    crate::advanced::records::collect(|out| {
+        out.insert("adiabatic".into(), data.clone());
+    });
     println!("  Electronic energies only. A 0-0 energy also requires ZPE(I) - ZPE(0).");
     fs::write(stage.join(FILES[2]), serde_json::to_vec_pretty(&data)?)?;
     Ok(())

@@ -44,9 +44,7 @@ Atom numbers in the input refer to the order in the geometry. Write a separate o
 
 ## Optional Python module
 
-The `behemoth-python` workspace member uses PyO3 to call the Rust engine
-directly. It currently exposes GFN1-xTB. The command-line and Rust interfaces
-support the broader method set. Build the extension from the workspace root
+Use the [Python calculation guide](python.md) to submit native inputs, set method controls and read results. For GFN1-xTB, the package also offers the five direct functions below. Build the extension from the workspace root
 in a virtual environment with the [native prerequisites](../README.md#build-on-linux)
 and Python development headers available.
 
@@ -74,11 +72,13 @@ print(energy, gradient)
 
 | Call | Return values |
 |---|---|
-| `xtb_energy` | Total energy in hartree |
-| `xtb_gradient` | Energy and one Cartesian gradient triple per atom in hartree/bohr |
+| `xtb_energy` | Internal energy in hartree |
+| `xtb_gradient` | Variational energy in hartree and one Cartesian gradient triple per atom in hartree/bohr |
 | `xtb_optimize` | Energy, convergence flag, cycle count and final labeled coordinates in ångström |
 | `xtb_finite_field_polarizability` | Isotropic polarizability, Cartesian tensor, principal values and an optional atom-based estimate |
 | `xtb_finite_field_dipole` | Components in atomic units and debye followed by the two magnitudes |
+
+With fractional occupations, `xtb_gradient` returns the electronic free energy $F = U - TS$ together with its derivative. `xtb_energy` returns the internal energy $U$. To check a gradient by finite differences, use the first value returned by `xtb_gradient` at both displaced geometries. When the entropy contribution vanishes the energies coincide.
 
 The default is neutral and singlet. Set `charge`, `multiplicity` and, if necessary, `spinpol`. The recognized spin options include `rhf`, `rohf`, `uhf` and `total-charge-uhf`. The finite-field step `delta_field` defaults to 0.002 atomic units. The tensor uses separate positive and negative fields along each axis and retains the raw Cartesian derivatives. Check the two off-diagonal entries independently and test the field size. If electronic convergence dominates the difference, a smaller step can amplify it. See [the water check](validation.md#finite-field-properties). For geometry optimization check the convergence flag before using the coordinates.
 

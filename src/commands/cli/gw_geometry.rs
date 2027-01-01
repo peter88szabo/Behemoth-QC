@@ -403,6 +403,15 @@ pub(crate) fn run_gradient(molecule: &mut Molecule, cli: &Cli) -> Result<()> {
     println!("  {:<28} {:>20.10} Eh", point.ground_label, point.ground_energy);
     println!("  {:<28} {:>20.10} Eh", point.correlation_label, point.correlation_energy);
     println!("  {:<28} {:>20.10} Eh", "total", point.total());
+    crate::advanced::records::collect(|out| {
+        out.insert("energy_hartree".into(), serde_json::json!(point.total()));
+        out.insert("reference_energy_hartree".into(), serde_json::json!(point.ground_energy));
+        out.insert("surface".into(), serde_json::json!({
+            "method": label(&settings), "reference": point.ground_label,
+            "root": point.state.map(|i| i + 1), "increment": point.correlation_label,
+            "increment_hartree": point.correlation_energy,
+        }));
+    });
     crate::advanced::print_atomic_gradient("Gradient", &point.gradient);
     Ok(())
 }

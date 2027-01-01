@@ -1,37 +1,46 @@
 # Behemoth-QC for Python
 
-This package exposes five GFN1-xTB calculations through the same Rust engine as
-the Behemoth-QC CLI. It accepts XYZ text in ångström and embeds the standard
-GFN1-xTB parameters. The Python distribution is named `behemoth-qc`. Import it
-as `behemoth`.
+Run a Behemoth input file or describe the calculation with Python values. The package includes the Rust driver for electronic structure, excited states, geometry optimization and spectroscopy. It works without a separate command-line installation.
+
+## First calculation
 
 ```python
-import behemoth
+import behemoth as bh
 
-xyz = """
-H  0.000  0.000  0.000
-H  0.000  0.000  0.740
-"""
+job = dict(
+    nproc=2, memory=1024,
+    method="HF", basis="sto-3g", todo="Gradient",
+    charge=0, multi=1,
+    xyz="""
+    H  0.000  0.000  0.000
+    H  0.000  0.000  0.740
+    """,
+    scf={"direct_scf": True, "max_iterations": 150},
+)
 
-energy, gradient = behemoth.xtb_gradient(xyz)
-print(energy, gradient)
+print(bh.make_input(**job))
+bh.check(job)
+result = bh.run(job)
+print(result["energy_hartree"])
+print(result["gradient_hartree_per_bohr"])
 ```
 
-| Call | Output |
-|---|---|
-| `xtb_energy` | Total energy in hartree |
-| `xtb_gradient` | Energy and atomic gradients in hartree/bohr |
-| `xtb_optimize` | Energy, convergence flag, cycle count and final labelled coordinates in ångström |
-| `xtb_finite_field_polarizability` | Isotropic value, Cartesian tensor, principal values and an optional atom-based estimate |
-| `xtb_finite_field_dipole` | Components in atomic units and debye followed by the two magnitudes |
+This geometry uses ångströms. The HF energy should be about −1.1167593103 hartree. A nested dictionary such as `scf` controls the corresponding input block. Set `todo=["Opt", "Freq"]` to optimize and compute harmonic frequencies in the same job. Give each job that writes files a separate working directory.
 
-The default is a neutral singlet. For each function, pass `charge`,
-`multiplicity` and optionally `spinpol` (`rhf`, `rohf`, `uhf` or
-`total-charge-uhf`). Check the convergence flag before using an optimized
-structure. The finite-field step `delta_field` defaults to 0.002 atomic units.
+## Use existing inputs
 
-Install a matching wheel with `python -m pip install path/to/wheel.whl`.
-Building from source requires the Behemoth-QC Rust workspace, native build
-dependencies and maturin. The Python build starts at the repository root
-with `python -m pip install .`. The library and CLI also expose methods
-beyond this Python API.
+```python
+import behemoth as bh
+
+bh.check_file("water.inp")
+water = bh.run_file("water.inp", workdir="runs/water")
+print(water.stdout)
+print(list(water))
+print(water.files)
+```
+
+`bh.run` also accepts complete multiline input text. The installed engine lists available methods with `bh.catalog("methods")` and explains SCF controls with `bh.input_help("scf")`. Use the [Python guide](https://github.com/peter88szabo/Behemoth-QC/blob/master/docs/python.md) for calculation settings, examples, result fields and error handling. The five [GFN1-xTB convenience functions](https://github.com/peter88szabo/Behemoth-QC/blob/master/docs/methods/gfn1-xtb.md#python-interface) remain available.
+
+## Install locally
+
+Use a virtual environment and a wheel matching your operating system and CPU. Run `python -m pip install path/to/wheel.whl` with the actual wheel path. For a source install run `python -m pip install .` in the workspace root after installing the [native prerequisites](https://github.com/peter88szabo/Behemoth-QC#build-on-linux) and Python development headers. The distribution is named `behemoth-qc` and the import is `behemoth`.

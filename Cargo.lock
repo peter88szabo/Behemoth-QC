@@ -85,7 +85,13 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "behemoth-qc",
+ "ndarray",
  "pyo3",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+ "toml",
 ]
 
 [[package]]

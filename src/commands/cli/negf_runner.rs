@@ -154,6 +154,9 @@ pub(crate) fn run(molecule: &Molecule, cli: &Cli, reference: &OrbitalReference<'
     let file = std::fs::File::create(&input.output)
         .with_context(|| format!("creating NEGF output {}", input.output.display()))?;
     serde_json::to_writer_pretty(std::io::BufWriter::new(file), &report)?;
+    crate::advanced::records::collect(|out| {
+        out.insert("transport".into(), report);
+    });
     println!("wrote transport results: {}", input.output.display());
     Ok(())
 }

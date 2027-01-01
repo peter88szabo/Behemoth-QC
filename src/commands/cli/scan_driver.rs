@@ -277,6 +277,18 @@ fn scan_to_files(
     let report = scan(&mut trajectory)?;
     report.print();
     std::fs::write(energies_file, report.csv())?;
+    // Coordinates use the same angstrom or degree convention as the CSV.
+    // Preserve failed points and their indices even when no energy exists.
+    crate::advanced::records::workflow("scan", || {
+        let rows = report.points.iter().map(|point| {
+            let energies = point.energies.iter().cloned().collect::<std::collections::BTreeMap<_, _>>();
+            serde_json::json!({
+                "step": point.step, "target": point.target, "actual": point.actual,
+                "status": point.status.name(), "energies_hartree": energies,
+            })
+        }).collect();
+        serde_json::Value::Array(rows)
+    });
     println!("  trajectory : {trajectory_file}");
     println!("  energies   : {energies_file}");
     if report.stopped {

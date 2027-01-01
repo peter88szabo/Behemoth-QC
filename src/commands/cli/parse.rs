@@ -10,9 +10,9 @@ impl Cli {
         Ok(cli)
     }
 
-    /// Shared argument pass. File input still has to attach the geometry,
-    /// atomwise basis and electronic overrides before backend validation.
-    pub(super) fn parse_fields(args: Vec<String>) -> Result<Self> {
+    /// Handle informational requests before parsing a calculation. Returning
+    /// leaves the caller in control of output flushing and the exit status.
+    pub(crate) fn print_information(args: &[String]) -> Result<bool> {
         if args.first().is_some_and(|argument| argument == "--list") {
             if args.len() != 2 {
                 bail!(
@@ -20,14 +20,19 @@ impl Cli {
                 );
             }
             print_list_catalog(&args[1])?;
-            std::process::exit(0);
+            return Ok(true);
         }
 
         if args.is_empty() || args.iter().any(|arg| arg == "-h" || arg == "--help") {
-            print_requested_help(&args)?;
-            std::process::exit(0);
+            print_requested_help(args)?;
+            return Ok(true);
         }
+        Ok(false)
+    }
 
+    /// Shared argument pass. File input still has to attach the geometry,
+    /// atomwise basis and electronic overrides before backend validation.
+    pub(super) fn parse_fields(args: Vec<String>) -> Result<Self> {
         let default_xtb_md_guess = XtbMdInitialGuessOptions::default();
         let mut cli = Self {
             optimization_tolerances: Default::default(),

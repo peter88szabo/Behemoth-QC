@@ -61,7 +61,8 @@ pub(crate) fn run(
     };
     let options = settings.options(max_memory_mb, frozen_core);
     if casscf.state_energies.len() == 1 && settings.roots == 1 {
-        restricted_ac(reference, casscf, factors, &options)?;
+        let state = restricted_ac(reference, casscf, factors, &options)?;
+        record_states(std::slice::from_ref(&state));
     } else {
         anyhow::ensure!(
             settings.roots <= casscf.state_energies.len(),
@@ -70,9 +71,22 @@ pub(crate) fn run(
             casscf.state_energies.len()
         );
         let results = restricted_ac_roots(reference, casscf, settings.roots, factors, &options, casscf_frozen_core)?;
+        record_states(&results);
         if let (true, Some(dipoles)) = (results.len() > 1, ao_dipoles) {
             return ac_spectra(casscf, &results, dipoles);
         }
     }
     Ok(Vec::new())
+}
+
+/// Report the checked total energies in root order. Unrequested and
+/// unconverged sums stay absent, just as in the native AC report.
+fn record_states(states: &[behemoth::correlation::ac::AcResult]) {
+    crate::advanced::records::collect(|out| {
+        let rows: Vec<_> = states.iter().map(|s| serde_json::json!({
+            "reference": s.reference_energy, "AC0": s.total_ac0(), "ffAC0": s.total_ffac0(),
+            "ACn": s.total_acn(), "AC1n": s.total_ac1n(),
+        })).collect();
+        out.insert("ac_totals_hartree".into(), serde_json::Value::Array(rows));
+    });
 }

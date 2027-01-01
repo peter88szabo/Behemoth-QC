@@ -1262,6 +1262,10 @@ fn print_restricted(
 ) {
     let start = gw.window.active_orbitals().start;
     print_frontier_orbitals(gw, orbital_energies, start, occupied, qp_column_label(cli));
+    crate::advanced::records::quasiparticles(
+        "restricted", start, occupied,
+        &gw.quasiparticle.energies, &gw.quasiparticle.renormalisation,
+    );
     warn_about_weights(cli, &gw.quasiparticle, start, None);
 }
 
@@ -1450,6 +1454,10 @@ fn print_channel(
     occupied: usize,
     occupancy: usize,
 ) {
+    crate::advanced::records::quasiparticles(
+        spin.map(spin_name).unwrap_or("restricted"), start, occupied,
+        &quasiparticle.energies, &quasiparticle.renormalisation,
+    );
     println!();
     match spin {
         Some(spin) => println!("  Spin {} channel", spin_name(spin)),
@@ -1708,6 +1716,12 @@ fn print_bse(
 
     let terms = bse_terms(cli, molecule, result, bse, orbital_energies);
     print_bse_spectrum(cli, bse, &name, &terms);
+    crate::advanced::records::collect(|out| {
+        let skipped = bse.unstable_channels.iter().map(|(spin, reason)| {
+            serde_json::json!({"spin": spin.label(), "reason": reason})
+        }).collect();
+        out.insert("unstable_channels".into(), serde_json::Value::Array(skipped));
+    });
     for (spin, reason) in &bse.unstable_channels {
         println!();
         println!("  WARNING: {name} {} channel left out: {reason}", spin.label());
@@ -2135,6 +2149,28 @@ struct SpectrumChannel<'a> {
 
 /// The merged excitation table, ascending in energy across all manifolds.
 fn print_spectrum(banner: &str, channels: &[SpectrumChannel<'_>], roots: usize) {
+    // Keep channel-local one-based indices even after merging singlets and
+    // triplets. Never infer the numerical weights from the rounded labels.
+    crate::advanced::records::collect(|out| {
+        let mut states = Vec::new();
+        for channel in channels {
+            for (i, &e) in channel.excitations.iter().take(roots).enumerate() {
+                let row = serde_json::json!({
+                    "root": i + 1, "spin": channel.label,
+                    "energy_hartree": e, "energy_ev": e * HARTREE_TO_EV,
+                    "oscillator_strength": channel.strengths.and_then(|s| s.get(i)),
+                    "alpha_weight": channel.alpha_weights.and_then(|w| w.get(i)),
+                    "symmetry": channel.terms.and_then(|t| t.get(i)),
+                });
+                states.push((e, row));
+            }
+        }
+        states.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out.insert("spectrum_method".into(), serde_json::json!(banner));
+        out.insert("excitations".into(), serde_json::Value::Array(
+            states.into_iter().map(|(_, row)| row).collect()
+        ));
+    });
     struct Row {
         /// `S3`, `T7`: the spin symbol with that channel's own index, which is
         /// how an excited state is named everywhere else in the literature.
@@ -2285,6 +2321,16 @@ fn print_dynamical_corrections(
     corrections: &[DynamicalCorrection],
 ) {
     print_banner(&format!("{name} dynamical correction ({channel})"));
+    crate::advanced::records::collect(|out| {
+        let data = out.entry("dynamical_corrections").or_insert_with(|| serde_json::json!({}));
+        data[channel] = serde_json::Value::Array(corrections.iter().enumerate().map(|(i, c)| {
+            serde_json::json!({
+                "root": i + 1, "static_hartree": c.static_energy,
+                "corrected_hartree": c.corrected_energy,
+                "shift_hartree": c.shift, "renormalisation": c.renormalisation,
+            })
+        }).collect());
+    });
     println!("  First-order perturbation on the static roots; Z renormalises it.");
     println!();
     println!(
@@ -2474,6 +2520,17 @@ fn print_unrestricted_bse(bse: &UnrestrictedBseResult, label: &str, roots: usize
     // Name the spectrum after the GW that actually ran, not after G0W0.
     let underlying = bse_underlying_gw(qsgw, bse.self_consistency.as_ref().map(|record| record.name()));
     let name = format!("BSE@{underlying}-{label}");
+    crate::advanced::records::collect(|out| {
+        let states = solution.excitations.iter().take(shown).enumerate().map(|(i, e)| {
+            serde_json::json!({
+                "root": i + 1, "spin": "spin-conserved", "alpha_weight": solution.alpha_weight(i),
+                "energy_hartree": e, "energy_ev": e * HARTREE_TO_EV,
+                "oscillator_strength": bse.transitions.as_ref().and_then(|t| t.oscillator_strengths.get(i)),
+            })
+        }).collect();
+        out.insert("spectrum_method".into(), serde_json::json!(name));
+        out.insert("excitations".into(), serde_json::Value::Array(states));
+    });
     let windows = &bse.gw.screening_windows;
 
     // The same columns as the closed-shell table. There is no singlet/triplet

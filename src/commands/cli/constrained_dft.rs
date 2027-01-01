@@ -165,6 +165,9 @@ pub(crate) fn run(
         "constraints":settings.constraints,"energy":r.energy,"achieved":r.achieved,
         "multipliers":r.multipliers,"history":r.history});
     std::fs::write(&path, serde_json::to_string_pretty(&trace)?)?;
+    crate::advanced::records::collect(|out| {
+        out.insert("constrained_dft".into(), trace);
+    });
     println!("Constraint trace: {}", path.display());
     super::energy_ledger::record("Constrained DFT physical energy", r.energy);
     Ok(())

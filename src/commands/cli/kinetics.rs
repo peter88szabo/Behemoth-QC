@@ -372,6 +372,9 @@ pub(crate) fn run(path: &str, check: bool) -> Result<()> {
             let solution = model.solve()?;
             let trace = model.trace(&job.times_s)?;
             let report = net.report(&job, &model, &solution, &trace);
+            crate::advanced::records::collect(|out| {
+                out.insert("kinetics".into(), serde_json::json!(report));
+            });
             net.csv(&stage.join("kinetics.csv"), &trace)?;
             fs::write(
                 stage.join("kinetics.json"),

@@ -55,6 +55,17 @@ pub(crate) fn run(molecule: &mut Molecule, cli: &Cli, reference: &UhfResult) -> 
 
     let relative = states.roots.relative_to_lowest_ev();
     let multiplicity = states.multiplicities();
+    crate::advanced::records::collect(|out| {
+        let rows = states.roots.energies.iter().enumerate().map(|(i, e)| {
+            serde_json::json!({
+                "root": i + 1, "energy_hartree": e,
+                "energy_ev": e * crate::advanced::HARTREE_TO_EV,
+                "total_energy_hartree": states.total_energies[i],
+                "spin_squared": states.spin_squared[i], "multiplicity": multiplicity[i],
+            })
+        }).collect();
+        out.insert("excitations".into(), serde_json::Value::Array(rows));
+    });
     println!(
         "  All states below are spin-flipped states at M_S = {:.1}. The reference determinant \
          is not among them.",
