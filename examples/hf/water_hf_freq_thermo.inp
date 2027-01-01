@@ -1,0 +1,13 @@
+# Compute harmonic frequencies, the zero-point energy and thermal corrections
+# for water at the Hartree–Fock level.
+
+nproc = 4
+memory = 2000
+
+method = HF
+basis = def2-SVP
+todo = freq
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"

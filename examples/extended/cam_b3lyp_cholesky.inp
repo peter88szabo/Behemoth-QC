@@ -1,0 +1,33 @@
+# Use a Cholesky threshold to control integral factorization in a CAM-B3LYP
+# calculation on water.
+
+nproc = 2
+memory = 2048
+
+method = RKS CAM-B3LYP
+basis = def2-svp
+todo = energy
+
+charge = 0
+multi = 1
+xyz = [
+  O 0 0 0
+  H 0 -.757 .587
+  H 0 .757 .587
+]
+
+@dft
+  cholesky_threshold = 1e-10
+end
+
+@grid
+  radial_points = 100
+  angular_points = 434
+  pruning = none
+end
+
+@scf
+  ethresh = 1e-12
+  qconv = 1e-10
+  gconv = 1e-10
+end

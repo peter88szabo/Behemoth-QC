@@ -1,0 +1,28 @@
+# Compute the conventional MP2 Hessian and harmonic frequencies of water with
+# automatic frozen-core selection.
+
+nproc = 2
+memory = 2048
+
+method = HF MP2
+basis = cc-pvdz
+todo = Hessian Freq
+
+charge = 0
+multi = 1
+xyz = [
+  O   0.00   0.00  0.00
+  H   0.76  -0.05  0.57
+  H  -0.83   0.04  0.60
+]
+
+@mp2
+  frozen_core = auto
+end
+
+@scf
+  max_iterations = 180
+  energy_threshold = 1e-11
+  density_threshold = 1e-10
+  gradient_threshold = 1e-9
+end

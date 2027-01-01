@@ -1,0 +1,12 @@
+# Compute an r²SCAN-3c energy for water. The composite recipe selects the
+# orbital basis and the corrections.
+
+nproc = 2
+memory = 2048
+
+method = RKS r2scan-3c
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

@@ -1,0 +1,22 @@
+# Calculate the restricted PBE energy of gold hydride with the def2-SVP
+# effective core potential on gold.
+
+nproc = 4
+memory = 4096
+
+method = RKS PBE
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  Au 0 0 0
+  H  0 0 1.55
+]
+
+@grid
+  radial_points = 150
+  angular_points = 590
+  pruning = none
+end

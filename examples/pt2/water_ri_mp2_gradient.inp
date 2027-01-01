@@ -1,0 +1,21 @@
+# Calculate a water gradient with RI-MP2. Automatic selection supplies the
+# auxiliary basis for the correlation energy.
+
+nproc = 4
+memory = 3000
+
+method = HF RI-MP2
+basis = def2-SVP
+auxbasis = auto
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+@scf
+  mixer = diis
+  max_iterations = 150
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

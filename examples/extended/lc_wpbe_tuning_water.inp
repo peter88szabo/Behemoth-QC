@@ -1,0 +1,31 @@
+# Tune the range parameter of LC-wPBE against the ionization potential of
+# water at fixed geometry.
+
+nproc = 2
+memory = 2048
+
+method = RKS LC-wPBE
+basis = def2-SVP
+todo = energy
+
+charge = 0
+multi = 1
+xyz = [
+  O 0 0 0
+  H 0 -.757 .587
+  H 0 .757 .587
+]
+
+@dft
+  tune = ip
+  omega_min = 0.05
+  omega_max = 1.6
+  omega_tolerance = 0.001
+  cation_multiplicity = 2
+end
+
+@grid
+  radial_points = 40
+  angular_points = 110
+  pruning = none
+end

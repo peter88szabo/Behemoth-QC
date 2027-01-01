@@ -1,0 +1,15 @@
+# Compute a PBE0 gradient of water in a polarizable continuum with the solvent
+# set to water.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = water.xyz
+
+solvent = water

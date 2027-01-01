@@ -1,0 +1,17 @@
+# Check the UHF reference for spin contamination before interpreting
+# the OH energy. Compare the reference <S^2> with the doublet value of 0.75.
+
+nproc = 2
+memory = 2048
+
+method = UHF CCSD(T)
+basis = cc-pVDZ
+todo = Energy
+
+charge = 0
+multi = 2
+xyzfile = oh_radical.xyz
+
+@ccsd
+  frozen_core = auto
+end

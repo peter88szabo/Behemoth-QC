@@ -1,0 +1,29 @@
+# Compute the unrestricted B3LYP gradient of isoprene and OH. Conventional
+# integrals allow density damping in this example.
+
+nproc = 8
+memory = 8000
+
+method = UKS B3LYP NoRIJK
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 2
+xyzfile = "isoprene_oh.xyz"
+
+@grid
+  level = standard
+  pruning = adaptive
+  pruning_tolerance = 1.0e-6
+  minimum_angular_points = 50
+end
+
+@scf
+  mixer = diis
+  max_iterations = 180
+  energy_threshold = 1.0e-9
+  density_threshold = 1.0e-7
+  damping = 0.1
+  diis_subspace = 12
+end

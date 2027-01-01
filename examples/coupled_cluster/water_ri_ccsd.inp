@@ -1,0 +1,13 @@
+# Calculate the water CCSD energy with density fitting in the correlation
+# step. Use water_ccsd.inp for a conventional comparison.
+
+nproc = 2
+memory = 2048
+
+method = HF RI-CCSD
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

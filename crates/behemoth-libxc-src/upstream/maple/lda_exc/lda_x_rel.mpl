@@ -1,0 +1,44 @@
+(*
+ Copyright (C) 2017 M.A.L. Marques
+
+ This Source Code Form is subject to the terms of the Mozilla Public
+ License, v. 2.0. If a copy of the MPL was not distributed with this
+ file, You can obtain one at http://mozilla.org/MPL/2.0/.
+*)
+
+(* type: lda_exc *)
+
+params_a_alpha := 1:
+$include "lda_x.mpl"
+
+beta := rs -> (9*Pi/4)^(1/3)/(rs*M_C):
+
+(* Stable bracket = b*sqrt(1+b^2) - arcsinh(b).  Direct evaluation
+   has a catastrophic small-b cancellation:
+     b*sqrt(1+b^2) = b + b^3/2 - b^5/8 + ...
+     arcsinh(b)    = b - b^3/6 + 3 b^5/40 - ...
+     difference    = 2 b^3/3 - b^5/5 + 3 b^7/28 - 5 b^9/72 + ...
+   No algebraic rewrite eliminates the cancellation, so Taylor is
+   used in the small-b regime.  Boundary chosen for ULP-level match
+   between the two branches:
+     direct at b = 1/2 loses log10(0.5 / 0.078) ~ 0.8 digits,
+       leaving ~6 ULPs of imprecision in the difference;
+     Taylor truncation ratio at large k asymptotes to b^2 = 1/4 per
+       term, so order 58 (terms up to b^57, ~28 nonzero) drops the
+       truncation to ~ 0.25^28 = 3.5e-18 relative -- well below ULP.
+   The series radius of convergence is 1 (singularities at b = +-i),
+   so the cutoff cannot be pushed up to 1 without an explosion in
+   the order needed; 1/2 is the natural balance. *)
+lda_x_rel_bracket_taylor := b ->
+  eval(convert(taylor(t*sqrt(1+t^2) - arcsinh(t), t=0, 58), polynom), t=b):
+lda_x_rel_bracket := b -> my_piecewise3(b < 1/2,
+  lda_x_rel_bracket_taylor(b),
+  b*sqrt(1 + b^2) - xc_asinh(b)):
+
+(* Sum of the longitudinal and transverse components,
+   Equations (4.3) and (4.7) in Engel et al., Phys. Rev. A 52, 2750 (1995). *)
+phi := rs -> 1 - 3/2*(lda_x_rel_bracket(beta(rs))/beta(rs)^2)^2:
+
+f := (rs, z) ->
+  + my_piecewise3(screen_dens(rs,  z), 0, lda_x_spin(rs, z)*phi(rs_spin(rs, z)))
+  + my_piecewise3(screen_dens(rs, -z), 0, lda_x_spin(rs,-z)*phi(rs_spin(rs,-z))):

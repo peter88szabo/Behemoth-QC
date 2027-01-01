@@ -1,0 +1,28 @@
+# Calculate the PBE0 gradient of propanal with conventional Coulomb and
+# exchange integrals.
+
+nproc = 8
+memory = 4096
+
+method = RKS PBE0 NoRIJK
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = propanal.xyz
+
+verbosity = 1
+
+@grid
+  level = standard
+  pruning = adaptive
+  pruning_tolerance = 1.0e-6
+  minimum_angular_points = 50
+end
+
+@scf
+  max_iterations = 150
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

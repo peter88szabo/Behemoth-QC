@@ -1,0 +1,23 @@
+# Use ωB97M-V for the water energy. The nonlocal correlation grid has its own
+# integration settings.
+
+nproc = 4
+memory = 2048
+
+method = RKS
+functional = wB97M-V
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  O  0.000  0.000  0.000
+  H  0.000 -0.757  0.587
+  H  0.000  0.757  0.587
+]
+
+@nlc_grid
+  radial_points = 50
+  angular_points = 110
+end

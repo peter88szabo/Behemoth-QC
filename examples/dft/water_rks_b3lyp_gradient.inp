@@ -1,0 +1,28 @@
+# Evaluate the B3LYP nuclear gradient of water at the supplied geometry.
+
+nproc = 4
+memory = 3000
+
+method = RKS B3LYP
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+@grid
+  level = standard
+  pruning = adaptive
+  pruning_tolerance = 1.0e-6
+  minimum_angular_points = 50
+end
+
+@scf
+  mixer = diis
+  max_iterations = 100
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+  damping = 0.0
+  diis_subspace = 8
+end

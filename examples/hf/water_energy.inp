@@ -1,0 +1,13 @@
+# Calculate the restricted Hartree–Fock energy and dipole of water. The
+# program resolves water.xyz relative to this input.
+
+nproc = 2
+memory = 2048
+
+method = HF
+basis = def2-SVP
+todo = Energy Dipole
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

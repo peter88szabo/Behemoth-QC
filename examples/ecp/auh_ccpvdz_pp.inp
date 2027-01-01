@@ -1,0 +1,17 @@
+# Use a cc-pVDZ-PP orbital basis and effective core potential for gold in AuH.
+# Hydrogen keeps the default def2-SVP basis.
+
+nproc = 4
+memory = 4096
+
+method = HF
+basis = def2-SVP
+basis[Au] = cc-pVDZ-PP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  Au 0 0 0
+  H  0 0 1.55
+]

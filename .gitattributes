@@ -1,0 +1,18 @@
+# Preserve the original spacing and line endings of model parameter tables.
+parameters/tasi_eht_parameters.dat -text whitespace=-blank-at-eof
+parameters/xtb/param_stda1.xtb -text whitespace=-blank-at-eol
+parameters/xtb/param_stda2.xtb -text whitespace=-blank-at-eol
+
+# Exclude bundled upstream sources from GitHub language statistics.
+crates/behemoth-libxc-src/upstream/** linguist-vendored
+crates/behemoth-libecpint-sys/upstream/** linguist-vendored
+third_party/HermitianToeplitz/** linguist-vendored
+
+# Report the Rust engine in the Languages chart. Keep our native adapters,
+# Python package support, tests and packaging scripts in their actual languages.
+crates/behemoth-libecpint-sys/native/*.cpp -linguist-detectable
+crates/behemoth-libecpint-sys/native/CMakeLists.txt -linguist-detectable
+native/hermitian_toeplitz/*.cpp -linguist-detectable
+bindings/python/python/**/*.py -linguist-detectable
+bindings/python/tests/**/*.py -linguist-detectable
+packaging/*.sh -linguist-detectable

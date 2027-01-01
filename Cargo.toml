@@ -1,0 +1,109 @@
+[workspace]
+members = ["crates/behemoth-libxc-src", "crates/behemoth-libecpint-sys", "bindings/python"]
+resolver = "2"
+
+[package]
+name = "behemoth-qc"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Molecular electronic structure, gradients and vibrational analysis in Rust"
+readme = "README.md"
+keywords = ["chemistry", "quantum-chemistry", "dft", "molecular", "scf"]
+categories = ["science", "command-line-utilities"]
+publish = false
+repository = "https://github.com/peter88szabo/Behemoth-QC"
+include = [
+    "/Cargo.toml", "/Cargo.lock", "/build.rs", "/src/**",
+    "/tests/*.rs", "/native/hermitian_toeplitz/**",
+    "/third_party/HermitianToeplitz/**", "/basis/**", "/parameters/**",
+    "/examples/transport/resonant_level.json", "/examples/**/*.inp", "/examples/**/*.xyz",
+    "/validation/**/*.json", "/validation/**/*.csv", "/validation/**/*.xyz",
+    "/validation/response/eom_ccsd/README.md", "/validation/response/eom_ccsd/*.py",
+    "/validation/response/eom_ccsd/geometries/QUESTDB-LICENSE.txt",
+    "/README.md", "/docs/*.md", "/docs/methods/*.md", "/docs/images/*.svg",
+    "/LICENSE", "/LICENSES/**",
+    "/packaging/*.sh", "/packaging/README.md", "/packaging/*.metainfo.xml",
+    "/packaging/icons/*.png", "/packaging/icons/*.svg",
+]
+autobins = false
+autoexamples = false
+default-run = "behemoth"
+
+[lib]
+name = "behemoth"
+
+[[bin]]
+name = "behemoth"
+path = "src/main.rs"
+
+[[bin]]
+name = "behemoth-negf"
+path = "src/bin/negf_transport.rs"
+
+[[bin]]
+name = "bh9_cho_parameter_fit"
+path = "src/bin/bh9_cho_parameter_fit.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "generate_gfn1_baked_params"
+path = "src/bin/generate_gfn1_baked_params.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "tasi_single_point"
+path = "src/bin/tasi_single_point.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "tasi_w4_bh9_geometry_fit"
+path = "src/bin/tasi_w4_bh9_geometry_fit.rs"
+required-features = ["tools"]
+
+[[bin]]
+name = "tasi_w4_bh9_parameter_fit"
+path = "src/bin/tasi_w4_bh9_parameter_fit.rs"
+required-features = ["tools"]
+
+[dependencies]
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2"
+behemoth-libxc-src = { version = "=0.1.0", path = "crates/behemoth-libxc-src", optional = true }
+behemoth-libecpint-sys = { version = "=0.1.0", path = "crates/behemoth-libecpint-sys", optional = true }
+anyhow = "1.0.103"
+ndarray = { version = "0.15", features = ["rayon"] }
+ndarray-linalg = { version = "0.16", default-features = false }
+cblas-sys = "0.1"
+# A library consumer resolves its own lockfile. Enable the TLS backend
+# required by openblas-build even when pkg-config supplies system BLAS.
+# Only the explicit source build requests a static archive.
+openblas-src = { version = "0.10.16", optional = true, default-features = false, features = ["cblas", "native-tls"] }
+nlopt = "0.8"
+rand = "0.8.6"
+rayon = "1.10"
+rustfft = "6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10.9"
+toml = "0.8"
+
+[build-dependencies]
+cc = { version = "1", optional = true }
+
+[features]
+tools = []
+hermitian-toeplitz = ["dep:cc"]
+default = ["openblas", "libxc", "libecpint"]
+openblas = ["ndarray-linalg/openblas-system", "dep:openblas-src"]
+openblas-src = ["ndarray-linalg/openblas", "dep:openblas-src", "openblas-src/static"]
+intel-mkl = ["ndarray-linalg/intel-mkl"]
+libxc = ["dep:behemoth-libxc-src"]
+libecpint = ["dep:behemoth-libecpint-sys"]
+nao-fftw = []
+
+[profile.release]
+opt-level = 3
+strip = "symbols"

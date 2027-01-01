@@ -1,0 +1,45 @@
+# Calculate the LiH fundamental Stokes line at three laser energies. Also
+# produce cold sticks and thermal absorption and emission profiles at 300 K.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0 TDDFT NoRIJK
+basis = def2-SVP
+todo = ResonanceRaman
+
+charge = 0
+multi = 1
+xyz = [
+  Li   0.0000  0.0000  0.0000
+  H    0.0000  0.0000  1.6000
+]
+
+@tddft
+  spin = singlet
+  roots = 3
+  root = 1
+end
+
+@grid
+  radial_points = 50
+  angular_points = 194
+  pruning = none
+end
+
+@adiabatic
+  ground = optimize
+  excited = optimize
+  follow = overlap
+end
+
+@vibronic
+  max_quanta = 12
+  max_states = 2000
+  herzberg_teller = on
+  laser_ev = 3.40, 3.55, 3.70
+  hwhm_ev = 0.08
+  solver = both
+  temperature_k = 300
+  gaussian_cm1 = 80
+end

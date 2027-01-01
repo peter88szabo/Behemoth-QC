@@ -1,0 +1,19 @@
+# Compute the analytical gradient of the first excited singlet of water in the
+# PBE0 Tamm–Dancoff approximation. Solve for three roots.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0 TDDFT-TDA
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = water.xyz
+
+@tddft
+  roots = 3
+  root = 1
+  integrals = fitted
+end

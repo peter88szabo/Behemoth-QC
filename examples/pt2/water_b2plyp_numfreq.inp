@@ -1,0 +1,29 @@
+# Compute water frequencies by finite differences of B2PLYP gradients. Compare
+# with water_b2plyp_hessian_freq.inp at the same settings.
+
+nproc = 2
+memory = 2048
+
+method = RKS B2PLYP
+basis = cc-pvdz
+todo = NumFreq
+
+charge = 0
+multi = 1
+xyz = [
+  O   0.00   0.00  0.00
+  H   0.76  -0.05  0.57
+  H  -0.83   0.04  0.60
+]
+
+@double_hybrid
+  frozen_core = auto
+end
+
+@scf
+  jk_basis = def2-universal-jkfit
+  max_iterations = 180
+  energy_threshold = 1e-11
+  density_threshold = 1e-10
+  gradient_threshold = 1e-9
+end

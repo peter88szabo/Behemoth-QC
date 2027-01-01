@@ -1,0 +1,23 @@
+# Differentiate the total energy of the first BSE@G0W0 triplet on a PBE
+# ground surface.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE NoRIJK G0W0 BSE-full
+basis = sto-3g
+todo = Gradient
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]
+
+@bse
+  spin = triplet
+  roots = 2
+  root = 1
+end

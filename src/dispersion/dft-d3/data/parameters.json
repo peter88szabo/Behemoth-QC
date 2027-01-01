@@ -1,0 +1,2886 @@
+{
+  "citation": {
+    "10.1002/cphc.201100521": {
+      "author": [
+        "Stephan Ehrlich",
+        "Jonas Moellmann",
+        "Werner Reckien",
+        "Thomas Bredow",
+        "Stefan Grimme"
+      ],
+      "issue": "17",
+      "journal": "ChemPhysChem",
+      "pages": "3414",
+      "published": {
+        "$__toml_private_datetime": "2011-10-19"
+      },
+      "title": "System-Dependent Dispersion Coefficients for the DFT-D3 Treatment of Adsorption Processes on Ionic Surfaces",
+      "volume": "12",
+      "year": "2011"
+    },
+    "10.1002/jcc.21759": {
+      "author": [
+        "Stefan Grimme",
+        "Stephan Ehrlich",
+        "Lars Goerigk"
+      ],
+      "issue": "7",
+      "journal": "J. Comput. Chem.",
+      "pages": "1456-1465",
+      "published": {
+        "$__toml_private_datetime": "2011-03-01"
+      },
+      "title": "Effect of the damping function in dispersion corrected density functional theory",
+      "volume": "32",
+      "year": "2011"
+    },
+    "10.1002/jcc.23317": {
+      "author": [
+        "Rebecca Sure",
+        "Stefan Grimme"
+      ],
+      "issue": "19",
+      "journal": "J. Comput. Chem.",
+      "pages": "1672-1685",
+      "published": {
+        "$__toml_private_datetime": "2013-06-15"
+      },
+      "title": "Corrected small basis set Hartree-Fock method for large systems",
+      "volume": "34",
+      "year": "2013"
+    },
+    "10.1002/jcc.23391": {
+      "author": [
+        "Sebastian Kozuch",
+        "Jan M. L. Martin"
+      ],
+      "issue": "27",
+      "journal": "J. Comput. Chem.",
+      "pages": "2327-2344",
+      "published": {
+        "$__toml_private_datetime": "2013-08-26"
+      },
+      "title": "Spin-component-scaled double hybrids: An extensive search for the best fifth-rung functionals blending DFT and perturbation theory",
+      "volume": "34",
+      "year": "2013"
+    },
+    "10.1021/acs.jctc.7b00176": {
+      "author": [
+        "Jonathon Witte",
+        "Narbe Mardirossian",
+        "Jeffrey B. Neaton",
+        "Martin Head-Gordon"
+      ],
+      "issue": "5",
+      "journal": "J. Chem. Theory Comput.",
+      "pages": "2043–2052",
+      "published": {
+        "$__toml_private_datetime": "2017-04-10"
+      },
+      "title": "Assessing DFT-D3 Damping Functions Across Widely Used Density Functionals: Can We Do Better?",
+      "volume": "13",
+      "year": "2017"
+    },
+    "10.1021/acs.jctc.8b00842": {
+      "author": [
+        "Asim Najibi",
+        "Lars Goerigk"
+      ],
+      "issue": "11",
+      "journal": "J. Chem. Theory Comput.",
+      "pages": "5725-5738",
+      "published": {
+        "$__toml_private_datetime": "2018-10-09"
+      },
+      "title": "The Nonlocal Kernel in van der Waals Density Functionals as an Additive Correction: An Extensive Analysis with Special Emphasis on the B97M-V and ωB97M-V Approaches",
+      "volume": "14",
+      "year": "2018"
+    },
+    "10.1021/acs.jpca.1c01295": {
+      "author": [
+        "Golokesh Santra",
+        "Emmanouil Semidalas",
+        "Jan M. L. Martin"
+      ],
+      "issue": "21",
+      "journal": "J. Phys. Chem. A",
+      "pages": "4628-4638",
+      "published": {
+        "$__toml_private_datetime": "2021-05-21"
+      },
+      "title": "Exploring Avenues beyond Revised DSD Functionals: II. Random-Phase Approximation and Scaled MP3 Corrections",
+      "volume": "125",
+      "year": "2021"
+    },
+    "10.1021/acs.jpca.9b03157": {
+      "author": [
+        "Golokesh Santra",
+        "Nitai Sylvetsky",
+        "Jan M. L. Martin"
+      ],
+      "issue": "24",
+      "journal": "J. Phys. Chem. A",
+      "pages": "5129-5143",
+      "published": {
+        "$__toml_private_datetime": "2019-05-28"
+      },
+      "title": "Minimally Empirical Double-Hybrid Functionals Trained against the GMTKN55 Database: revDSD-PBEP86-D4, revDOD-PBE-D4, and DOD-SCAN-D4",
+      "volume": "123",
+      "year": " 2019"
+    },
+    "10.1021/acs.jpclett.5b01591": {
+      "author": [
+        "Lars Goerigk"
+      ],
+      "issue": "19",
+      "journal": "J. Phys. Chem. Lett.",
+      "pages": "3891-3896",
+      "published": {
+        "$__toml_private_datetime": "2015-09-14"
+      },
+      "title": "Treating London-Dispersion Effects with the Latest Minnesota Density Functionals: Problems and Possible Solutions",
+      "volume": "6",
+      "year": "2015"
+    },
+    "10.1021/acs.jpclett.6b00780": {
+      "author": [
+        "Daniel G. A. Smith",
+        "Lori A. Burns",
+        "Konrad Patkowski",
+        "C. David Sherrill"
+      ],
+      "issue": "12",
+      "journal": "J. Phys. Chem. Lett.",
+      "pages": "2197–2203",
+      "published": {
+        "$__toml_private_datetime": "2016-05-20"
+      },
+      "title": "Revised Damping Parameters for the D3 Dispersion Correction to Density Functional Theory",
+      "volume": "7",
+      "year": "2016"
+    },
+    "10.1021/ct100466k": {
+      "author": [
+        "Lars Goerigk",
+        "Stefan Grimme"
+      ],
+      "issue": "2",
+      "journal": "J. Chem. Theory Comput.",
+      "pages": "291–309",
+      "published": {
+        "$__toml_private_datetime": "2010-12-23"
+      },
+      "title": "Efficient and Accurate Double-Hybrid-Meta-GGA Density Functionals—Evaluation with the Extended GMTKN30 Database for General Main Group Thermochemistry, Kinetics, and Noncovalent Interactions",
+      "volume": "7",
+      "year": "2011"
+    },
+    "10.1021/ct300715s": {
+      "author": [
+        "You-Sheng Lin",
+        "Guan-De Li",
+        "Shan-Ping Mao",
+        "Jeng-Da Chai"
+      ],
+      "issue": "1",
+      "journal": "J. Chem. Theory Comput.",
+      "pages": "263-272",
+      "published": {
+        "$__toml_private_datetime": "2012-11-05"
+      },
+      "title": "Long-Range Corrected Hybrid Density Functionals with Improved Dispersion Corrections",
+      "volume": "9",
+      "year": "2013"
+    },
+    "10.1021/jp501237c": {
+      "author": [
+        "Jonas Moellmann",
+        "Stefan Grimme"
+      ],
+      "issue": "14",
+      "journal": "J. Phys. Chem. C",
+      "pages": "7615-7621",
+      "published": {
+        "$__toml_private_datetime": "2014-03-13"
+      },
+      "title": "DFT-D3 Study of Some Molecular Crystals",
+      "volume": "118",
+      "year": "2014"
+    },
+    "10.1038/s43588-022-00371-5": {
+      "author": [
+        "Yiwei Liu",
+        "Cheng Zhang",
+        "Zhonghua Liu",
+        "Donald G. Truhlar",
+        "Ying Wang",
+        "Xiao He"
+      ],
+      "issue": "1",
+      "journal": "Nat. Comput. Sci.",
+      "pages": "48–58",
+      "published": {
+        "$__toml_private_datetime": "2022-12-23"
+      },
+      "title": "Supervised learning of a chemistry functional with damped dispersion",
+      "volume": "3",
+      "year": "2023"
+    },
+    "10.1039/c0cp02984j": {
+      "author": [
+        "Lars Goerigk",
+        "Stefan Grimme"
+      ],
+      "issue": "14",
+      "journal": "Phys. Chem. Chem. Phys.",
+      "pages": "6670-6688",
+      "published": {
+        "$__toml_private_datetime": "2011-03-07"
+      },
+      "title": "A thorough benchmark of density functional methods for general main group thermochemistry, kinetics, and noncovalent interactions",
+      "volume": "13",
+      "year": "2011"
+    },
+    "10.1039/c1cp22592h": {
+      "author": [
+        "Sebastian Kozuch",
+        "Jan M. L. Martin"
+      ],
+      "issue": "45",
+      "journal": "Phys. Chem. Chem. Phys.",
+      "pages": "20104-20107",
+      "published": {
+        "$__toml_private_datetime": "2011-10-12"
+      },
+      "title": "DSD-PBEP86: in search of the best double-hybrid DFT with spin-component scaled MP2 and dispersion corrections",
+      "volume": "13",
+      "year": "2011"
+    },
+    "10.1039/c6cp01697a": {
+      "author": [
+        "Jan Gerit Brandenburg",
+        "Eike Caldeweyher",
+        "Stefan Grimme"
+      ],
+      "issue": "23",
+      "journal": "Phys. Chem. Chem. Phys.",
+      "pages": "15519-15523",
+      "published": {
+        "$__toml_private_datetime": "2016-05-24"
+      },
+      "title": "Screened exchange hybrid density functional for accurate and efficient structures and interaction energies",
+      "volume": "18",
+      "year": "2016"
+    },
+    "10.1039/c7cp04913g": {
+      "author": [
+        "Lars Goerigk",
+        "Andreas Hansen",
+        "Christoph Bauer",
+        "Stephan Ehrlich",
+        "Asim Najibi",
+        "Stefan Grimme"
+      ],
+      "issue": "48",
+      "journal": "Phys. Chem. Chem. Phys.",
+      "pages": "32184-32215",
+      "published": {
+        "$__toml_private_datetime": "2017-10-26"
+      },
+      "title": "A look at the density functional theory zoo with the advanced GMTKN55 database for general main group thermochemistry, kinetics and noncovalent interactions",
+      "volume": "19",
+      "year": "2017"
+    },
+    "10.1063/1.3382344": {
+      "author": [
+        "Stefan Grimme",
+        "Jens Antony",
+        "Stephan Ehrlich",
+        "Helge Krieg"
+      ],
+      "journal": "J. Chem. Phys.",
+      "pages": "154104",
+      "published": {
+        "$__toml_private_datetime": "2010-04-16"
+      },
+      "title": "A consistent and accurate ab initio parametrization of density functional dispersion correction (DFT-D) for the 94 elements H-Pu",
+      "volume": "132",
+      "year": "2010"
+    },
+    "10.1063/1.3700154": {
+      "author": [
+        "Holger Kruse",
+        "Stefan Grimme"
+      ],
+      "journal": "J. Chem. Phys.",
+      "pages": "154101",
+      "published": {
+        "$__toml_private_datetime": "2012-04-16"
+      },
+      "title": "A geometrical correction for the inter- and intra-molecular basis set superposition error in Hartree-Fock and density functional theory calculations for large systems",
+      "volume": "136",
+      "year": "2012"
+    },
+    "10.1063/1.4927476": {
+      "author": [
+        "Stefan Grimme",
+        "Jan Gerit Brandenburg",
+        "Christoph Bannwarth",
+        "Andreas Hansen"
+      ],
+      "journal": "J. Chem. Phys.",
+      "pages": "054107",
+      "published": {
+        "$__toml_private_datetime": "2015-08-05"
+      },
+      "title": "Consistent structures and interactions by density functional theory with small atomic orbital basis sets",
+      "volume": "143",
+      "year": "2015"
+    },
+    "10.1063/1.5012601": {
+      "author": [
+        "Jan Gerit Brandenburg",
+        "Christoph Bannwarth",
+        "Andreas Hansen",
+        "Stefan Grimme"
+      ],
+      "journal": "J. Chem. Phys.",
+      "pages": "064104",
+      "published": {
+        "$__toml_private_datetime": "2018-02-09"
+      },
+      "title": "B97-3c: A revised low-cost variant of the B97-D density functional method",
+      "volume": " 148",
+      "year": "2018"
+    },
+    "10.1063/5.0041008": {
+      "author": [
+        "Sebastian Ehlert",
+        "Uwe Huniar",
+        "Jinliang Ning",
+        "James W. Furness",
+        "Jianwei Sun",
+        "Aaron D. Kaplan",
+        "John P. Perdew",
+        "Jan Gerit Brandenburg"
+      ],
+      "journal": "J. Chem. Phys.",
+      "pages": "061101",
+      "published": {
+        "$__toml_private_datetime": "2021-02-09"
+      },
+      "title": "r²SCAN-D4: Dispersion corrected meta-generalized gradient approximation for general chemical applications",
+      "volume": "154",
+      "year": "2021"
+    },
+    "10.1063/5.0086040": {
+      "author": [
+        "Markus Bursch",
+        "Hagen Neugebauer",
+        "Sebastian Ehlert",
+        "Stefan Grimme"
+      ],
+      "journal": "J. Chem. Phys.",
+      "pages": "134105",
+      "published": {
+        "$__toml_private_datetime": "2022-04-04"
+      },
+      "title": "Dispersion corrected r²SCAN based global hybrid functionals: r²SCANh, r²SCAN0, and r²SCAN50",
+      "volume": "156",
+      "year": "2022"
+    },
+    "10.1063/5.0174988": {
+      "author": [
+        "Lukas Wittmann",
+        "Hagen Neugebauer",
+        "Stefan Grimme",
+        "Markus Bursch"
+      ],
+      "journal": "J. Chem. Phys.",
+      "pages": "224103",
+      "published": {
+        "$__toml_private_datetime": "2023-12-08"
+      },
+      "title": "Dispersion-corrected r²SCAN based double-hybrid functionals",
+      "volume": "159",
+      "year": "2023"
+    },
+    "10.1073/pnas.1516984112": {
+      "author": [
+        "Jeffrey R. Reimers",
+        "Dwi Panduwinata",
+        "Johan Visser",
+        "Maxwell J. Crossley"
+      ],
+      "issue": "45",
+      "journal": "Proc. Natl. Acad. Sci.",
+      "pages": "E6101-E6110",
+      "published": {
+        "$__toml_private_datetime": "2015-10-28"
+      },
+      "title": "A priori calculations of the free energy of formation from solution of polymorphic self-assembled monolayers",
+      "volume": "112",
+      "year": "2015"
+    },
+    "10.1103/physrevb.94.115144": {
+      "author": [
+        "J. G. Brandenburg",
+        "J. E. Bates",
+        "J. Sun",
+        "J. P. Perdew"
+      ],
+      "journal": "Phys. Rev. B",
+      "pages": "115144",
+      "published": {
+        "$__toml_private_datetime": "2016-09-21"
+      },
+      "title": "Benchmark tests of a strongly constrained semilocal functional with a long-range dispersion correction",
+      "volume": "94",
+      "year": "2016"
+    },
+    "10.48550/arXiv.2506.14665": {
+      "author": [
+        "Giulia Luise",
+        "Chin-Wei Huang",
+        "Thijs Vogels",
+        "Derk P. Kooi",
+        "Sebastian Ehlert",
+        "Stephanie Lanius",
+        "Klaas J. H. Giesbertz",
+        "Amir Karton",
+        "Deniz Gunceler",
+        "Stefano Battaglia",
+        "Gregor N. C. Simm",
+        "P. Bernát Szabó",
+        "Megan Stanley",
+        "Wessel P. Bruinsma",
+        "Lin Huang",
+        "Xinran Wei",
+        "José Garrido Torres",
+        "Abylay Katbashev",
+        "Rodrigo Chavez Zavaleta",
+        "Bálint Máté",
+        "Sékou-Oumar Kaba",
+        "Roberto Sordillo",
+        "Yingrong Chen",
+        "David B. Williams-Young",
+        "Christopher M. Bishop",
+        "Jan Hermann",
+        "Rianne van den Berg",
+        "Paola Gori-Giorgi"
+      ],
+      "journal": "arXiv",
+      "pages": "2506.14665",
+      "title": "Accurate and scalable exchange-correlation with deep learning",
+      "volume": "2506.14665",
+      "year": "2025"
+    }
+  },
+  "default": {
+    "d3": [
+      "bj",
+      "zero"
+    ],
+    "parameter": {
+      "d3": {
+        "bj": {
+          "alp": 14.0,
+          "damping": "rational",
+          "s6": 1.0,
+          "s9": 1.0
+        },
+        "bjm": {
+          "alp": 14.0,
+          "damping": "rational",
+          "s6": 1.0,
+          "s9": 1.0
+        },
+        "cso": {
+          "a2": 2.5,
+          "alp": 14.0,
+          "damping": "cso",
+          "rs6": 0.0,
+          "rs8": 6.25,
+          "s6": 1.0,
+          "s9": 1.0
+        },
+        "op": {
+          "alp": 14.0,
+          "damping": "optimizedpower",
+          "s9": 1.0
+        },
+        "zero": {
+          "alp": 14.0,
+          "damping": "zero",
+          "rs8": 1.0,
+          "s6": 1.0,
+          "s9": 1.0
+        },
+        "zerom": {
+          "alp": 14.0,
+          "damping": "mzero",
+          "rs8": 1.0,
+          "s6": 1.0,
+          "s9": 1.0
+        }
+      }
+    }
+  },
+  "parameter": {
+    "b1b95": {
+      "d3": {
+        "bj": {
+          "a1": 0.2092,
+          "a2": 5.5545,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 1.4507
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.613,
+          "s8": 1.868
+        }
+      }
+    },
+    "b1lyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.1986,
+          "a2": 5.3875,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 2.1167
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.3725,
+          "s8": 1.9467
+        }
+      }
+    },
+    "b1p": {
+      "d3": {
+        "bj": {
+          "a1": 0.4724,
+          "a2": 4.9858,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 3.5681
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.1815,
+          "s8": 1.1209
+        }
+      }
+    },
+    "b2gpplyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.3332,
+          "doi": "10.1039/c0cp02984j",
+          "s6": 0.56,
+          "s8": 0.2597
+        },
+        "zero": {
+          "doi": "10.1021/ct100466k",
+          "rs6": 1.586,
+          "s6": 0.56,
+          "s8": 0.76
+        }
+      }
+    },
+    "b2plyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.3065,
+          "a2": 5.057,
+          "doi": "10.1039/c0cp02984j",
+          "s6": 0.64,
+          "s8": 0.9147
+        },
+        "bjm": {
+          "a1": 0.486434,
+          "a2": 3.656466,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "s6": 0.64,
+          "s8": 0.67282
+        },
+        "cso": {
+          "a1": 0.24,
+          "doi": "10.1021/acs.jctc.5b00400",
+          "s6": 0.73
+        },
+        "zero": {
+          "doi": "10.1021/ct100466k",
+          "rs6": 1.427,
+          "s6": 0.64,
+          "s8": 1.022
+        },
+        "zerom": {
+          "bet": 0.016035,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "rs6": 1.313134,
+          "s6": 0.64,
+          "s8": 0.717543
+        }
+      }
+    },
+    "b3lyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.3981,
+          "a2": 4.4211,
+          "doi": "10.1002/jcc.21759",
+          "s8": 1.9889
+        },
+        "bjm": {
+          "a1": 0.278672,
+          "a2": 4.606311,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "s8": 1.466677
+        },
+        "cso": {
+          "a1": 0.86,
+          "doi": "10.1021/acs.jctc.5b00400"
+        },
+        "op": {
+          "a1": 0.3,
+          "a2": 4.25,
+          "bet": 4.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 0.78311
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 1.261,
+          "s8": 1.703
+        },
+        "zerom": {
+          "bet": 0.013988,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "rs6": 1.338153,
+          "s8": 1.532981
+        }
+      }
+    },
+    "b3lyp3c": {
+      "d3": {
+        "bj": {
+          "a1": 0.3981,
+          "a2": 4.4211,
+          "doi": "10.1021/acs.jctc.0c00877",
+          "s8": 1.9889
+        }
+      }
+    },
+    "b3lyp_631gd": {
+      "d3": {
+        "bj": {
+          "a1": 0.5014,
+          "a2": 4.8409,
+          "doi": "10.1063/1.3700154",
+          "s8": 4.0672
+        }
+      }
+    },
+    "b3p": {
+      "d3": {
+        "bj": {
+          "a1": 0.4601,
+          "a2": 4.9294,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 3.3211
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.1897,
+          "s8": 1.1961
+        }
+      }
+    },
+    "b3pw91": {
+      "d3": {
+        "bj": {
+          "a1": 0.4312,
+          "a2": 4.4693,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 2.8524
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.176,
+          "s8": 1.775
+        }
+      }
+    },
+    "b973c": {
+      "d3": {
+        "bj": {
+          "a1": 0.37,
+          "a2": 4.1,
+          "doi": "10.1063/1.5012601",
+          "s8": 1.5
+        },
+        "zero": {
+          "doi": "10.1063/1.5012601",
+          "rs6": 1.06,
+          "s8": 1.5
+        }
+      }
+    },
+    "b97_1": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.2279,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 0.4814
+        },
+        "op": {
+          "a1": 0.15,
+          "a2": 4.25,
+          "bet": 6.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 0.97388,
+          "s8": 0.0
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 3.7924,
+          "s8": 1.6418
+        }
+      }
+    },
+    "b97_2": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.4603,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 0.9448
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.7066,
+          "s8": 1.6418
+        }
+      }
+    },
+    "b97d": {
+      "d3": {
+        "bj": {
+          "a1": 0.5545,
+          "a2": 3.2297,
+          "doi": "10.1002/jcc.21759",
+          "s8": 2.2609
+        },
+        "bjm": {
+          "a1": 0.240184,
+          "a2": 3.864426,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "s8": 1.206988
+        },
+        "op": {
+          "a1": 0.6,
+          "a2": 2.5,
+          "bet": 0.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 1.46861
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 0.892,
+          "s8": 0.909
+        },
+        "zerom": {
+          "bet": 0.035964,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "rs6": 1.151808,
+          "s8": 1.020078
+        }
+      }
+    },
+    "b97m": {
+      "d3": {
+        "bj": {
+          "a1": -0.078,
+          "a2": 5.5946,
+          "doi": "10.1021/acs.jctc.8b00842",
+          "s8": 0.1384
+        }
+      }
+    },
+    "b98": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0672,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 0.7086
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 2.6895,
+          "s8": 1.9078
+        }
+      }
+    },
+    "bhlyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.2793,
+          "a2": 4.9615,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 1.0354
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.37,
+          "s8": 1.442
+        }
+      }
+    },
+    "blyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.4298,
+          "a2": 4.2359,
+          "doi": "10.1002/jcc.21759",
+          "s8": 2.6996
+        },
+        "bjm": {
+          "a1": 0.448486,
+          "a2": 3.610679,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "s8": 1.875007
+        },
+        "cso": {
+          "a1": 1.28,
+          "doi": "10.1021/acs.jctc.5b00400"
+        },
+        "op": {
+          "a1": 0.425,
+          "a2": 3.5,
+          "bet": 2.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 1.31867
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 1.094,
+          "s8": 1.682
+        },
+        "zerom": {
+          "bet": 0.01437,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "rs6": 1.279637,
+          "s8": 1.841686
+        }
+      }
+    },
+    "bmk": {
+      "d3": {
+        "bj": {
+          "a1": 0.194,
+          "a2": 5.9197,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 2.086
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.931,
+          "s8": 2.168
+        }
+      }
+    },
+    "bop": {
+      "d3": {
+        "bj": {
+          "a1": 0.487,
+          "a2": 3.5043,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 3.295
+        }
+      }
+    },
+    "bp": {
+      "d3": {
+        "bj": {
+          "a1": 0.3946,
+          "a2": 4.8516,
+          "doi": "10.1002/jcc.21759",
+          "s8": 3.2822
+        },
+        "bjm": {
+          "a1": 0.82185,
+          "a2": 2.728151,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "s8": 3.140281
+        },
+        "cso": {
+          "a1": 1.01,
+          "doi": "10.1021/acs.jctc.5b00400"
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 1.139,
+          "s8": 1.683
+        },
+        "zerom": {
+          "bet": 0.0,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "rs6": 1.23346,
+          "s8": 1.945174
+        }
+      }
+    },
+    "bpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.4567,
+          "a2": 4.3908,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 4.0728
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.087,
+          "s8": 2.033
+        }
+      }
+    },
+    "camb3lyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.3708,
+          "a2": 5.4743,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 2.0674
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.378,
+          "s8": 1.217
+        }
+      }
+    },
+    "cf22d": {
+      "d3": {
+        "zero": {
+          "doi": "10.1038/s43588-022-00371-5",
+          "rs6": 1.53
+        }
+      }
+    },
+    "dftb3": {
+      "d3": {
+        "bj": {
+          "a1": 0.5719,
+          "a2": 3.6017,
+          "s8": 0.5883
+        }
+      }
+    },
+    "dodblyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.1,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.96,
+          "s8": 0.0
+        }
+      }
+    },
+    "dodhsep86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.4,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.69,
+          "s8": 0.0
+        }
+      }
+    },
+    "dodpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.9,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.91,
+          "s8": 0.0
+        }
+      }
+    },
+    "dodpbeb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.71,
+          "s8": 0.0
+        }
+      }
+    },
+    "dodpbehb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.67,
+          "s8": 0.0
+        }
+      }
+    },
+    "dodpbep86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.4,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.72,
+          "s8": 0.0
+        }
+      }
+    },
+    "dodscan66": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.75,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.3152,
+          "s8": 0.0
+        }
+      }
+    },
+    "dodsvwn5": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.6,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.57,
+          "s8": 0.0
+        }
+      }
+    },
+    "drpa75": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 4.5048,
+          "doi": "10.1039/c6cp00688d",
+          "s6": 0.3754,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdb98": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 3.7,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.07,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdbb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.8,
+          "doi": "10.1002/jcc.23391",
+          "s6": 1.02,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdblyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0519,
+          "doi": "10.1039/c0cp02984j",
+          "s6": 0.5,
+          "s8": 0.213
+        },
+        "zero": {
+          "doi": "10.1021/ct100466k",
+          "rs6": 1.569,
+          "s6": 0.5,
+          "s8": 0.705
+        }
+      }
+    },
+    "dsdblyp_2013": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.4,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.57,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdblypfc": {
+      "d3": {
+        "bj": {
+          "a1": 0.0009,
+          "a2": 5.9807,
+          "doi": "10.1039/c0cp02984j",
+          "s6": 0.5,
+          "s8": 0.2112
+        }
+      }
+    },
+    "dsdbmk": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 3.9,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.17,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdbp86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.76,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdbpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.6,
+          "doi": "10.1002/jcc.23391",
+          "s6": 1.22,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdbpw91": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.5,
+          "doi": "10.1002/jcc.23391",
+          "s6": 1.14,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdbvwn5": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.2,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.61,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdhcth407": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.0,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.53,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdhselyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.2,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.4,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdhsep86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.6,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.46,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdhsepbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.1,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.79,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdhsepw91": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.74,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdmpwb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.6,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.82,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdmpwlyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.3,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.48,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdmpwp86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.8,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.59,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdmpwpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.3,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.96,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdmpwpw91": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.2,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.9,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdolyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.8,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.93,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.1,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.78,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbeb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.2,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.61,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbedrpa75": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 4.505,
+          "doi": "10.1021/acs.jpca.1c01295",
+          "s6": 0.3223,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbehb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.2,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.58,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbehp86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.6,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.46,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbelyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.2,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.43,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbep86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.6,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.48,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbep86_2011": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.65,
+          "doi": "10.1039/c1cp22592h",
+          "s6": 0.418,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbep86drpa75": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 4.505,
+          "doi": "10.1021/acs.jpca.1c01295",
+          "s6": 0.3012,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbepw91": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.73,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdpbevwn5": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.1,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.54,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdslyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.6,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.3,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdsp86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.8,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.3,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdspbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.4,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdsvwn5": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.6,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.46,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdthcth": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 4.8,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.39,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdtpss": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.5,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.72,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdtpssb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 7.9,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.91,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdxb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.7,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.92,
+          "s8": 0.0
+        }
+      }
+    },
+    "dsdxlyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.3,
+          "doi": "10.1002/jcc.23391",
+          "s6": 0.51,
+          "s8": 0.0
+        }
+      }
+    },
+    "hcth120": {
+      "d3": {
+        "bj": {
+          "a1": 0.3563,
+          "a2": 4.3359,
+          "s8": 1.0821
+        }
+      }
+    },
+    "hcth407": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 4.8162,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 0.649
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 4.0426,
+          "s8": 2.7694
+        }
+      }
+    },
+    "hf": {
+      "d3": {
+        "bj": {
+          "a1": 0.3385,
+          "a2": 2.883,
+          "doi": "10.1002/jcc.21759",
+          "s8": 0.9171
+        },
+        "zero": {
+          "rs6": 1.158,
+          "s8": 1.746
+        }
+      }
+    },
+    "hf3c": {
+      "d3": {
+        "bj": {
+          "a1": 0.4171,
+          "a2": 2.9149,
+          "doi": "10.1002/jcc.23317",
+          "s8": 0.8777
+        }
+      }
+    },
+    "hf3cv": {
+      "d3": {
+        "bj": {
+          "a1": 0.3063,
+          "a2": 3.9856,
+          "doi": "10.1002/jcc.23317",
+          "s8": 0.5022
+        }
+      }
+    },
+    "hf_minis": {
+      "d3": {
+        "bj": {
+          "a1": 0.1702,
+          "a2": 3.8506,
+          "doi": "10.1063/1.3700154",
+          "s8": 0.9841
+        }
+      }
+    },
+    "hf_mixed": {
+      "d3": {
+        "bj": {
+          "a1": 0.5607,
+          "a2": 4.5622,
+          "doi": "10.1063/1.3700154",
+          "s8": 3.9027
+        }
+      }
+    },
+    "hf_sv": {
+      "d3": {
+        "bj": {
+          "a1": 0.4249,
+          "a2": 4.2783,
+          "doi": "10.1063/1.3700154",
+          "s8": 2.1849
+        }
+      }
+    },
+    "hiss": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 7.3539,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.6112
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.3338,
+          "s8": 0.7615
+        }
+      }
+    },
+    "hse03": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.8889,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.1243
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.3944,
+          "s8": 1.0156
+        }
+      }
+    },
+    "hse06": {
+      "d3": {
+        "bj": {
+          "a1": 0.383,
+          "a2": 5.685,
+          "doi": "10.1021/jp501237c",
+          "s8": 2.31
+        },
+        "zero": {
+          "doi": "10.1021/jp501237c",
+          "rs6": 1.129,
+          "s8": 0.109
+        }
+      }
+    },
+    "hsesol": {
+      "d3": {
+        "bj": {
+          "a1": 0.465,
+          "a2": 6.2003,
+          "s8": 2.9215
+        }
+      }
+    },
+    "lc_whpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.2746,
+          "a2": 5.3157,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.1908
+        }
+      }
+    },
+    "lcwpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.3919,
+          "a2": 5.0897,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 1.8541
+        },
+        "bjm": {
+          "a1": 0.563761,
+          "a2": 3.59368,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "s8": 0.906564
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.355,
+          "s8": 1.279
+        },
+        "zerom": {
+          "bet": 0.00316,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "rs6": 1.366361,
+          "s8": 1.280619
+        }
+      }
+    },
+    "m05": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.373,
+          "s8": 0.595
+        }
+      }
+    },
+    "m052x": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.417,
+          "s8": 0.0
+        }
+      }
+    },
+    "m06": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.325,
+          "s8": 0.0
+        }
+      }
+    },
+    "m062x": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.619,
+          "s8": 0.0
+        }
+      }
+    },
+    "m06l": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.581,
+          "s8": 0.0
+        }
+      }
+    },
+    "m08hx": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.6247,
+          "s8": 0.0
+        }
+      }
+    },
+    "m11": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 10.1389,
+          "doi": "10.1021/acs.jpclett.5b01591",
+          "s8": 2.8112
+        }
+      }
+    },
+    "m11l": {
+      "d3": {
+        "zero": {
+          "doi": "10.1021/acs.jpclett.5b01591",
+          "rs6": 2.3933,
+          "s8": 1.1129
+        }
+      }
+    },
+    "mn12l": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 9.1494,
+          "doi": "10.1021/acs.jpclett.5b01591",
+          "s8": 2.2674
+        }
+      }
+    },
+    "mn12sx": {
+      "d3": {
+        "bj": {
+          "a1": 0.0983,
+          "a2": 8.0259,
+          "doi": "10.1021/acs.jpclett.5b01591",
+          "s8": 1.1674
+        }
+      }
+    },
+    "mn15": {
+      "d3": {
+        "bj": {
+          "a1": 2.0971,
+          "a2": 7.5923,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 0.7862
+        }
+      }
+    },
+    "mn15l": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 3.3388,
+          "s8": 0.0
+        }
+      }
+    },
+    "mpw1b95": {
+      "d3": {
+        "bj": {
+          "a1": 0.1955,
+          "a2": 6.4177,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 1.0508
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.605,
+          "s8": 1.118
+        }
+      }
+    },
+    "mpw1kcis": {
+      "d3": {
+        "bj": {
+          "a1": 0.0576,
+          "a2": 5.5314,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.0893
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.7231,
+          "s8": 2.2917
+        }
+      }
+    },
+    "mpw1lyp": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 2.0512,
+          "s8": 1.9529
+        }
+      }
+    },
+    "mpw1pw": {
+      "d3": {
+        "bj": {
+          "a1": 0.3342,
+          "a2": 4.9819,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.8744
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.2892,
+          "s8": 1.4758
+        }
+      }
+    },
+    "mpw2plyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.4105,
+          "a2": 5.0136,
+          "doi": "10.1039/c7cp04913g",
+          "s6": 0.66,
+          "s8": 0.6223
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.5527,
+          "s6": 0.66,
+          "s8": 0.7529
+        }
+      }
+    },
+    "mpwb1k": {
+      "d3": {
+        "bj": {
+          "a1": 0.1474,
+          "a2": 6.6223,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 0.9499
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.671,
+          "s8": 1.061
+        }
+      }
+    },
+    "mpwkcis1k": {
+      "d3": {
+        "bj": {
+          "a1": 0.0855,
+          "a2": 5.8961,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.2875
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.4853,
+          "s8": 1.7553
+        }
+      }
+    },
+    "mpwlyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.4831,
+          "a2": 4.5323,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 2.0077
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.239,
+          "s8": 1.098
+        }
+      }
+    },
+    "mpwpw": {
+      "d3": {
+        "bj": {
+          "a1": 0.3168,
+          "a2": 4.7732,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.7974
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.3725,
+          "s8": 1.9467
+        }
+      }
+    },
+    "ms2": {
+      "d3": {
+        "op": {
+          "a1": 0.7,
+          "a2": 4.0,
+          "bet": 2.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 0.90743
+        }
+      }
+    },
+    "ms2h": {
+      "d3": {
+        "op": {
+          "a1": 0.65,
+          "a2": 4.75,
+          "bet": 0.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 1.69464
+        }
+      }
+    },
+    "n12": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.3493,
+          "s8": 2.3916
+        }
+      }
+    },
+    "n12sx": {
+      "d3": {
+        "bj": {
+          "a1": 0.3283,
+          "a2": 5.7898,
+          "doi": "10.1021/acs.jpclett.5b01591",
+          "s8": 2.49
+        }
+      }
+    },
+    "o3lyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0963,
+          "a2": 5.994,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.8171
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.406,
+          "s8": 1.8058
+        }
+      }
+    },
+    "olyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.5299,
+          "a2": 2.8065,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 2.6205
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 0.806,
+          "s8": 1.764
+        }
+      }
+    },
+    "opbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.5512,
+          "a2": 2.9444,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 3.3816
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 0.837,
+          "s8": 2.033
+        }
+      }
+    },
+    "optscsdrpa75": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 4.505,
+          "doi": "10.1021/acs.jpca.1c01295",
+          "s6": 0.2546,
+          "s8": 0.0
+        }
+      }
+    },
+    "otpss": {
+      "d3": {
+        "bj": {
+          "a1": 0.4634,
+          "a2": 4.3153,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 2.7495
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.128,
+          "s8": 1.494
+        }
+      }
+    },
+    "pbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.4289,
+          "a2": 4.4407,
+          "doi": "10.1002/jcc.21759",
+          "s8": 0.7875
+        },
+        "bjm": {
+          "a1": 0.012092,
+          "a2": 5.938951,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "s8": 0.35894
+        },
+        "cso": {
+          "a1": 0.24,
+          "doi": "10.1021/acs.jctc.5b00400"
+        },
+        "op": {
+          "a1": 0.2,
+          "a2": 4.75,
+          "bet": 6.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 0.91826,
+          "s8": 0.0
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 1.217,
+          "s8": 0.722
+        },
+        "zerom": {
+          "bet": 0.129434,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "rs6": 2.340218,
+          "s8": 0.0
+        }
+      }
+    },
+    "pbe0": {
+      "d3": {
+        "bj": {
+          "a1": 0.4145,
+          "a2": 4.8593,
+          "doi": "10.1002/jcc.21759",
+          "s8": 1.2177
+        },
+        "bjm": {
+          "a1": 0.007912,
+          "a2": 6.162326,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "s8": 0.528823
+        },
+        "cso": {
+          "a1": 0.2,
+          "doi": "10.1021/acs.jctc.5b00400"
+        },
+        "op": {
+          "a1": 0.15,
+          "a2": 4.75,
+          "bet": 6.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 0.8829,
+          "s8": 0.0
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 1.287,
+          "s8": 0.928
+        },
+        "zerom": {
+          "bet": 0.116755,
+          "doi": "10.1021/acs.jpclett.6b00780",
+          "rs6": 2.077949,
+          "s8": 0.000081
+        }
+      }
+    },
+    "pbe1kcis": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.2794,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 0.7688
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 3.6355,
+          "s8": 1.7934
+        }
+      }
+    },
+    "pbeh1pbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 7.0385,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.4877
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.3719,
+          "s8": 1.043
+        }
+      }
+    },
+    "pbeh3c": {
+      "d3": {
+        "bj": {
+          "a1": 0.486,
+          "a2": 4.5,
+          "doi": "10.1063/1.4927476",
+          "s8": 0.0
+        }
+      }
+    },
+    "pbehpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.7184,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.1152
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.5703,
+          "s8": 1.401
+        }
+      }
+    },
+    "pbesol": {
+      "d3": {
+        "bj": {
+          "a1": 0.4466,
+          "a2": 6.1742,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 2.9491
+        },
+        "zero": {
+          "rs6": 1.345,
+          "s8": 0.612
+        }
+      }
+    },
+    "pkzb": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 0.6327,
+          "s8": 0.0
+        }
+      }
+    },
+    "ptpss": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.5745,
+          "doi": "10.1039/c0cp02984j",
+          "s6": 0.75,
+          "s8": 0.2804
+        },
+        "zero": {
+          "doi": "10.1021/ct100466k",
+          "rs6": 1.541,
+          "s6": 0.75,
+          "s8": 0.879
+        }
+      }
+    },
+    "pw1pw": {
+      "d3": {
+        "bj": {
+          "a1": 0.3807,
+          "a2": 5.8844,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 2.3363
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.4968,
+          "s8": 1.1786
+        }
+      }
+    },
+    "pw6b95": {
+      "d3": {
+        "bj": {
+          "a1": 0.2076,
+          "a2": 6.375,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 0.7257
+        },
+        "cso": {
+          "a1": -0.15,
+          "doi": "10.1021/acs.jctc.5b00400"
+        },
+        "zero": {
+          "rs6": 1.532,
+          "s8": 0.862
+        }
+      }
+    },
+    "pw91": {
+      "d3": {
+        "bj": {
+          "a1": 0.6319,
+          "a2": 4.5718,
+          "doi": "10.1073/pnas.1516984112",
+          "s8": 1.9598
+        }
+      }
+    },
+    "pwb6k": {
+      "d3": {
+        "bj": {
+          "a1": 0.1805,
+          "a2": 7.7627,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 0.9383
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.66,
+          "s8": 0.55
+        }
+      }
+    },
+    "pwgga": {
+      "d3": {
+        "bj": {
+          "a1": 0.2211,
+          "a2": 6.7278,
+          "s8": 2.691
+        }
+      }
+    },
+    "pwp": {
+      "d3": {
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 2.104,
+          "s8": 0.8747
+        }
+      }
+    },
+    "pwpb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 7.3141,
+          "doi": "10.1039/c0cp02984j",
+          "s6": 0.82,
+          "s8": 0.2904
+        },
+        "zero": {
+          "doi": "10.1021/ct100466k",
+          "rs6": 1.557,
+          "s6": 0.82,
+          "s8": 0.705
+        }
+      }
+    },
+    "r2scan": {
+      "d3": {
+        "bj": {
+          "a1": 0.49484001,
+          "a2": 5.73083694,
+          "doi": "10.1063/5.0041008",
+          "s8": 0.78981345
+        }
+      }
+    },
+    "r2scan0": {
+      "d3": {
+        "bj": {
+          "a1": 0.4534,
+          "a2": 5.8972,
+          "doi": "10.1063/5.0086040",
+          "s8": 1.1846
+        }
+      }
+    },
+    "r2scan50": {
+      "d3": {
+        "bj": {
+          "a1": 0.4311,
+          "a2": 5.924,
+          "doi": "10.1063/5.0086040",
+          "s8": 1.3294
+        }
+      }
+    },
+    "r2scanh": {
+      "d3": {
+        "bj": {
+          "a1": 0.4709,
+          "a2": 5.9157,
+          "doi": "10.1063/5.0086040",
+          "s8": 1.1236
+        }
+      }
+    },
+    "revdodblyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.2,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.6145,
+          "s8": 0.0
+        }
+      }
+    },
+    "revdodpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.5,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.6067,
+          "s8": 0.0
+        }
+      }
+    },
+    "revdodpbeb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.5,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.4107,
+          "s8": 0.0
+        }
+      }
+    },
+    "revdodpbep86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.5,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.477,
+          "s8": 0.0
+        }
+      }
+    },
+    "revdsdblyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.2,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.5451,
+          "s8": 0.0
+        }
+      }
+    },
+    "revdsdpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.5,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.5746,
+          "s8": 0.0
+        }
+      }
+    },
+    "revdsdpbeb95": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.5,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.3686,
+          "s8": 0.0
+        }
+      }
+    },
+    "revdsdpbep86": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.5,
+          "doi": "10.1021/acs.jpca.9b03157",
+          "s6": 0.4377,
+          "s8": 0.0
+        }
+      }
+    },
+    "revpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.5238,
+          "a2": 3.5016,
+          "doi": "10.1002/jcc.21759",
+          "s8": 2.355
+        },
+        "op": {
+          "a1": 0.6,
+          "a2": 2.5,
+          "bet": 0.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 1.44765
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 0.923,
+          "s8": 1.01
+        }
+      }
+    },
+    "revpbe0": {
+      "d3": {
+        "bj": {
+          "a1": 0.4679,
+          "a2": 3.7619,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 1.7588
+        },
+        "op": {
+          "a1": 0.725,
+          "a2": 2.25,
+          "bet": 0.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 1.25684
+        }
+      }
+    },
+    "revpbe38": {
+      "d3": {
+        "bj": {
+          "a1": 0.4309,
+          "a2": 3.9446,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 1.476
+        },
+        "zero": {
+          "rs6": 1.021,
+          "s8": 0.862
+        }
+      }
+    },
+    "revssb": {
+      "d3": {
+        "bj": {
+          "a1": 0.472,
+          "a2": 4.0986,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 0.4389
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.221,
+          "s8": 0.56
+        }
+      }
+    },
+    "revtpss": {
+      "d3": {
+        "bj": {
+          "a1": 0.4426,
+          "a2": 4.4723,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.4023
+        },
+        "op": {
+          "a1": 0.7,
+          "a2": 2.5,
+          "bet": 8.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 0.27632
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.3491,
+          "s8": 1.3666
+        }
+      }
+    },
+    "revtpss0": {
+      "d3": {
+        "bj": {
+          "a1": 0.2218,
+          "a2": 5.7985,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.6151
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.2881,
+          "s8": 1.0649
+        }
+      }
+    },
+    "revtpssh": {
+      "d3": {
+        "bj": {
+          "a1": 0.266,
+          "a2": 5.3761,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.4076
+        },
+        "op": {
+          "a1": 0.575,
+          "a2": 3.0,
+          "bet": 10.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 0.12467
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.3224,
+          "s8": 1.2504
+        }
+      }
+    },
+    "rpbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.182,
+          "a2": 4.0094,
+          "s8": 0.8318
+        },
+        "zero": {
+          "rs6": 0.872,
+          "s8": 0.514
+        }
+      }
+    },
+    "rpw86pbe": {
+      "d3": {
+        "bj": {
+          "a1": 0.4613,
+          "a2": 4.5062,
+          "doi": "10.1002/jcc.21759",
+          "s8": 1.3845
+        },
+        "zero": {
+          "rs6": 1.224,
+          "s8": 0.901
+        }
+      }
+    },
+    "rscan": {
+      "d3": {
+        "bj": {
+          "a1": 0.47023427,
+          "a2": 5.73408312,
+          "doi": "10.1063/5.0041008",
+          "s8": 1.08859014
+        }
+      }
+    },
+    "scan": {
+      "d3": {
+        "bj": {
+          "a1": 0.538,
+          "a2": 5.42,
+          "doi": "10.1103/physrevb.94.115144",
+          "s8": 0.0
+        },
+        "zero": {
+          "doi": "10.1103/physrevb.94.115144",
+          "rs6": 1.324,
+          "s8": 0.0
+        }
+      }
+    },
+    "scsdrpa75": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 4.505,
+          "doi": "10.1021/acs.jpca.1c01295",
+          "s6": 0.2528,
+          "s8": 0.0
+        }
+      }
+    },
+    "skala-1.0": {
+      "d3": {
+        "bj": {
+          "a1": 0.3981,
+          "a2": 4.4211,
+          "doi": "10.48550/arXiv.2506.14665",
+          "s8": 1.9889
+        }
+      }
+    },
+    "skala-1.1": {
+      "d3": {
+        "bj": {
+          "a1": 0.3981,
+          "a2": 4.4211,
+          "doi": "10.48550/arXiv.2506.14665",
+          "s8": 1.9889
+        }
+      }
+    },
+    "slaterdirac": {
+      "d3": {
+        "zero": {
+          "rs6": 0.999,
+          "rs8": 0.697,
+          "s8": -1.957
+        }
+      }
+    },
+    "sogga11x": {
+      "d3": {
+        "bj": {
+          "a1": 0.133,
+          "a2": 5.7381,
+          "doi": "10.1021/acs.jpclett.5b01591",
+          "s8": 1.1426
+        }
+      }
+    },
+    "ssb": {
+      "d3": {
+        "bj": {
+          "a1": -0.0952,
+          "a2": 5.217,
+          "doi": "10.1039/c0cp02984j",
+          "s8": -0.1744
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.215,
+          "s8": 0.663
+        }
+      }
+    },
+    "tauhcth": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.6162,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.2626
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 0.932,
+          "s8": 0.5662
+        }
+      }
+    },
+    "tauhcthhyb": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 10.1389,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 0.9585
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.5001,
+          "s8": 1.6302
+        }
+      }
+    },
+    "tpss": {
+      "d3": {
+        "bj": {
+          "a1": 0.4535,
+          "a2": 4.4752,
+          "doi": "10.1002/jcc.21759",
+          "s8": 1.9435
+        },
+        "cso": {
+          "a1": 0.72,
+          "doi": "10.1021/acs.jctc.5b00400"
+        },
+        "op": {
+          "a1": 0.575,
+          "a2": 3.0,
+          "bet": 8.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 0.51581
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 1.166,
+          "s8": 1.105
+        }
+      }
+    },
+    "tpss0": {
+      "d3": {
+        "bj": {
+          "a1": 0.3768,
+          "a2": 4.5865,
+          "doi": "10.1002/jcc.21759",
+          "s8": 1.2576
+        },
+        "zero": {
+          "doi": "10.1063/1.3382344",
+          "rs6": 1.252,
+          "s8": 1.242
+        }
+      }
+    },
+    "tpss1kcis": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 6.0201,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.0542
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.7729,
+          "s8": 2.0902
+        }
+      }
+    },
+    "tpssh": {
+      "d3": {
+        "bj": {
+          "a1": 0.4529,
+          "a2": 4.655,
+          "doi": "10.1039/c0cp02984j",
+          "s8": 2.2382
+        },
+        "op": {
+          "a1": 0.575,
+          "a2": 3.0,
+          "bet": 8.0,
+          "doi": "10.1021/acs.jctc.7b00176",
+          "s6": 1.0,
+          "s8": 0.43185
+        },
+        "zero": {
+          "doi": "10.1039/c0cp02984j",
+          "rs6": 1.223,
+          "s8": 1.219
+        }
+      }
+    },
+    "wb97m": {
+      "d3": {
+        "bj": {
+          "a1": 0.566,
+          "a2": 3.128,
+          "doi": "10.1021/acs.jctc.8b00842",
+          "s8": 0.3908
+        }
+      }
+    },
+    "wb97x": {
+      "d3": {
+        "bj": {
+          "a1": 0.0,
+          "a2": 5.4959,
+          "s8": 0.2641
+        },
+        "zero": {
+          "doi": "10.1021/ct300715s",
+          "rs6": 1.281,
+          "rs8": 1.094,
+          "s8": 1.0
+        }
+      }
+    },
+    "x3lyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.2022,
+          "a2": 5.4184,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.5744
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 1.0,
+          "s8": 0.299
+        }
+      }
+    },
+    "xlyp": {
+      "d3": {
+        "bj": {
+          "a1": 0.0809,
+          "a2": 5.3166,
+          "doi": "10.1039/c7cp04913g",
+          "s8": 1.5669
+        },
+        "zero": {
+          "doi": "10.1039/c7cp04913g",
+          "rs6": 0.9384,
+          "s8": 0.7447
+        }
+      }
+    }
+  }
+}

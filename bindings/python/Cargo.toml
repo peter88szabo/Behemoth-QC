@@ -1,0 +1,18 @@
+[package]
+name = "behemoth-python"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-only"
+description = "Python extension for Behemoth-QC"
+repository = "https://github.com/peter88szabo/Behemoth-QC"
+readme = "README.md"
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+anyhow = "1.0.103"
+behemoth = { package = "behemoth-qc", path = "../.." }
+pyo3 = { version = "0.29.0", features = ["abi3-py39"] }

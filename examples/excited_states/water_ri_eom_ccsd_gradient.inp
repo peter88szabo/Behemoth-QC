@@ -1,0 +1,29 @@
+# Follow the first triplet of closed-shell water with RI-EOM-CCSD.
+# The orbital basis is small for this example. Set the correlation fit
+# explicitly and build exact RHF integrals only when needed.
+
+nproc = 2
+memory = 2048
+
+method = HF RI-EOM-CCSD
+basis = sto-3g
+auxbasis = cc-pvdz-rifit
+todo = Gradient
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]
+
+@scf
+  direct_scf = plain
+end
+
+@eom
+  roots = 2
+  root = 1
+  spin = triplet
+end

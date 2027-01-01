@@ -1,0 +1,27 @@
+# Optimize the first excited singlet and check its vibration.
+# This small test gives a Li-H distance of 1.860 A and a mode near 912 cm^-1.
+
+nproc = 1
+memory = 2048
+
+method = HF RI-EOM-CCSD
+basis = sto-3g
+auxbasis = def2-svp-rifit
+todo = Opt Freq
+
+charge = 0
+multi = 1
+xyz = [
+  Li 0 0 0
+  H 0 0 1.6
+]
+
+@scf
+  direct_scf = plain
+end
+
+@eom
+  root = 1
+  roots = 2
+  spin = singlet
+end

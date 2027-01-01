@@ -1,0 +1,25 @@
+# Water in a uniform static electric field along +z (atomic units).
+# Keep the geometry fixed. Reverse the sign of Fz for the opposite field.
+
+nproc = 2
+memory = 2048
+
+method = HF
+basis = cc-pVDZ
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  O   0.0000   0.0000   0.0000
+  H   0.0000   0.7572   0.5865
+  H   0.0000  -0.7572   0.5865
+]
+
+electric_field = 0.0, 0.0, 0.001
+
+@scf
+  energy_threshold = 1e-12
+  density_threshold = 1e-10
+  gradient_threshold = 1e-10
+end

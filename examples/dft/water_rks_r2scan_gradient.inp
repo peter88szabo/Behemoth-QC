@@ -1,0 +1,28 @@
+# Calculate the nuclear gradient of water with r²SCAN and the def2-TZVP
+# orbital basis.
+
+nproc = 8
+memory = 4000
+
+method = RKS r2SCAN
+basis = def2-TZVP
+todo = Grad
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+@grid
+  level = fine
+  pruning = adaptive
+  pruning_tolerance = 1.0e-7
+  minimum_angular_points = 86
+end
+
+@scf
+  mixer = diis
+  max_iterations = 120
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+  diis_subspace = 10
+end

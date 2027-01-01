@@ -1,0 +1,16 @@
+# Print the direct RPA neutral spectrum and its plasmon energy on an HF
+# reference.
+
+nproc = 2
+memory = 2048
+
+method = HF dRPA-spectrum
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]

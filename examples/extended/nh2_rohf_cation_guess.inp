@@ -1,0 +1,24 @@
+# Start the neutral NH2 doublet from the orbitals of its singlet cation.
+# Use def2-SVP for the cation and cc-pVDZ for the final ROHF calculation.
+
+nproc = 2
+memory = 1024
+
+method = ROHF
+basis = cc-pVDZ
+todo = Energy
+
+charge = 0
+multi = 2
+xyz = [
+  N  0.000  0.000  0.000
+  H  0.000 -0.800  0.620
+  H  0.000  0.800  0.620
+]
+
+verbosity = 1
+
+@scf
+  minus_1electron_guess = true
+  minus_1electron_guess_basis = def2-SVP
+end

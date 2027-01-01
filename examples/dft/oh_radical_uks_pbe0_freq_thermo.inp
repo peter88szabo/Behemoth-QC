@@ -1,0 +1,20 @@
+# Calculate the hydroxyl radical stretching frequency and thermal corrections
+# with unrestricted PBE0.
+
+nproc = 4
+memory = 2000
+
+method = UKS PBE0
+basis = def2-SVP
+todo = freq
+
+charge = 0
+multi = 2
+xyzfile = "oh_radical.xyz"
+
+@grid
+  level = standard
+  pruning = adaptive
+  pruning_tolerance = 1.0e-6
+  minimum_angular_points = 50
+end

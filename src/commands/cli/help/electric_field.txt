@@ -1,0 +1,25 @@
+Uniform static electric field at a fixed geometry
+
+Use a top-level line outside @scf. Components are Fx, Fy, Fz in atomic
+units in the input Cartesian frame. Omission gives a zero field.
+
+  method = HF
+  basis = cc-pVDZ
+  todo = Energy
+
+  electric_field = 0.0, 0.0, 0.001
+
+This applies a field along +z. Set the last value to -0.001 to reverse
+it. 0.001 a.u. is approximately 0.05142 V/angstrom. Use the same geometry
+and SCF thresholds when comparing total energies. The interaction is
+-F dot mu, including the nuclei. Keep the same origin for a charged system.
+
+Gaussian single-point energies
+  HF, UHF, RKS (for example RKS PBE0)
+  HF CCSD, HF CCSD(T), UHF CCSD, UHF CCSD(T)
+  Use a single energy task. No field-dependent optimization or Hessian.
+  The xTB scalar --field and Raman field_au set differentiation steps.
+
+Run the water example from the checkout
+  behemoth examples/workflows/water_hf_electric_field.inp
+See docs/electric-field.md for field reversal and finite differences.

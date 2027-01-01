@@ -1,0 +1,12 @@
+# Compute the energy and nuclear gradient of water with GFN1-xTB. The method
+# uses its own orbital basis.
+
+nproc = 2
+memory = 2048
+
+method = GFN1-xTB
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

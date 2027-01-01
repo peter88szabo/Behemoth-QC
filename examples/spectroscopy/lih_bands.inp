@@ -1,0 +1,40 @@
+# Calculate LiH absorption and emission bands with PBE0 TDA. Include the
+# linear change in transition dipole through the Herzberg–Teller term.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0 TDDFT-TDA NoRIJK
+basis = def2-SVP
+todo = Vibronic
+
+charge = 0
+multi = 1
+xyz = [
+  Li   0.0000  0.0000  0.0000
+  H    0.0000  0.0000  1.6000
+]
+
+@tddft
+  spin = singlet
+  roots = 3
+  root = 1
+end
+
+@grid
+  radial_points = 50
+  angular_points = 194
+  pruning = none
+end
+
+@adiabatic
+  ground = optimize
+  excited = optimize
+  follow = overlap
+end
+
+@vibronic
+  max_quanta = 8
+  max_states = 2000
+  herzberg_teller = on
+end

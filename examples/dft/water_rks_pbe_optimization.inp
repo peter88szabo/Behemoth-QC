@@ -1,0 +1,27 @@
+# Optimize water at the PBE level in internal coordinates. The starting
+# geometry is read from the adjacent XYZ file.
+
+nproc = 8
+memory = 3000
+
+method = RKS PBE
+basis = def2-SVP
+todo = Opt
+
+charge = 0
+multi = 1
+xyzfile = water.xyz
+
+@grid
+  level = standard
+  pruning = adaptive
+end
+
+@scf
+  max_iterations = 200
+  density_threshold = 1.0e-7
+end
+
+@opt
+  coordinates = internal
+end

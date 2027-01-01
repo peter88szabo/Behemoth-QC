@@ -1,0 +1,26 @@
+# Propagate a short microcanonical trajectory with analytical PBE gradients
+# and the default density fitting for DFT.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE
+basis = def2-svp
+todo = MD
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]
+
+@mdrun
+  ensemble = NVE
+  timestep = 0.25
+  steps = 4
+  print_interval = 1
+  initial_temperature = 100
+  integrator = verlet
+end

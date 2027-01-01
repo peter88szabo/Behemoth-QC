@@ -1,0 +1,18 @@
+# Calculate the energy of the NH2 doublet with unrestricted long-range
+# corrected PBE.
+
+nproc = 4
+memory = 2048
+
+method = UKS
+functional = LC-wPBE
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 2
+xyz = [
+  N  0.0 0.0 0.0
+  H  0.8 0.0 0.6
+  H -0.8 0.0 0.6
+]

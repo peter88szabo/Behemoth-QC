@@ -1,0 +1,20 @@
+# Tasi & Mizukami (1998) "Scaled Effective One-Electron Method" (SEOEM)
+# Parameters for aliphatic alkane molecules (Tables 2 and 3).
+#
+# Units: atomic units (Hartree / Bohr).
+#
+# File format (whitespace separated):
+# - ATOM <label> <zeta_1s> <I_1s> <zeta_2s> <I_2s> <zeta_2p> <I_2p> <delta> <phi>
+# - BOND <label1> <label2> <kappa> <R> <beta>
+#
+# Notes:
+# - For elements without a given shell, use 0.0 placeholders.
+# - The `label` values are model "atom types" (here: `H` and `C(sp3)`).
+
+ATOM H       1.324  0.486153   0.0    0.0       0.0    0.0      0.62165  1.21604
+ATOM C(sp3)  5.366  17.804347  1.820  0.774008  1.600  0.397845 0.48858  1.08583
+
+BOND H       H       0.064796  0.0569  0.8597
+BOND C(sp3)  H       0.064270  0.0447  0.9219
+BOND C(sp3)  C(sp3)  0.069577  0.0518  1.1389
+

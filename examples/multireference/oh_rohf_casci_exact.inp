@@ -1,0 +1,31 @@
+# Compute the three lowest roots of the OH radical in a five-orbital active
+# space built from restricted open-shell orbitals.
+
+nproc = 2
+memory = 1500
+
+method = ROHF CASCI
+basis = sto-3g
+
+charge = 0
+multi = 2
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.970000
+]
+
+@casci
+  electron = 7
+  orbital = 5
+  integrals = exact
+  solver = davidson
+  roots = 3
+  davidson_tolerance = 1.0e-9
+  leading_determinants = 10
+end
+
+@scf
+  max_iterations = 120
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

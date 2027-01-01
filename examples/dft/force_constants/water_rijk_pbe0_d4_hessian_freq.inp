@@ -1,0 +1,27 @@
+# Include D4 dispersion and its three-body term in the PBE0 force constants
+# and frequencies of water with RI-JK.
+
+nproc = 2
+memory = 2048
+
+method = RKS-RIJK PBE0
+basis = def2-SVP
+todo = Hessian Freq
+
+charge = 0
+multi = 1
+xyz = [
+  O   0.000  0.000  0.000
+  H   0.000 -0.757  0.587
+  H   0.000  0.757  0.587
+]
+
+dispersion = d4
+d3_atm = true
+
+@scf
+  max_iterations = 180
+  energy_threshold = 1e-12
+  density_threshold = 1e-11
+  gradient_threshold = 1e-10
+end

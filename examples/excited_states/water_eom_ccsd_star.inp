@@ -1,0 +1,22 @@
+# Include the noniterative triples correction in two singlet excitation
+# energies.
+
+nproc = 2
+memory = 2048
+
+method = HF EOM-CCSD*
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]
+
+@eom
+  roots = 2
+  root = 1
+  spin = singlet
+end

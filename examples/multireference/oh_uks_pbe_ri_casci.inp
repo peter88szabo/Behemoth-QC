@@ -1,0 +1,26 @@
+# Use the open-shell PBE orbitals of OH for a two-root CASCI calculation
+# with fitted integrals.
+
+nproc = 2
+memory = 2500
+
+method = UKS PBE CASCI[7e, 5o]
+basis = def2-SVP
+auxbasis = def2-SVP-RIFIT
+
+charge = 0
+multi = 2
+xyz = [
+  O  0.000000  0.000000  0.000000
+  H  0.000000  0.000000  0.969700
+]
+
+@casci
+  integrals = ri
+  spin_sector = 4,3
+  solver = davidson
+  roots = 2
+  davidson_tolerance = 1.0e-8
+  davidson_max_iterations = 250
+  leading_determinants = 8
+end

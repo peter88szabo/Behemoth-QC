@@ -1,0 +1,35 @@
+# Locate a singlet and triplet crossing for water with BSE-TDA on G0W0.
+# Keep the same quasiparticle window. Check both gradients with central
+# displacements and inspect the curvature along the seam.
+
+nproc = 2
+memory = 2048
+
+method = HF G0W0 BSE-TDA
+basis = sto-3g
+todo = MECP
+
+charge = 0
+multi = 1
+xyz = [
+  O  0.0000  0.0  0.0060
+  H  0.7665  0.0  0.5814
+  H -0.7483  0.0  0.5979
+]
+
+@gw
+  integrals = exact
+  qp_window = 3:2
+end
+
+@bse
+  roots = 6
+end
+
+@crossing
+  singlet = 1
+  triplet = 2
+  max_cycles = 55
+  check = true
+  curvature = true
+end

@@ -1,0 +1,19 @@
+# Compute three vertical triplet excitations of water with PBE0 in the
+# Tamm–Dancoff approximation.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0 TDDFT-TDA
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz
+
+@tddft
+  roots = 3
+  spin = triplet
+  integrals = fitted
+end

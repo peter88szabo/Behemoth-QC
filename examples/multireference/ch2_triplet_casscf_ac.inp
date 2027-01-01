@@ -1,0 +1,29 @@
+# Evaluate ffAC0 and the ACn series on a triplet methylene reference. The
+# orbital optimization uses Cholesky integrals.
+
+nproc = 2
+memory = 3800
+
+method = ROHF CASSCF[6e,6o] ffAC0 ACn
+basis = cc-pVDZ
+
+charge = 0
+multi = 3
+xyz = [
+  C 0.000000 0.000000 0.000000
+  H 0.000000 0.992800 0.464300
+  H 0.000000 -0.992800 0.464300
+]
+
+@casscf
+  stability = off
+  integrals = cholesky
+  cholesky_threshold = 1e-10
+end
+
+@ac
+  order = 24
+  screening = metric
+  metric_threshold = 1e-2
+  verbosity = 2
+end

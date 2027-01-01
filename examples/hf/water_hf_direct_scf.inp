@@ -1,0 +1,23 @@
+# Calculate the HF energy of water without storing the four-centre integrals.
+
+nproc = 2
+memory = 1024
+
+method = HF
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  O  0.000  0.000  0.000
+  H  0.000 -0.757  0.587
+  H  0.000  0.757  0.587
+]
+
+verbosity = 1
+
+@scf
+  direct_scf = true
+  max_iterations = 150
+end

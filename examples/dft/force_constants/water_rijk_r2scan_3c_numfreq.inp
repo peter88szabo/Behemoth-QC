@@ -1,0 +1,23 @@
+# Differentiate gradients numerically to obtain the r²SCAN-3c frequencies of
+# water with RI-JK. Compare with water_rijk_r2scan_3c_freq.inp.
+
+nproc = 2
+memory = 2048
+
+method = RKS-RIJK r2SCAN-3c
+todo = NumFreq
+
+charge = 0
+multi = 1
+xyz = [
+  O   0.000  0.000  0.000
+  H   0.000 -0.757  0.587
+  H   0.000  0.757  0.587
+]
+
+@scf
+  max_iterations = 180
+  energy_threshold = 1e-12
+  density_threshold = 1e-11
+  gradient_threshold = 1e-10
+end

@@ -1,0 +1,17 @@
+# Build the PBE0 Fock matrix directly for propanal. The SCF recomputes
+# integrals as needed.
+
+nproc = 4
+memory = 2000
+
+method = RKS PBE0
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = propanal.xyz
+
+@scf
+  direct_scf = true
+end

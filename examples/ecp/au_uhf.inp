@@ -1,0 +1,15 @@
+# Compute the energy of the neutral gold atom as a UHF doublet using the
+# def2-SVP effective core potential.
+
+nproc = 4
+memory = 4096
+
+method = UHF
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 2
+xyz = [
+  Au 0 0 0
+]

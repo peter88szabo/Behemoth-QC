@@ -1,0 +1,12 @@
+# Calculate the ground-state CCSD energy of the hydroxyl radical. The UHF
+# reference has one unpaired electron.
+
+nproc = 8
+memory = 4000
+
+method = UHF CCSD
+basis = cc-pVDZ
+
+charge = 0
+multi = 2
+xyzfile = "oh_radical.xyz"

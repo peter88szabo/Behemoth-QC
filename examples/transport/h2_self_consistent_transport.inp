@@ -1,0 +1,52 @@
+# Update the density self-consistently in a biased hydrogen junction at the
+# PBE level.
+
+nproc = 2
+memory = 2000
+
+method = RKS PBE
+basis = sto-3g
+todo = energy
+
+charge = 0
+multi = 1
+xyz = [
+  H 0.0 0.0 -0.37
+  H 0.0 0.0  0.37
+]
+
+@grid
+  radial_points = 35
+  angular_points = 110
+end
+
+@negf
+  method = self_consistent
+  fermi_energy_ev = -10
+  biases_volt = 0, 0.1, -0.1
+  temperature_kelvin = 300
+  voltage_partition = 0.5
+  tip_atoms = 2
+  tip_width_ev = 0.4
+  sample_atoms = 1
+  sample_width_ev = 0.4
+  energy_min_ev = -8
+  energy_max_ev = 8
+  energy_points = 41
+  pole_order = 128
+  eta_ev = 1e-8
+  poisson_shape = 25 25 25
+  poisson_spacing_bohr = 0.5
+  poisson_origin_bohr = -6 -6 -6
+  electrode_axis = z
+  tip_face = upper
+  xc_response = semilocal
+  mixing = pulay
+  mixing_fraction = 0.5
+  pulay_history = 6
+  scf_max_iterations = 100
+  scf_density_tolerance = 1e-7
+  scf_hamiltonian_tolerance_ev = 1e-6
+  scf_current_tolerance_microampere = 1e-6
+  output = h2_self_consistent_negf.json
+end

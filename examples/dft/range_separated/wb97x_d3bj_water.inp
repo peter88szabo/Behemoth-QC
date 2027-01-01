@@ -1,0 +1,18 @@
+# Compute the energy of water with the ωB97X-D3(BJ) functional and its
+# dispersion correction.
+
+nproc = 4
+memory = 2048
+
+method = RKS
+functional = wB97X-D3BJ
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  O  0.000  0.000  0.000
+  H  0.000 -0.757  0.587
+  H  0.000  0.757  0.587
+]

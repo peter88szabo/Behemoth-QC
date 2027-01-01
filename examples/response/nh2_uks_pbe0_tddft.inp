@@ -1,0 +1,21 @@
+# Calculate eight vertical excitations of the NH2 doublet with unrestricted
+# PBE0 TDDFT using fitted integrals.
+
+nproc = 8
+memory = 4000
+
+method = UKS PBE0 TDDFT
+basis = cc-pVDZ
+
+charge = 0
+multi = 2
+xyzfile = nh2_radical.xyz
+
+@scf
+  jk_basis = def2-universal-jkfit
+end
+
+@tddft
+  integrals = fitted
+  roots = 8
+end

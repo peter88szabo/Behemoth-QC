@@ -1,0 +1,22 @@
+# Obtain the restricted open-shell HF gradient for the isoprene–OH doublet.
+# Use the companion UHF input to change the spin treatment.
+
+nproc = 8
+memory = 6000
+
+method = ROHF
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 2
+xyzfile = "isoprene_oh.xyz"
+
+@scf
+  mixer = diis
+  max_iterations = 150
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+  damping = 0.1
+  diis_subspace = 10
+end

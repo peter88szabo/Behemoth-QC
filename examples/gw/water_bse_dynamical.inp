@@ -1,0 +1,26 @@
+# Use the QuAcK water geometry to compare the first five static singlets
+# with their dynamical corrections. The G0W0 calculation freezes oxygen 1s.
+
+nproc = 2
+memory = 2048
+
+method = HF G0W0 BSE-full
+basis = cc-pVDZ
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.00000000 0.00000000 -0.06990256
+  H 0.00000000 0.75753241 0.51843495
+  H 0.00000000 -0.75753241 0.51843495
+]
+
+@gw
+  frozen_core = auto
+end
+
+@bse
+  roots = 5
+  spin = singlet
+  dynamical = true
+end

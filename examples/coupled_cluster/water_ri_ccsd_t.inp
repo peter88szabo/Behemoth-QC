@@ -1,0 +1,13 @@
+# Compute the water RI-CCSD(T) energy with a restricted HF reference. Compare
+# with water_ri_ccsd.inp to isolate the triples correction.
+
+nproc = 2
+memory = 2048
+
+method = HF RI-CCSD(T)
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

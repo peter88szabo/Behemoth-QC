@@ -1,0 +1,20 @@
+# Calculate the first vertical singlet excitation of LiH using TD-B2PLYP.
+# Read the direct and indirect contributions to the doubles correction.
+
+nproc = 2
+memory = 2048
+
+method = RKS B2PLYP TDDFT
+basis = def2-svp
+
+charge = 0
+multi = 1
+xyz = [
+  Li 0 0 0
+  H 0 0 1.6
+]
+
+@tddft
+  roots = 1
+  spin = singlet
+end

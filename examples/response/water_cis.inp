@@ -1,0 +1,17 @@
+# Calculate four vertical singlet excitations of water with configuration
+# interaction singles on a restricted HF reference.
+
+nproc = 2
+memory = 2048
+
+method = HF CIS
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz
+
+@tdhf
+  roots = 4
+end

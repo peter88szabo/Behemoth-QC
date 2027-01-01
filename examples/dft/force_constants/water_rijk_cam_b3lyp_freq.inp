@@ -1,0 +1,25 @@
+# Calculate harmonic frequencies of water with CAM-B3LYP and RI-JK. The
+# orbital basis and the Coulomb and exchange fit are specified separately.
+
+nproc = 2
+memory = 2048
+
+method = RKS-RIJK CAM-B3LYP
+basis = cc-pVDZ
+todo = Freq
+
+charge = 0
+multi = 1
+xyz = [
+  O   0.000  0.000  0.000
+  H   0.000 -0.757  0.587
+  H   0.000  0.757  0.587
+]
+
+@scf
+  jk_basis = def2-universal-jkfit
+  max_iterations = 180
+  energy_threshold = 1e-12
+  density_threshold = 1e-11
+  gradient_threshold = 1e-10
+end

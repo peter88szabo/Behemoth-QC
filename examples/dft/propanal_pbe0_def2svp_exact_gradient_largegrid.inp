@@ -1,0 +1,27 @@
+# Calculate the PBE0 gradient of propanal using a 35 × 302 grid without
+# pruning and conventional two-electron integrals.
+
+nproc = 8
+memory = 4096
+
+method = RKS PBE0 NoRIJK
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = propanal.xyz
+
+verbosity = 1
+
+@grid
+  radial_points = 35
+  angular_points = 302
+  pruning = none
+end
+
+@scf
+  max_iterations = 150
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

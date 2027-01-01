@@ -1,0 +1,20 @@
+# Calculate vertical excitations of the open-shell amidogen radical using
+# BSE-TDA on an unrestricted reference.
+
+nproc = 2
+memory = 2048
+
+method = UKS PBE0 NoRIJK G0W0 BSE-tda
+basis = sto-3g
+
+charge = 0
+multi = 2
+xyz = [
+  N 0.00 0.00 0.00
+  H 0.76 -0.05 0.57
+  H -0.83 0.04 0.60
+]
+
+@bse
+  roots = 3
+end

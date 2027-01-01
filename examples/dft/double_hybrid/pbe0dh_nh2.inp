@@ -1,0 +1,22 @@
+# Calculate the PBE0-DH energy of the NH2 radical. Use conventional integrals
+# for the unrestricted SCF and density fitting for the perturbative
+# correction.
+
+nproc = 8
+memory = 2048
+
+method = UKS PBE0-DH NoRIJK
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 2
+xyz = [
+  N  0.000  0.000  0.000
+  H  0.000 -0.800  0.600
+  H  0.000  0.800  0.600
+]
+
+@double_hybrid
+  frozen_core = auto
+end

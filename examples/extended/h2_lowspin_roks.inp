@@ -1,0 +1,16 @@
+# Target the two-open-orbital singlet of stretched hydrogen with PBE. The
+# initial reference has multiplicity three. Check the final convergence
+# flag after the orbital optimization.
+
+nproc = 2
+memory = 2048
+
+method = lowspin-ROKS PBE
+basis = def2-SVP
+
+charge = 0
+multi = 3
+xyz = [
+  H 0 0 0
+  H 0 0 1.80
+]

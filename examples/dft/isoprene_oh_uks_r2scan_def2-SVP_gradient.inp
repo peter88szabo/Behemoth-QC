@@ -1,0 +1,13 @@
+# Calculate the unrestricted r²SCAN gradient of isoprene and OH using a
+# def2-SVP orbital basis.
+
+nproc = 8
+memory = 6000
+
+method = UKS r2scan
+basis = def2-svp
+todo = Gradient
+
+charge = 0
+multi = 2
+xyzfile = "isoprene_oh.xyz"

@@ -1,0 +1,19 @@
+# Optimize the first singlet excited state of formaldehyde with PBE0 TDDFT.
+# Compute three roots and target root 1.
+
+nproc = 8
+memory = 4000
+
+method = RKS PBE0 TDDFT
+basis = def2-SVP
+todo = Opt
+
+charge = 0
+multi = 1
+xyzfile = formaldehyde.xyz
+
+@tddft
+  roots = 3
+  root = 1
+  integrals = fitted
+end

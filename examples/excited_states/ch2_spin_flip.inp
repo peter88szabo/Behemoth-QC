@@ -1,0 +1,20 @@
+# Compute spin-flip excitations starting from a high-spin unrestricted
+# reference for methylene.
+
+nproc = 2
+memory = 2048
+
+method = UHF SF-TDA
+basis = def2-SVP
+
+charge = 0
+multi = 3
+xyz = [
+  C 0 0 0
+  H 0 0.991 0.417
+  H 0 -0.990 0.415
+]
+
+@tddft
+  roots = 3
+end

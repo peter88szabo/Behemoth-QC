@@ -1,0 +1,22 @@
+# Calculate a water HF gradient with a mixed basis. Oxygen has an element
+# override and atom 2 has a separate override.
+
+nproc = 2
+memory = 1000
+
+method = HF
+basis = sto-3g
+basis[O] = def2-SVP
+basis[2] = sto-6g
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+@scf
+  mixer = diis
+  max_iterations = 80
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

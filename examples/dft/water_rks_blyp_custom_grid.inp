@@ -1,0 +1,30 @@
+# Calculate a BLYP gradient for water. The grid block controls the radial and
+# angular sizes and the static pruning thresholds.
+
+nproc = 4
+memory = 2500
+
+method = RKS BLYP
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+@grid
+  radial_points = 75
+  angular_points = 302
+  weight_cutoff = 1.0e-15
+  pruning = static
+  inner_threshold = 0.3
+  outer_threshold = 4.0
+  minimum_angular_points = 86
+end
+
+@scf
+  mixer = diis
+  max_iterations = 100
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

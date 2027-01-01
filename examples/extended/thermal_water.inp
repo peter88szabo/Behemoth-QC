@@ -1,0 +1,33 @@
+# Use a high electronic temperature to illustrate fractional occupations in
+# water.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE
+basis = sto-3g
+todo = energy
+
+charge = 0
+multi = 1
+xyz = [
+  O 0 0 0
+  H 0 -.757 .587
+  H 0 .757 .587
+]
+
+@dft
+  temperature = 50000
+end
+
+@grid
+  radial_points = 100
+  angular_points = 434
+  pruning = none
+end
+
+@scf
+  ethresh = 1e-12
+  qconv = 1e-10
+  gconv = 1e-9
+end

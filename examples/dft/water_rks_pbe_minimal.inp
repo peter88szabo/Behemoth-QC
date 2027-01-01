@@ -1,0 +1,12 @@
+# Run a PBE single point for water. Omitting todo selects the energy
+# calculation.
+
+nproc = 4
+memory = 2000
+
+method = RKS PBE
+basis = def2-SVP
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"

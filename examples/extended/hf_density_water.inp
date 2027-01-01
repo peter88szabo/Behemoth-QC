@@ -1,0 +1,27 @@
+# Evaluate the PBE energy of water at the density obtained from a
+# Hartree-Fock calculation.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE
+basis = sto-3g
+todo = energy
+
+charge = 0
+multi = 1
+xyz = [
+  O 0 0 0
+  H 0 -0.757 0.587
+  H 0 0.757 0.587
+]
+
+@dft
+  density = hf
+end
+
+@grid
+  radial_points = 100
+  angular_points = 434
+  pruning = none
+end

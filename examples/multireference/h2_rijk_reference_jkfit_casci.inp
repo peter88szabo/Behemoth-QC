@@ -1,0 +1,22 @@
+# Use an RI-JK reference and its fitting basis to generate the CASCI
+# integrals for three roots of hydrogen.
+
+nproc = 2
+memory = 2000
+
+method = HF-RIJK CASCI[2e, 4o]
+basis = def2-SVP
+
+charge = 0
+multi = 1
+xyz = [
+  H 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.740848
+]
+
+@casci
+  integrals = rijk
+  solver = dense
+  roots = 3
+  leading_determinants = 8
+end

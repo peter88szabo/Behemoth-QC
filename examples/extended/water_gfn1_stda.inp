@@ -1,0 +1,20 @@
+# Use the built-in GFN1 orbital generator in a simplified Tamm-Dancoff
+# spectrum of water. Selecting gfn1 makes this example self-contained.
+
+nproc = 2
+memory = 2048
+
+method = xTB sTDA
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]
+
+@stda
+  orbitals = gfn1
+  roots = 3
+end

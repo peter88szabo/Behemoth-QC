@@ -1,0 +1,13 @@
+# Calculate the b3lyp-3c energy of propanal with the basis and corrections
+# defined by the composite method.
+
+nproc = 8
+memory = 4096
+
+method = RKS b3lyp-3c
+
+charge = 0
+multi = 1
+xyzfile = propanal.xyz
+
+verbosity = 1

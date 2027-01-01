@@ -1,0 +1,13 @@
+# Calculate the b97-3c energy of water with the basis and corrections defined
+# by the composite method.
+
+nproc = 8
+memory = 4096
+
+method = RKS b97-3c
+
+charge = 0
+multi = 1
+xyzfile = water.xyz
+
+verbosity = 1

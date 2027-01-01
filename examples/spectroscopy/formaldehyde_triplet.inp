@@ -1,0 +1,43 @@
+# Optimize the ground state and first triplet of formaldehyde. The spin-free
+# Franck-Condon factors measure vibrational overlap. Electric intensities
+# vanish for this singlet-to-triplet transition.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0 TDDFT
+basis = def2-SVP
+todo = Vibronic
+
+charge = 0
+multi = 1
+xyz = [
+  C    0.00000  0.00000  0.00000
+  O    1.20900  0.00000  0.00000
+  H   -0.58900  0.93300  0.00000
+  H   -0.58900 -0.93300  0.00000
+]
+
+@tddft
+  spin = triplet
+  roots = 3
+  root = 1
+end
+
+@grid
+  radial_points = 50
+  angular_points = 194
+  pruning = none
+end
+
+@adiabatic
+  ground = optimize
+  excited = optimize
+  excited_guess = formaldehyde_triplet_guess.xyz
+  follow = overlap
+end
+
+@vibronic
+  max_quanta = 6
+  max_states = 2000
+end

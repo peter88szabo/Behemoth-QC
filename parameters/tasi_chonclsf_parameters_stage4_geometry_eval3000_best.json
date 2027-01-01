@@ -1,0 +1,395 @@
+{
+  "atoms": {
+    "C": {
+      "delta": 0.5269460063989658,
+      "label": "C",
+      "phi": 0.7658594674570808,
+      "shells": {
+        "1s": {
+          "ionization": 17.804347,
+          "zeta": 5.366
+        },
+        "2p": {
+          "ionization": 0.44653896142193694,
+          "zeta": 1.6561128721876786
+        },
+        "2s": {
+          "ionization": 0.40406273514162205,
+          "zeta": 1.8871126247242411
+        }
+      },
+      "source": "Tasi C(sp3) previous fit, used as generic carbon"
+    },
+    "Cl": {
+      "delta": 0.4669667675154384,
+      "label": "Cl",
+      "phi": 1.3250802822833359,
+      "shells": {
+        "1s": {
+          "ionization": 142.93,
+          "zeta": 11.8
+        },
+        "2p": {
+          "ionization": 7.0,
+          "zeta": 4.4
+        },
+        "2s": {
+          "ionization": 9.5,
+          "zeta": 4.8
+        },
+        "3d": {
+          "ionization": 0.04373518457463613,
+          "zeta": 1.932463
+        },
+        "3p": {
+          "ionization": 0.479788277603775,
+          "zeta": 2.189111260728309
+        },
+        "3s": {
+          "ionization": 0.900108833709979,
+          "zeta": 2.8361635667995806
+        }
+      },
+      "source": "xTB valence zeta/level seeds plus guessed core shells"
+    },
+    "F": {
+      "delta": 0.8526274220656056,
+      "label": "F",
+      "phi": 1.3169957849564164,
+      "shells": {
+        "1s": {
+          "ionization": 40.06,
+          "zeta": 7.7
+        },
+        "2p": {
+          "ionization": 0.62362524601967,
+          "zeta": 2.3255929848740893
+        },
+        "2s": {
+          "ionization": 0.9087205208374972,
+          "zeta": 2.978992676904163
+        }
+      },
+      "source": "xTB valence zeta/level seeds plus guessed 1s core"
+    },
+    "H": {
+      "delta": 0.27496995406623687,
+      "label": "H",
+      "phi": 1.2469437842597841,
+      "shells": {
+        "1s": {
+          "ionization": 0.33994547948151344,
+          "zeta": 1.7994145817196316
+        }
+      },
+      "source": "Tasi H/C previous fit"
+    },
+    "N": {
+      "delta": 0.8190933991083995,
+      "label": "N",
+      "phi": 0.6990701166110705,
+      "shells": {
+        "1s": {
+          "ionization": 24.23,
+          "zeta": 6.2
+        },
+        "2p": {
+          "ionization": 0.4526447214195375,
+          "zeta": 1.6320174530494456
+        },
+        "2s": {
+          "ionization": 0.7055576967253483,
+          "zeta": 2.2487603184840452
+        }
+      },
+      "source": "xTB valence zeta/level seeds plus guessed 1s core"
+    },
+    "O": {
+      "delta": 1.1574993680052443,
+      "label": "O",
+      "phi": 0.6605346705375376,
+      "shells": {
+        "1s": {
+          "ionization": 31.65,
+          "zeta": 6.95
+        },
+        "2p": {
+          "ionization": 0.5241072073743367,
+          "zeta": 1.6522723555238568
+        },
+        "2s": {
+          "ionization": 0.8742696564186054,
+          "zeta": 2.5741657242297444
+        }
+      },
+      "source": "xTB valence zeta/level seeds plus guessed 1s core"
+    },
+    "S": {
+      "delta": 0.3514324226071345,
+      "label": "S",
+      "phi": 1.126272765939016,
+      "shells": {
+        "1s": {
+          "ionization": 126.6,
+          "zeta": 11.0
+        },
+        "2p": {
+          "ionization": 6.5,
+          "zeta": 4.0
+        },
+        "2s": {
+          "ionization": 8.5,
+          "zeta": 4.4
+        },
+        "3d": {
+          "ionization": 0.06288768181563353,
+          "zeta": 1.964867
+        },
+        "3p": {
+          "ionization": 0.4585028646398828,
+          "zeta": 1.723514059468645
+        },
+        "3s": {
+          "ionization": 0.8678379904058463,
+          "zeta": 2.516201977165959
+        }
+      },
+      "source": "xTB valence zeta/level seeds plus guessed core shells"
+    }
+  },
+  "bonds": [
+    {
+      "a": "H",
+      "b": "H",
+      "beta": 0.9949578902690615,
+      "kappa": 0.06901290143452962,
+      "r": 0.05831910958334535,
+      "source": "Tasi H/H previous fit"
+    },
+    {
+      "a": "H",
+      "b": "C",
+      "beta": 0.999615194903521,
+      "kappa": 0.06582299848241119,
+      "r": 0.06093375963542781,
+      "source": "Tasi C(sp3)/H previous fit"
+    },
+    {
+      "a": "H",
+      "b": "N",
+      "beta": 0.9772570015360649,
+      "kappa": 0.03653304300707682,
+      "r": 0.05512887188629316,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "H",
+      "b": "O",
+      "beta": 1.1407765189657764,
+      "kappa": 0.04832367972023252,
+      "r": 0.05549652139983588,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "H",
+      "b": "F",
+      "beta": 1.1132228601421321,
+      "kappa": 0.05957530217275124,
+      "r": 0.055868992841439175,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "H",
+      "b": "S",
+      "beta": 1.1819537810312881,
+      "kappa": 0.067251190687398,
+      "r": 0.04076007186706815,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "H",
+      "b": "Cl",
+      "beta": 1.0787959752679432,
+      "kappa": 0.061848054102676076,
+      "r": 0.055265617776608864,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "C",
+      "b": "C",
+      "beta": 1.3388313196340527,
+      "kappa": 0.040032618821096794,
+      "r": 0.04800860107125517,
+      "source": "Tasi C(sp3)/C(sp3) previous fit"
+    },
+    {
+      "a": "C",
+      "b": "N",
+      "beta": 0.9554729489188563,
+      "kappa": 0.06343159755417922,
+      "r": 0.055783866433607214,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "C",
+      "b": "O",
+      "beta": 0.9886051059514402,
+      "kappa": 0.08373639005708017,
+      "r": 0.040871239445842825,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "C",
+      "b": "F",
+      "beta": 0.9790959098095363,
+      "kappa": 0.06506968117538167,
+      "r": 0.05282864625878445,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "C",
+      "b": "S",
+      "beta": 1.0902605927928177,
+      "kappa": 0.07216978124630156,
+      "r": 0.04067639462410252,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "C",
+      "b": "Cl",
+      "beta": 1.1944345578355167,
+      "kappa": 0.07618907378633231,
+      "r": 0.041538623102684226,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "N",
+      "b": "N",
+      "beta": 0.9896381483645792,
+      "kappa": 0.053719550537090016,
+      "r": 0.052647922560945325,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "N",
+      "b": "O",
+      "beta": 1.0000452787261889,
+      "kappa": 0.05359400844087234,
+      "r": 0.05055405844762529,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "N",
+      "b": "F",
+      "beta": 0.9961983553424553,
+      "kappa": 0.05672206371086903,
+      "r": 0.05182600286588538,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "N",
+      "b": "S",
+      "beta": 1.3120033667790898,
+      "kappa": 0.056823537119107065,
+      "r": 0.05768096155592905,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "N",
+      "b": "Cl",
+      "beta": 1.24219320798904,
+      "kappa": 0.061495777721076984,
+      "r": 0.05301051925901035,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "O",
+      "b": "O",
+      "beta": 1.0384656420039613,
+      "kappa": 0.0680624327254881,
+      "r": 0.05060493336787662,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "O",
+      "b": "F",
+      "beta": 1.0729761728469835,
+      "kappa": 0.057956847397594415,
+      "r": 0.05059362015938016,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "O",
+      "b": "S",
+      "beta": 1.0878794469709012,
+      "kappa": 0.06793441912182319,
+      "r": 0.03877337559491415,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "O",
+      "b": "Cl",
+      "beta": 1.2448395926068416,
+      "kappa": 0.059796522331192134,
+      "r": 0.04616677649273939,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "F",
+      "b": "F",
+      "beta": 1.0782375416406027,
+      "kappa": 0.06463363830187813,
+      "r": 0.05872483939392406,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "F",
+      "b": "S",
+      "beta": 1.1416979386730688,
+      "kappa": 0.0567792662347151,
+      "r": 0.051002780702957794,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "F",
+      "b": "Cl",
+      "beta": 1.2510877344189084,
+      "kappa": 0.053772817378254685,
+      "r": 0.04821614681917993,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "S",
+      "b": "S",
+      "beta": 1.2027125752281138,
+      "kappa": 0.06316061586290968,
+      "r": 0.0540796337606067,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "S",
+      "b": "Cl",
+      "beta": 1.4641655496438615,
+      "kappa": 0.06929181926822887,
+      "r": 0.042469952206719445,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    },
+    {
+      "a": "Cl",
+      "b": "Cl",
+      "beta": 1.295970759615688,
+      "kappa": 0.06443545593047634,
+      "r": 0.04634408793719473,
+      "source": "xTB repa/repb shaped seed; no exact Tasi analogue"
+    }
+  ],
+  "format": "behemoth-tasi-eht-json-v1",
+  "notes": [
+    "Generic carbon only: original Tasi C(sp3) parameters are used as C starting values.",
+    "H/C atom parameters and H-H/C-H/C-C bonds are preserved from parameters/tasi_eht_parameters.dat.",
+    "N/O/F/S/Cl valence zeta values come from parameters/xtb/gfn1_behemoth_expanded.json slater_zeta.",
+    "N/O/F/S/Cl valence ionization values are seeded from -xTB level_ev converted to Hartree.",
+    "Core shells absent from xTB valence parameterization and all Tasi-only repulsion shape fields are educated initial guesses for fitting.",
+    "Zeta-active TASI basis/Hamiltonian parameter set from stage1 eval_0325; accepted as the current TASI reparameterized basis starting point."
+  ]
+}

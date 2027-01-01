@@ -1,0 +1,20 @@
+# Print the phRPAx singlet and triplet excitation energies of water.
+# Replace phRPAx-spectrum with phRPAx-TDA for the Tamm-Dancoff approximation.
+
+nproc = 2
+memory = 2048
+
+method = HF phRPAx-spectrum
+basis = def2-svp
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]
+
+@rpa
+  spin = both
+end

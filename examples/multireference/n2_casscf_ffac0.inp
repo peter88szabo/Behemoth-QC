@@ -1,0 +1,25 @@
+# Compare ffAC0 and AC0 at an N-N distance of 2.08 bohr.
+# Both use the same CASSCF wavefunction and freeze the nitrogen 1s pairs.
+
+nproc = 8
+memory = 4000
+
+method = HF CASSCF[6e,6o] ffAC0
+basis = cc-pVDZ
+
+charge = 0
+multi = 1
+xyzfile = n2_208_ac.xyz
+
+@casscf
+  stability = off
+  integrals = cholesky
+  cholesky_threshold = 1e-10
+end
+
+@ac
+  screening = metric
+  metric_threshold = 1e-8
+  verbosity = 2
+  frozen_core = auto
+end

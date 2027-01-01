@@ -1,0 +1,20 @@
+# Use the Tamm-Dancoff approximation and B2PLYP to calculate the first
+# vertical triplet excitation of LiH.
+
+nproc = 2
+memory = 2048
+
+method = RKS B2PLYP TDDFT-TDA
+basis = def2-svp
+
+charge = 0
+multi = 1
+xyz = [
+  Li 0 0 0
+  H 0 0 1.6
+]
+
+@tddft
+  roots = 1
+  spin = triplet
+end

@@ -1,0 +1,35 @@
+# Optimize the ground and first excited singlet states of LiH with a PBE0
+# ground reference and TDA response. Report absorption, the adiabatic gap and
+# emission without vibrational corrections.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0 TDDFT-TDA RIJK
+basis = def2-SVP
+todo = Adiabatic
+
+charge = 0
+multi = 1
+xyz = [
+  Li   0.0000  0.0000  0.0000
+  H    0.0000  0.0000  1.6000
+]
+
+@tddft
+  spin = singlet
+  roots = 3
+  root = 1
+end
+
+@grid
+  radial_points = 50
+  angular_points = 194
+  pruning = none
+end
+
+@adiabatic
+  ground = optimize
+  excited = optimize
+  follow = overlap
+end

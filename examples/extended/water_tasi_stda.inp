@@ -1,0 +1,19 @@
+# Use the built-in TASI Hamiltonian and its orbitals for a three-root
+# simplified Tamm-Dancoff calculation on water.
+
+nproc = 2
+memory = 2048
+
+method = TASI sTDA
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]
+
+@stda
+  roots = 3
+end

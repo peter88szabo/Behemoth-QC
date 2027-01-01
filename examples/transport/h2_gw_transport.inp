@@ -1,0 +1,58 @@
+# Calculate the current through a hydrogen junction using GW self-energies.
+# The integration window and tolerances illustrate the input and need
+# convergence checks before quantitative use.
+
+nproc = 2
+memory = 2000
+
+method = RKS PBE
+basis = sto-3g
+todo = energy
+
+charge = 0
+multi = 1
+xyz = [
+  H 0.0 0.0 -0.37
+  H 0.0 0.0  0.37
+]
+
+@grid
+  radial_points = 35
+  angular_points = 110
+end
+
+@negf
+  method = gw
+  fermi_energy_ev = -10
+  biases_volt = 0, 0.1
+  temperature_kelvin = 3000
+  voltage_partition = 0.5
+  tip_atoms = 2
+  tip_width_ev = 2
+  sample_atoms = 1
+  sample_width_ev = 2
+  energy_min_ev = -40
+  energy_max_ev = 40
+  energy_points = 401
+  pole_order = 128
+  eta_ev = 1e-8
+  poisson_shape = 25 25 25
+  poisson_spacing_bohr = 0.5
+  poisson_origin_bohr = -6 -6 -6
+  electrode_axis = z
+  tip_face = upper
+  xc_response = semilocal
+  mixing = pulay
+  mixing_fraction = 0.5
+  pulay_history = 6
+  gw_active_orbitals = 1
+  gw_auxiliary_basis = def2-universal-jkfit
+  gw_mixing = 0.15
+  gw_max_iterations = 150
+  gw_self_energy_tolerance_ev = 1e-5
+  gw_density_tolerance = 1e-6
+  gw_current_tolerance_microampere = 1e-5
+  gw_continuity_tolerance_microampere = 1e-5
+  gw_spectral_sum_tolerance = 0.08
+  output = h2_gw_negf.json
+end

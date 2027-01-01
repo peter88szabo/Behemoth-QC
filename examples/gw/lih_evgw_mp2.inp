@@ -1,0 +1,25 @@
+# Use the local potential fitted to a relaxed MP2 density to generate the
+# initial orbitals for evGW. The BSE job uses the resulting quasiparticle
+# energies.
+
+nproc = 2
+memory = 2048
+
+method = BSE@evGW@MP2
+basis = def2-SVP
+
+charge = 0
+multi = 1
+xyz = [
+  Li 0 0 0
+  H 0 0 1.6
+]
+
+@gw
+  integrals = fitted
+end
+
+@bse
+  roots = 3
+  spin = both
+end

@@ -1,0 +1,16 @@
+# Prepare a triplet reference for the two-open-orbital singlet of stretched
+# hydrogen. The multiplicity below refers to the reference. The reported
+# low-spin state is a singlet.
+
+nproc = 2
+memory = 2048
+
+method = lowspin-ROHF
+basis = def2-SVP
+
+charge = 0
+multi = 3
+xyz = [
+  H 0 0 0
+  H 0 0 1.80
+]

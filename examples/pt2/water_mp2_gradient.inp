@@ -1,0 +1,19 @@
+# Evaluate the MP2 gradient of water using conventional correlation integrals.
+
+nproc = 4
+memory = 4000
+
+method = HF MP2
+basis = def2-SVP
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+@scf
+  mixer = diis
+  max_iterations = 100
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

@@ -1,0 +1,14 @@
+GFN-xTB parameter files
+-----------------------
+
+This project may include or read GFN-xTB parameter files originating from the
+official grimme-lab/xtb distribution. These files remain upstream
+Grimme-group/xTB material and are used under the upstream xTB license terms.
+
+The Rust implementation in this repository is an independent implementation
+licensed under GPL-3.0. The included GFN-xTB parameter files are included only
+to allow reproducible use of the published GFN-xTB models.
+
+Users of the GFN-xTB models must cite the corresponding original GFN-xTB
+publications.
+

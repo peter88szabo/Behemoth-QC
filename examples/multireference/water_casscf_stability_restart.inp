@@ -1,0 +1,21 @@
+# Optimize a four-orbital active space in water with the trust-region Newton
+# solver and restart from any unstable stationary point.
+
+nproc = 2
+memory = 3800
+
+method = HF CASSCF[4e,4o]
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.757000 0.587000
+  H 0.000000 -0.757000 0.587000
+]
+
+@casscf
+  orbital_solver = trust_newton
+  stability = restart
+end

@@ -1,0 +1,35 @@
+# Calculate three singlet excitations of water with CAM-B3LYP. Davidson uses
+# conventional integrals for the range-separated response.
+
+nproc = 8
+memory = 2048
+
+method = RKS CAM-B3LYP TDDFT NoRIJK
+basis = def2-svp
+todo = energy
+
+charge = 0
+multi = 1
+xyz = [
+  O 0 0 0
+  H 0 -.757 .587
+  H 0 .757 .587
+]
+
+@tddft
+  roots = 3
+  solver = davidson
+  integrals = exact
+end
+
+@grid
+  radial_points = 100
+  angular_points = 434
+  pruning = none
+end
+
+@scf
+  ethresh = 1e-12
+  qconv = 1e-10
+  gconv = 1e-10
+end

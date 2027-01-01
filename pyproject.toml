@@ -1,0 +1,35 @@
+[build-system]
+requires = ["maturin>=1.9.4,<2"]
+build-backend = "maturin"
+
+[project]
+name = "behemoth-qc"
+dynamic = ["version"]
+description = "GFN1-xTB calculations with Behemoth-QC"
+readme = "bindings/python/README.md"
+requires-python = ">=3.9"
+license = "GPL-3.0-only"
+license-files = [
+    "LICENSE", "LICENSES/*.txt", "docs/third-party.md",
+    "crates/behemoth-libxc-src/upstream/COPYING",
+    "crates/behemoth-libxc-src/upstream/AUTHORS",
+    "crates/behemoth-libxc-src/upstream/CITATION.cff",
+    "crates/behemoth-libecpint-sys/upstream/LICENSE",
+    "crates/behemoth-libecpint-sys/upstream/CITATION",
+]
+authors = [{ name = "Peter" }]
+classifiers = [
+    "Private :: Do Not Upload",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Chemistry",
+]
+
+[tool.maturin]
+manifest-path = "bindings/python/Cargo.toml"
+bindings = "pyo3"
+python-source = "bindings/python/python"
+module-name = "behemoth._native"
+include = [
+    { path = "bindings/python/tests/*.py", format = "sdist" },
+]

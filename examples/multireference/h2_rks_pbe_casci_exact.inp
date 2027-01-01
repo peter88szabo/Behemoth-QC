@@ -1,0 +1,22 @@
+# Diagonalize the two-electron Hamiltonian in two PBE orbitals of hydrogen
+# using exact active-space integrals.
+
+nproc = 2
+memory = 2000
+
+method = RKS PBE CASCI[2e, 2o]
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz = [
+  H 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.740848
+]
+
+@casci
+  integrals = exact
+  solver = dense
+  roots = 2
+  leading_determinants = 6
+end

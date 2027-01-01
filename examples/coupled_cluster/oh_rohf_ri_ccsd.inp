@@ -1,0 +1,13 @@
+# Use restricted open-shell orbitals for the OH doublet and a density-fitted
+# CCSD calculation.
+
+nproc = 2
+memory = 2048
+
+method = ROHF RI-CCSD
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 2
+xyzfile = oh_radical.xyz

@@ -1,0 +1,103 @@
+cff-version: 1.2.0
+message: >-
+  If you use Libxc, please cite the article listed under
+  "preferred-citation". The works under "references" are the original
+  Libxc paper and two papers on the numerical behaviour of density
+  functional approximations and on how new functionals should be
+  reported.
+title: Libxc
+abstract: >-
+  Libxc is a portable, well-tested library of exchange-correlation
+  functionals for density-functional theory, with C, Fortran 2003 and
+  Python interfaces and GPU (CUDA/HIP) support.
+type: software
+authors:
+  - given-names: Miguel A. L.
+    family-names: Marques
+  - given-names: Micael J. T.
+    family-names: Oliveira
+  - given-names: Susi
+    family-names: Lehtola
+url: https://gitlab.com/libxc/libxc
+repository-code: https://gitlab.com/libxc/libxc
+license: MPL-2.0
+version: 7.1.2
+date-released: 2026-07-20
+keywords:
+  - density functional theory
+  - exchange-correlation functionals
+  - DFT
+  - quantum chemistry
+  - electronic structure
+
+preferred-citation:
+  type: article
+  title: >-
+    Recent developments in libxc - A comprehensive library of
+    functionals for density functional theory
+  authors:
+    - given-names: Susi
+      family-names: Lehtola
+    - given-names: Conrad
+      family-names: Steigemann
+    - given-names: Micael J. T.
+      family-names: Oliveira
+    - given-names: Miguel A. L.
+      family-names: Marques
+  journal: SoftwareX
+  volume: 7
+  start: 1
+  year: 2018
+  doi: 10.1016/j.softx.2017.11.002
+
+references:
+  - type: article
+    title: >-
+      Libxc: A library of exchange and correlation functionals for
+      density functional theory
+    authors:
+      - given-names: Miguel A. L.
+        family-names: Marques
+      - given-names: Micael J. T.
+        family-names: Oliveira
+      - given-names: Tobias
+        family-names: Burnus
+    journal: Computer Physics Communications
+    volume: 183
+    issue: 10
+    start: 2272
+    end: 2281
+    year: 2012
+    doi: 10.1016/j.cpc.2012.05.007
+    notes: >-
+      Reference for Libxc versions <= 3, which used hand-written
+      implementations, before the switch to automatic code generation
+      in version 4 (2017).
+  - type: article
+    title: Many recent density functionals are numerically ill-behaved
+    authors:
+      - given-names: Susi
+        family-names: Lehtola
+      - given-names: Miguel A. L.
+        family-names: Marques
+    journal: The Journal of Chemical Physics
+    volume: 157
+    issue: 17
+    start: 174114
+    year: 2022
+    doi: 10.1063/5.0121187
+  - type: article
+    title: >-
+      Reproducibility of density functional approximations: How new
+      functionals should be reported
+    authors:
+      - given-names: Susi
+        family-names: Lehtola
+      - given-names: Miguel A. L.
+        family-names: Marques
+    journal: The Journal of Chemical Physics
+    volume: 159
+    issue: 11
+    start: 114116
+    year: 2023
+    doi: 10.1063/5.0167763

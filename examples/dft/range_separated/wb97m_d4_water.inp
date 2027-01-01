@@ -1,0 +1,18 @@
+# Calculate the water energy with ωB97M-D4, a range-separated hybrid meta-GGA
+# with D4 dispersion.
+
+nproc = 4
+memory = 2048
+
+method = RKS
+functional = wB97M-D4
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  O  0.000  0.000  0.000
+  H  0.000 -0.757  0.587
+  H  0.000  0.757  0.587
+]

@@ -1,0 +1,12 @@
+# Calculate the CCSD energy of water from a closed-shell HF reference.
+
+nproc = 2
+memory = 2048
+
+method = HF CCSD
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

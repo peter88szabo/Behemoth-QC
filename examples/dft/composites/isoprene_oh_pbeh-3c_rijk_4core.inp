@@ -1,0 +1,14 @@
+# Calculate the open-shell PBEh-3c energy of isoprene and OH with RI-JK. The
+# composite method supplies its orbital basis.
+
+nproc = 4
+memory = 4096
+
+method = UKS-RIJK pbeh-3c
+todo = energy
+
+charge = 0
+multi = 2
+xyzfile = "isoprene_oh.xyz"
+
+verbosity = 1

@@ -1,0 +1,23 @@
+# Use spin-adapted configuration state functions for a state average over
+# two singlets and two triplets of methylene.
+
+nproc = 2
+memory = 3800
+
+method = HF CASSCF[6e,6o]
+basis = cc-pVDZ
+
+charge = 0
+multi = 1
+xyz = [
+  C 0.000000 0.000000 0.000000
+  H 0.000000 0.992800 0.464300
+  H 0.000000 -0.992800 0.464300
+]
+
+@casscf
+  ci_basis = csf
+  multiplicities = 1,3
+  roots = 2,2
+  stability = off
+end

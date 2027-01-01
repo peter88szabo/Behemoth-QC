@@ -1,0 +1,24 @@
+# Calculate the Cartesian Hessian and harmonic frequencies of doublet NH2 with
+# unrestricted TPSSh.
+
+nproc = 2
+memory = 2048
+
+method = UKS TPSSh
+basis = def2-SVP
+todo = Hessian Freq
+
+charge = 0
+multi = 2
+xyz = [
+  N   0.000  0.000  0.000
+  H   0.000 -0.800  0.615
+  H   0.000  0.800  0.615
+]
+
+@scf
+  max_iterations = 180
+  energy_threshold = 1e-12
+  density_threshold = 1e-11
+  gradient_threshold = 1e-10
+end

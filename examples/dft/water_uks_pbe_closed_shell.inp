@@ -1,0 +1,17 @@
+# Use unrestricted PBE for singlet water. Compare the energy with a restricted
+# calculation at the same geometry.
+
+nproc = 4
+memory = 2000
+
+method = UKS PBE
+basis = def2-SVP
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+@grid
+  level = standard
+  pruning = adaptive
+end

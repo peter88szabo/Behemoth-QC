@@ -1,0 +1,41 @@
+# Optimize the ground state and first triplet of HNO. The spin-free
+# Franck-Condon factors measure vibrational overlap. Electric intensities
+# vanish for this singlet-to-triplet transition.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0 TDDFT-TDA
+basis = def2-SVP
+todo = Vibronic
+
+charge = 0
+multi = 1
+xyz = [
+  N   0.000000   0.000000   0.000000
+  O   1.210000   0.000000   0.000000
+  H  -0.342000   1.018000   0.000000
+]
+
+@tddft
+  spin = triplet
+  roots = 3
+  root = 1
+end
+
+@grid
+  radial_points = 50
+  angular_points = 194
+  pruning = none
+end
+
+@adiabatic
+  ground = optimize
+  excited = optimize
+  follow = overlap
+end
+
+@vibronic
+  max_quanta = 6
+  max_states = 2000
+end

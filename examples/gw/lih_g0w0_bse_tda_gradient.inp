@@ -1,0 +1,26 @@
+# Evaluate a singlet BSE-TDA gradient with fitted GW integrals on
+# restricted LiH.
+
+nproc = 2
+memory = 2048
+
+method = HF G0W0 BSE-tda
+basis = def2-svp
+todo = gradient
+
+charge = 0
+multi = 1
+xyz = [
+  Li 0 0 0
+  H 0 0 1.6
+]
+
+@gw
+  integrals = fitted
+end
+
+@bse
+  spin = singlet
+  roots = 2
+  root = 1
+end

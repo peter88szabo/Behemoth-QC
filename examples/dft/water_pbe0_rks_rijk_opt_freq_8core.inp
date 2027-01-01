@@ -1,0 +1,30 @@
+# Optimize the geometry of water with PBE0 and RI-JK, then calculate
+# frequencies at the optimized structure.
+
+nproc = 8
+memory = 1024
+
+method = RKS-RIJK PBE0
+basis = def2-SVP
+todo = Opt Freq
+
+charge = 0
+multi = 1
+xyz = [
+  O  0.000  0.000  0.000
+  H  0.757  0.000  0.586
+  H -0.740  0.000  0.600
+]
+
+@grid
+  level = fine
+  pruning = tight_adaptive
+end
+
+@scf
+  mixer = diis
+  max_iterations = 200
+  energy_threshold = 1e-11
+  density_threshold = 1e-10
+  gradient_threshold = 1e-9
+end

@@ -1,0 +1,17 @@
+# Diagonalize the electronic Hamiltonian of hydrogen in two active orbitals.
+# The bracketed declaration selects the occupied MO and first virtual MO.
+
+nproc = 2
+memory = 1000
+
+method = HF CASCI[2e, 2o]
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz = [
+  2
+  H2 at 0.740848 Angstrom
+  H 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.740848
+]

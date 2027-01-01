@@ -1,0 +1,17 @@
+# Use the same hydroxyl radical and basis as the UHF example to check
+# how the open-shell CCSD(T) energy depends on the reference.
+
+nproc = 2
+memory = 2048
+
+method = ROHF CCSD(T)
+basis = cc-pVDZ
+todo = Energy
+
+charge = 0
+multi = 2
+xyzfile = oh_radical.xyz
+
+@ccsd
+  frozen_core = auto
+end

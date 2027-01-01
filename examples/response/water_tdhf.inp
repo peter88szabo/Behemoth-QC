@@ -1,0 +1,18 @@
+# Compute four singlet excitation energies of water with time-dependent
+# Hartree–Fock. Compare with water_cis.inp to see the effect of
+# excitation–de-excitation coupling.
+
+nproc = 2
+memory = 2048
+
+method = HF TDHF
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz
+
+@tdhf
+  roots = 4
+end

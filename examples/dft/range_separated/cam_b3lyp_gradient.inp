@@ -1,0 +1,29 @@
+# Calculate the CAM-B3LYP gradient of water with a minimal orbital basis and
+# an unpruned 150 × 590 integration grid.
+
+nproc = 8
+memory = 2048
+
+method = RKS CAM-B3LYP
+basis = sto-3g
+todo = gradient
+
+charge = 0
+multi = 1
+xyz = [
+  O 0 0 0
+  H 0 -.757 .587
+  H 0 .757 .587
+]
+
+@grid
+  radial_points = 150
+  angular_points = 590
+  pruning = none
+end
+
+@scf
+  ethresh = 1e-12
+  qconv = 1e-10
+  gconv = 1e-10
+end

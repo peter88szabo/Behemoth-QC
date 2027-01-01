@@ -1,0 +1,25 @@
+# Apply NEVPT2 to a CASSCF reference for water and use Cholesky factors in
+# the perturbation step. Freeze the oxygen 1s orbital in NEVPT2.
+
+nproc = 2
+memory = 3800
+
+method = HF CASSCF[4e,3o] NEVPT2
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.757000 0.587000
+  H 0.000000 -0.757000 0.587000
+]
+
+@nevpt2
+  cholesky_threshold = 1e-8
+  frozen_core = auto
+end
+
+@casscf
+  stability = off
+end

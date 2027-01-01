@@ -1,0 +1,35 @@
+# Compute a transmission curve for a hydrogen junction at fixed HF density
+# and integrate the current at three biases.
+
+nproc = 2
+memory = 2000
+
+method = HF
+basis = sto-3g
+todo = energy
+
+charge = 0
+multi = 1
+xyz = [
+  H 0.0 0.0 -0.37
+  H 0.0 0.0  0.37
+]
+
+@negf
+  method = frozen
+  fermi_energy_ev = -10.0
+  biases_volt = 0.0, 0.1, -0.1
+  voltage_partition = 0.5
+  temperature_kelvin = 300
+  tip_atoms = 1
+  tip_width_ev = 0.4
+  sample_atoms = 2
+  sample_width_ev = 0.4
+  energy_min_ev = -8
+  energy_max_ev = 8
+  energy_points = 81
+  eta_ev = 1e-8
+  pole_order = 128
+  reference_lead = sample
+  output = h2_frozen_negf.json
+end

@@ -1,0 +1,13 @@
+# Calculate the CCSD(T) energy of water. Compare with water_ccsd.inp to
+# isolate the perturbative triples contribution.
+
+nproc = 2
+memory = 2048
+
+method = HF CCSD(T)
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

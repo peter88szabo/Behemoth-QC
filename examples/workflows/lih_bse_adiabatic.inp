@@ -1,0 +1,27 @@
+# Relax the first singlet of LiH using BSE-TDA on G0W0 from Hartree-Fock.
+# Start with a ground-state optimization.
+
+nproc = 2
+memory = 2048
+
+method = HF G0W0 BSE-TDA
+basis = sto-3g
+todo = Adiabatic
+
+charge = 0
+multi = 1
+xyz = [
+  Li 0 0 0
+  H 0 0 1.6
+]
+
+@bse
+  root = 1
+  roots = 2
+  spin = singlet
+end
+
+@adiabatic
+  ground = optimize
+  max_cycles = 40
+end

@@ -1,0 +1,13 @@
+# Relax the water geometry with restricted Hartree–Fock theory. Run this job
+# in a fresh directory for the optimized structure and trajectory.
+
+nproc = 2
+memory = 2048
+
+method = HF
+basis = def2-SVP
+todo = Opt
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

@@ -1,0 +1,26 @@
+# Compute AC0, ACn and AC1n from the same CASSCF density matrices of N2.
+# Use GammCor's test-ac0 pair screening and converge both series to 1e-6 Eh.
+# Freeze the two nitrogen 1s orbitals in the AC step.
+
+nproc = 8
+memory = 4000
+
+method = HF CASSCF[6e,6o] ACn
+basis = cc-pVDZ
+
+charge = 0
+multi = 1
+xyzfile = n2_ac.xyz
+
+@casscf
+  stability = off
+  integrals = cholesky
+  cholesky_threshold = 1e-10
+end
+
+@ac
+  thr_q_inact = 1e-2
+  order = 60
+  verbosity = 2
+  frozen_core = auto
+end

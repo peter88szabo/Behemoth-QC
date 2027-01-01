@@ -1,0 +1,21 @@
+# Compute three simplified Tamm-Dancoff roots using PBE0 orbitals. Use
+# water_pbe0_stddft.inp to compare the coupled simplified response at the
+# same geometry.
+
+nproc = 2
+memory = 2048
+
+method = RKS PBE0 NoRIJK sTDA
+basis = def2-SVP
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.000000 0.950000
+  H 0.895670 0.000000 -0.316663
+]
+
+@stda
+  roots = 3
+end

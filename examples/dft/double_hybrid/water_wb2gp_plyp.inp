@@ -1,0 +1,13 @@
+# Calculate the energy of water with the range-separated double hybrid
+# wB2GP-PLYP.
+
+nproc = 2
+memory = 2048
+
+method = RKS wB2GP-PLYP
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = water.xyz

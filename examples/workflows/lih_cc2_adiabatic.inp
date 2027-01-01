@@ -1,0 +1,28 @@
+# Relax the ground state and first excited singlet of lithium hydride with
+# CC2. Compare the vertical absorption, electronic adiabatic gap and
+# emission.
+
+nproc = 2
+memory = 2048
+
+method = HF CC2
+basis = sto-3g
+todo = Adiabatic
+
+charge = 0
+multi = 1
+xyz = [
+  Li 0 0 0
+  H 0 0 1.6
+]
+
+@cc2
+  root = 1
+  roots = 2
+  spin = singlet
+end
+
+@adiabatic
+  ground = optimize
+  max_cycles = 40
+end

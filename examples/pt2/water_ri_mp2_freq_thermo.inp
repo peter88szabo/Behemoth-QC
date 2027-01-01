@@ -1,0 +1,13 @@
+# Obtain vibrational frequencies and thermal corrections for water with RI-MP2
+# and def2-SVP.
+
+nproc = 4
+memory = 4000
+
+method = HF RI-MP2
+basis = def2-SVP
+todo = freq
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"

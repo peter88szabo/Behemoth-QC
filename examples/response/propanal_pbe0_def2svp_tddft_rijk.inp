@@ -1,0 +1,32 @@
+# Compute five PBE0 singlet excitations of propanal using fitted Coulomb and
+# exchange integrals and a fitted response.
+
+nproc = 1
+memory = 4096
+
+method = RKS-RIJK PBE0 TDDFT
+basis = def2-SVP
+
+charge = 0
+multi = 1
+xyzfile = propanal.xyz
+
+verbosity = 1
+
+@tddft
+  roots = 5
+  integrals = fitted
+end
+
+@grid
+  level = standard
+  pruning = adaptive
+  pruning_tolerance = 1.0e-6
+  minimum_angular_points = 50
+end
+
+@scf
+  max_iterations = 150
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

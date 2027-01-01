@@ -1,0 +1,14 @@
+# Calculate the B97-3c gradient of the open-shell isoprene–OH system. The
+# composite method supplies its orbital basis.
+
+nproc = 4
+memory = 4096
+
+method = UKS b97-3c
+todo = gradient
+
+charge = 0
+multi = 2
+xyzfile = "isoprene_oh.xyz"
+
+verbosity = 1

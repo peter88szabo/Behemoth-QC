@@ -1,0 +1,15 @@
+# Use orbital-optimized pair coupled cluster doubles starting from
+# restricted Hartree-Fock orbitals.
+
+nproc = 2
+memory = 2048
+
+method = HF pCCD
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz = [
+  Li 0 0 0
+  H 0 0 1.6
+]

@@ -1,0 +1,45 @@
+Frozen core and outer-core correlation
+
+Place frozen_core in the method block. For example, use @mp2 for MP2
+and RI-MP2, @ccsd for coupled cluster, @rpa for rings, @gw for the GW
+window, @nevpt2 for NEVPT2 or @ac for multireference AC.
+
+  @mp2
+    frozen_core = auto
+  end
+
+Use one setting per block. The numbers refer to the whole molecule.
+
+  auto            Choose the chemical core from the atoms, ECPs and orbital basis.
+  10              Keep the ten lowest occupied orbitals frozen (20 electrons).
+  unfreeze(10e)   Correlate ten outer-core electrons (five pairs) in addition
+                  to the valence electrons. Requires at least five core pairs.
+  none or 0       Correlate all explicitly represented electrons.
+
+With a valence basis, auto adds the following counts per real atom.
+
+  Elements     Frozen orbitals    Frozen electrons    Shells
+  H-He                0                   0           none
+  Li-Ne               1                   2           1s
+  Na-Ar               5                  10           1s 2s 2p
+  K-Kr                9                  18           1s 2s 2p 3s 3p
+
+Ghosts contribute zero. Subtract the pairs replaced by an ECP on each atom.
+A recognized cc-pCV or cc-pwCV orbital basis makes auto include the explicit
+core. Mixed requests on core-bearing atoms can be ambiguous and are rejected.
+Beyond Kr use a verified absolute count if a chemical count is needed.
+
+unfreeze(Ne) starts from the table after ECP subtraction, even with a
+core-valence basis. N must be even. The program freezes the lowest C - N/2
+orbitals, where C is the total explicit chemical-core pair count. It cannot
+choose a particular atom or shell. Check the occupied orbital order.
+
+  Fe without an ECP already has 3d active. For a suitable core-valence
+  basis, unfreeze(8e) leaves five pairs frozen and includes 3s and 3p
+  if the orbitals have the usual ordering.
+  CH3Cl has six chemical-core pairs. unfreeze(10e) leaves one frozen.
+
+Use a basis designed for core correlation when opening the core. An RI fit
+cannot replace tight orbital functions. In @casscf the setting controls
+orbital rotations and defaults to none. Set the post-CASSCF core separately.
+See docs/frozen-core.md for worked examples and scope.

@@ -1,0 +1,21 @@
+# Calculate the B2PI-PLYP energy of water. Freeze core orbitals automatically
+# for the density-fitted perturbative correction.
+
+nproc = 8
+memory = 2048
+
+method = RKS B2PI-PLYP
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  O  0.000  0.000  0.000
+  H  0.000 -0.757  0.587
+  H  0.000  0.757  0.587
+]
+
+@double_hybrid
+  frozen_core = auto
+end

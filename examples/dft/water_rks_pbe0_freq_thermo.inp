@@ -1,0 +1,20 @@
+# Compute PBE0 vibrational frequencies and thermal corrections for water on an
+# adaptively pruned grid.
+
+nproc = 4
+memory = 4000
+
+method = RKS PBE0
+basis = def2-SVP
+todo = freq
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+@grid
+  level = standard
+  pruning = adaptive
+  pruning_tolerance = 1.0e-6
+  minimum_angular_points = 50
+end

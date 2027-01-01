@@ -1,0 +1,18 @@
+# Run a range-separated hybrid energy calculation for water. The functional is
+# specified separately from the restricted reference.
+
+nproc = 4
+memory = 2048
+
+method = RKS
+functional = CAM-B3LYP
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  O  0.000  0.000  0.000
+  H  0.000 -0.757  0.587
+  H  0.000  0.757  0.587
+]

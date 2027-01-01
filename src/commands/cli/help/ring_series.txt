@@ -1,0 +1,44 @@
+Direct-ring series on a closed-shell reference
+
+  method = HF dRPA-ring-series
+  basis = cc-pVDZ
+
+Use method = RKS PBE dRPA-ring-series for a restricted PBE reference.
+Add the geometry and charge as usual. The @rpa block is optional.
+To get E^(2) through E^(500), the only change needed is
+
+  @rpa
+    orders = 500
+  end
+
+What the output means                         Default
+  orders           60   Highest original order m. Ring coefficients prints
+                        every m from 2 through 60 (59 terms). Minimum 4.
+  map_order        40   Highest power n of the conformal variable w.
+                        Mapped partial sums reuse E^(2) through E^(n).
+                        Only selected sums are printed. Minimum 2.
+  recursion_order  40   Independently recompute the same coefficients by
+                        ring-CCD through this m for comparison. Minimum 2
+                        when enabled. The last columns show the check.
+
+Both checks stop at orders if it is smaller. With orders = 500 and the
+other defaults, the main table has 499 rows. The mapped sums use the first
+39 coefficients. When the recursion fits, it checks those 39 coefficients
+and the ring-CCD column shows a dash above m = 40.
+
+Other @rpa controls and defaults
+  frozen_core = auto       Chemical core on a valence basis. See --help frozen-core.
+  aux = <basis>-rifit      Fitting basis for the ring integrals.
+  frequency_points = 200   Imaginary-frequency integration points (minimum 8).
+  frequency_scale = 0.5    Positive scale in Eh for u = scale * t / (1 - t).
+  grid_check = true        Repeat with 400 points at the default grid size.
+                           Compare E_dRPA, U_c and the highest coefficient.
+  dense_max = 2500         Transition limit for plasmon, soft mode, cycles,
+                           ring-CCD and the RHF exchange analysis. 0 skips these.
+  recursion_max = 1500     Additional transition limit for ring-CCD. 0 skips it.
+  cycle_order = 0          Explicit sums off. Use 2-4 only on tiny systems.
+                           Work at order m grows as transitions to power m.
+
+Transitions count active occupied orbitals times virtual orbitals. Use
+frequency_points to check integration accuracy and orders for a longer series.
+See docs/methods/drpa.md for details.

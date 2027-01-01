@@ -1,0 +1,13 @@
+# Calculate the OH stretching mode and thermochemistry of the hydroxyl radical
+# from a UHF doublet.
+
+nproc = 4
+memory = 2000
+
+method = UHF
+basis = def2-SVP
+todo = freq
+
+charge = 0
+multi = 2
+xyzfile = "oh_radical.xyz"

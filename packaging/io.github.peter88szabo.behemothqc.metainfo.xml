@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="console-application">
+  <id>io.github.peter88szabo.behemothqc</id>
+  <name>Behemoth-QC</name>
+  <summary>Calculate molecular energies, structures and spectra</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.peter88szabo">
+    <name>Peter Szabo</name>
+  </developer>
+  <description>
+    <p>
+      Behemoth-QC is a command-line program for quantum chemistry. It computes
+      molecular energies, optimizes geometries and predicts vibrational and
+      electronic spectra. The package includes example inputs and basis sets.
+    </p>
+    <p>
+      Use behemoth-qc to run molecular calculations and behemoth-negf to
+      evaluate electronic transport models.
+    </p>
+  </description>
+  <icon type="stock">behemoth-qc</icon>
+  <url type="homepage">https://github.com/peter88szabo/Behemoth-QC</url>
+  <categories>
+    <category>Science</category>
+    <category>Chemistry</category>
+  </categories>
+  <provides>
+    <binary>behemoth-qc</binary>
+    <binary>behemoth-negf</binary>
+  </provides>
+</component>

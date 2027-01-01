@@ -1,0 +1,22 @@
+# Compute a restricted HF gradient for water with RI-JK fitting of Coulomb and
+# exchange.
+
+nproc = 4
+memory = 4096
+
+method = HF-RIJK
+basis = def2-svp
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = "water.xyz"
+
+verbosity = 1
+
+@scf
+  mixer = diis
+  max_iterations = 150
+  energy_threshold = 1.0e-10
+  density_threshold = 1.0e-8
+end

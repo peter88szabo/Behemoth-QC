@@ -1,0 +1,16 @@
+# Calculate the restricted HF energy of gold hydride with the effective core
+# potential supplied for gold.
+
+nproc = 4
+memory = 4096
+
+method = HF
+basis = def2-SVP
+todo = Energy
+
+charge = 0
+multi = 1
+xyz = [
+  Au 0 0 0
+  H  0 0 1.55
+]

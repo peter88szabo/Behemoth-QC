@@ -1,0 +1,21 @@
+# State-averaged CASSCF(4e,4o) over two singlets. The S^2 penalty keeps the
+# second root a singlet: without it the second M_s = 0 root of this space is
+# the triplet. Expected E_avg -74.7546449251 Eh: the optimiser stops on a
+# saddle at -74.7414699 (ORCA -74.741469988), and the default stability
+# restart reaches this minimum, 13.2 mEh lower.
+
+nproc = 8
+memory = 4000
+
+method = HF CASSCF[4e,4o]
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyzfile = water_casscf.xyz
+
+@casscf
+  weights = 0.5,0.5
+  ci_basis = determinants
+  spin_shift = 0.2
+end

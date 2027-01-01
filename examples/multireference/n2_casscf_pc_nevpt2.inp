@@ -1,0 +1,17 @@
+# Add partially contracted NEVPT2 to a six-orbital CASSCF calculation on N2.
+# Freeze the nitrogen 1s orbitals in the perturbation step.
+
+nproc = 4
+memory = 4000
+
+method = HF CASSCF[6e,6o] NEVPT2
+basis = cc-pVDZ
+
+charge = 0
+multi = 1
+xyzfile = n2_casscf.xyz
+
+@nevpt2
+  variant = pc
+  frozen_core = auto
+end

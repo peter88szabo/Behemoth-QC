@@ -1,0 +1,18 @@
+# Run an SVWN5 energy calculation on water. The xyz[bohr] block supplies a
+# complete XYZ record in atomic units.
+
+nproc = 1
+memory = 2000
+
+method = RKS SVWN5
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz[bohr] = [
+  3
+  Water (bohr)
+  O  0.000000  0.000000  0.000000
+  H  0.000000  0.000000  1.795240
+  H  1.692552  0.000000 -0.598400
+]

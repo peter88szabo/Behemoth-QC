@@ -1,0 +1,16 @@
+# Add D4 dispersion to the PBE0 energy of propanal, including the three-body
+# contribution.
+
+nproc = 8
+memory = 4096
+
+method = RKS PBE0
+basis = def2-SVP
+
+charge = 0
+multi = 1
+xyzfile = propanal.xyz
+
+verbosity = 1
+dispersion = d4
+d3_atm = true

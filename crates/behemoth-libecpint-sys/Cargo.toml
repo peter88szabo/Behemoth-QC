@@ -1,0 +1,18 @@
+[package]
+name = "behemoth-libecpint-sys"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Bundled libecpint with a C bridge and Rust bindings for scalar ECP integrals and derivatives"
+license = "GPL-3.0-only AND MIT"
+readme = "README.md"
+repository = "https://github.com/peter88szabo/Behemoth-QC"
+categories = ["science", "external-ffi-bindings"]
+links = "ecpint"
+include = [
+    "/Cargo.toml", "/build.rs", "/src/**", "/tests/*.rs", "/native/**", "/upstream/**",
+    "/README.md", "/LICENSE",
+]
+
+[build-dependencies]
+cmake = "0.1"

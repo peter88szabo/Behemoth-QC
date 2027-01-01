@@ -1,0 +1,19 @@
+# Use Cholesky factors to compute a CCSD(T) energy of water.
+
+nproc = 2
+memory = 3800
+
+method = HF CD-CCSD(T)
+basis = sto-3g
+
+charge = 0
+multi = 1
+xyz = [
+  O 0.000000 0.000000 0.000000
+  H 0.000000 0.757000 0.587000
+  H 0.000000 -0.757000 0.587000
+]
+
+@ccsd
+  cholesky_threshold = 1e-8
+end
