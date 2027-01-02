@@ -18,6 +18,7 @@ mod fit;
 mod gradient;
 mod orbitals;
 mod pairs;
+pub(crate) mod profile;
 mod properties;
 pub(crate) mod rijk;
 #[cfg(all(test, feature = "libxc"))]
@@ -49,6 +50,20 @@ use ndarray::Array2;
 use std::ops::Range;
 
 type Mat = Array2<f64>;
+
+/// A double-hybrid gradient has one orbital right-hand side. With the
+/// restricted MO representation, each matrix-free XC application costs
+/// O(ngrid * nrot), while building the dense XC kernel costs
+/// O(ngrid * nrot^2). Keep a dense solve on small systems. Other spin
+/// spaces use the general AO response and the usual CPHF crossover.
+/// This is a choice of solver work, never an orbital selection threshold.
+pub(crate) fn direct_xc_gradient(r: &Reference) -> bool {
+    if r.spins.len() == 1 && r.spins[0].c.ncols() == r.nao() {
+        r.nrot > 256
+    } else {
+        r.nrot > crate::hamiltonian::hartree_fock::hessian::solve::DENSE_ROTATION_LIMIT
+    }
+}
 
 /// Spin-resolved PT2 energies, in hartree. For a scaled method each
 /// component includes its coefficient. The reference contains the SCF
@@ -553,8 +568,7 @@ fn workspace<'a, 'b>(
     let xc = model.xc.as_deref();
     if let Some(x) = &model.xc {
         use crate::hamiltonian::hartree_fock::hessian::ks::OrbitalKernel;
-        let direct = matches!(work, Work::Gradient)
-            && r.nrot > crate::hamiltonian::hartree_fock::hessian::solve::DENSE_ROTATION_LIMIT;
+        let direct = matches!(work, Work::Gradient) && direct_xc_gradient(r);
         kernel.xc = Some(if direct {
             OrbitalKernel::Direct(Box::new(orbitals::DirectXc(x.clone())))
         } else {
@@ -816,7 +830,9 @@ pub(crate) fn gradient(
     model: &Model,
     e: &[&[f64]],
 ) -> Result<Pt2Gradient> {
+    let mut timer = profile::Timings::new();
     let work = workspace(mol, r, o, model, e, Work::Gradient)?;
+    timer.mark("reference response setup");
     first::compute(mol, r, o, model, work)
 }
 

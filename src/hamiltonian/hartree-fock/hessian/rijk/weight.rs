@@ -388,7 +388,7 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
         let mut bar = self.apply(&u);
         let vbar = match &spectral {
             Some(sp) => sp.adjoint(),
-            None => u.t().dot(&bar) * (-0.5),
+            None => metric.full_rank_adjoint(&u, &bar),
         };
         if self.k == 0. {
             bar = self.j.t().dot(&bar);
@@ -480,7 +480,7 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
         };
         let u = ri.metric.apply_inverse_right_owned(a)?;
         let mut bar = self.apply(&u);
-        let vbar = u.t().dot(&bar) * (-0.5);
+        let vbar = ri.metric.full_rank_adjoint(&u, &bar);
         drop(u);
         if self.k == 0. {
             bar = self.j.t().dot(&bar);

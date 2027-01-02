@@ -246,7 +246,9 @@ impl DoubleHybridReference {
         // An exact PT2 correction on RI-JK needs bare integrals only
         // during the forward transformation. The first-derivative driver
         // releases them before constructing the packed ERI adjoint.
+        let mut timer = derivatives::profile::Timings::new();
         let p = self.prepare(mol, false, None)?;
+        timer.mark("double-hybrid reference and XC preparation");
         let mut g = derivatives::gradient(mol, &p.reference, &p.options, &p.model, &p.energies)?;
         ensure!(
             g.gradient.len() == p.geometry.gradient.len(),

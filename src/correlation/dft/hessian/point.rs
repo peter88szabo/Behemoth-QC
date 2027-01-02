@@ -67,6 +67,13 @@ pub(super) struct Block {
 }
 
 impl Block {
+    /// Borrow the orbital values and gradients already transformed for
+    /// a closed-shell density, in point-major (point, MO) order.
+    pub(super) fn restricted_jets(&self) -> &[Jet] {
+        assert_eq!(self.mo.len(), 1);
+        &self.mo[0]
+    }
+
     /// Transform the four (one for LDA) AO planes by GEMM. The AO grid
     /// uses basis functions as rows and points as columns.
     pub fn new(r: &Reference, stride: usize, planes: &[Array2<f64>]) -> Self {

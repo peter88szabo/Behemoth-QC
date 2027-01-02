@@ -20,6 +20,7 @@
 mod charge_fields;
 mod excited;
 mod nuclear;
+mod rotation;
 use charge_fields::{CubicFields, Fields};
 mod state_action;
 mod transition;
@@ -76,6 +77,9 @@ pub(crate) struct Pt2Grid {
     spins: usize,
     workers: usize,
     batches: Vec<Batch>,
+    // Restricted single-RHS gradients reuse MO planes in the iterative
+    // action. These replace the AO cache within the same storage budget.
+    orbital_planes: Vec<[Mat; 4]>,
 }
 
 /// Apply a point-local symmetric kernel to a Cartesian density direction.
@@ -274,9 +278,8 @@ impl Pt2Grid {
         );
         let mut r = orbital_response::restricted(mol, scf)?;
         r.packed = pairs.or(r.packed);
-        let direct = single_rhs
-            && !hessian
-            && r.nrot > crate::hamiltonian::hartree_fock::hessian::solve::DENSE_ROTATION_LIMIT;
+        let direct =
+            single_rhs && !hessian && crate::correlation::mp2::derivatives::direct_xc_gradient(&r);
         let data = Self::new::<false>(
             mol,
             o,
@@ -325,8 +328,7 @@ impl Pt2Grid {
             "double-hybrid UKS grid has changed"
         );
         let mut r = orbital_response::unrestricted(mol, scf)?;
-        let direct = !hessian
-            && r.nrot > crate::hamiltonian::hartree_fock::hessian::solve::DENSE_ROTATION_LIMIT;
+        let direct = !hessian && crate::correlation::mp2::derivatives::direct_xc_gradient(&r);
         let data = Self::new::<false>(
             mol,
             o,
@@ -357,9 +359,9 @@ impl Pt2Grid {
         matrix_free: bool,
         stream_ao: bool,
     ) -> Result<Self> {
-        // Only the ground-state PT2 Hessian batches its response
-        // columns so it can amortize each AO evaluation. Single-RHS
-        // gradient solves and general kernels retain their caches.
+        // The ground-state PT2 Hessian batches its response columns.
+        // On a matrix-free RKS gradient retain the orbital values for
+        // repeated applications and rebuild AOs on the few general passes.
         debug_assert!(!stream_ao || (hessian && !EXCITED && !matrix_free));
         let basis = PreparedAoBasis::new(mol, o.basis_representation)?;
         let centers = basis.ao_atom_indices();
@@ -462,7 +464,9 @@ impl Pt2Grid {
         );
         r.retained_bytes = (fixed + worker * workers as u128) as usize;
         let _guard = SingleThreadedBlas::acquire();
-        let chunks: Vec<Vec<Batch>> = (0..workers)
+        let cache_rotations =
+            charge_only && matrix_free && !hessian && r.spins[0].c.ncols() == r.nao();
+        let chunks: Vec<Vec<(Batch, Option<[Mat; 4]>)>> = (0..workers)
             .into_par_iter()
             .map(|w| -> Result<_> {
                 (w * nb / workers..(w + 1) * nb / workers)
@@ -472,25 +476,38 @@ impl Pt2Grid {
                         let ao = basis.evaluate_batch_with_gradient(batch);
                         let [x, y, z] = ao.gradient;
                         let planes = [ao.values, x, y, z];
-                        let z = Block::new(r, stride, &planes).z;
+                        let block = Block::new(r, stride, &planes);
+                        let orbital = cache_rotations
+                            .then(|| rotation::pack(block.restricted_jets(), r.nao(), batch.len()));
+                        let z = block.z;
                         let local = Fields::new(functional.local(&z, spins)?, charge_only);
-                        let planes = if stream_ao {
+                        let planes = if stream_ao || cache_rotations {
                             std::array::from_fn(|_| Mat::zeros((0, 0)))
                         } else {
                             planes
                         };
-                        Ok(Batch {
-                            stride,
-                            start,
-                            planes,
-                            z,
-                            local,
-                        })
+                        Ok((
+                            Batch {
+                                stride,
+                                start,
+                                planes,
+                                z,
+                                local,
+                            },
+                            orbital,
+                        ))
                     })
                     .collect()
             })
             .collect::<Result<_>>()?;
-        let batches: Vec<_> = chunks.into_iter().flatten().collect();
+        let mut batches = Vec::with_capacity(nb);
+        let mut orbital_planes = Vec::new();
+        for (batch, orbital) in chunks.into_iter().flatten() {
+            batches.push(batch);
+            if let Some(planes) = orbital {
+                orbital_planes.push(planes);
+            }
+        }
         let energy: f64 = batches
             .iter()
             .map(|b| {
@@ -516,6 +533,7 @@ impl Pt2Grid {
             spins,
             workers,
             batches,
+            orbital_planes,
         })
     }
 
@@ -545,6 +563,12 @@ impl Pt2Grid {
 }
 
 impl Xc for Pt2Grid {
+    /// Use the cached transition factors if the grid was prepared for
+    /// the matrix-free restricted Z solve. All other paths use AO densities.
+    fn apply_rotations(&self, r: &Reference, x: &[f64], out: &mut [f64]) -> bool {
+        self.projected_rks(r, x, out)
+    }
+
     /// Form sum_p 2 w_spin W_p Z_p^t f_p Z_p once. This matrix enters
     /// both the Z-vector and every nuclear and field CPKS solve.
     fn orbital(&self, r: &Reference) -> Result<Mat> {

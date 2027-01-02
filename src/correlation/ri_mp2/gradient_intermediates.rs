@@ -302,25 +302,79 @@ fn build_shared_y_and_overlap_integrals(
     // terms through Y and B factors. First form
     // R(i,a,Q) = sum(j,b) Tbar(i,j,a,b) B(j,b,Q) in row tiles.
     let pair_count = nactive * nvir;
-    let r = pairs.contract_amplitudes(linalg, pairs.active_ov_factors(), false);
+    let r = pairs.contract_amplitudes(pairs.active_ov_factors(), false);
     debug_assert_eq!(r.dim(), (pair_count, naux));
 
     // Contracting R with B(i,p,Q) and B(a,p,Q) produces the two mixed fitted
     // integral contractions that the conventional path obtains from
     // (b j|i p) and (b j|a p), while p remains an explicit AO index.
+    // Each AO slab owns complete rows of both output matrices. For
+    // fixed i, all virtual a share one product B(i,p,Q) R(i,a,Q)^t.
+    // For fixed a, the rows for successive i in R are nv*naux apart.
+    // Use this stride directly, with no reordered copy of the factors.
     let mo_ao = pairs.whitened_mo_ao();
     let mut first_ao_virtual = Array2::<f64>::zeros((nao, nvir));
     let mut second_ao_active = Array2::<f64>::zeros((nao, nactive));
-    for i in 0..nactive {
-        let i_mo = pairs.active_occupied_mos()[i];
-        for a in 0..nvir {
-            let a_mo = nocc + a;
-            let r_row = r.row(i * nvir + a);
-            for p in 0..nao {
-                first_ao_virtual[(p, a)] += linalg.cdot(mo_ao.row(i_mo * nao + p), r_row);
-                second_ao_active[(p, i)] += linalg.cdot(mo_ao.row(a_mo * nao + p), r_row);
-            }
-        }
+    if nactive > 0 && nvir > 0 && naux > 0 {
+        use crate::numeric::{
+            blas_threads::SingleThreadedBlas, tensor_contractions::row_major_gemm,
+        };
+        use rayon::prelude::*;
+        let _guard = SingleThreadedBlas::acquire();
+        let factors = mo_ao
+            .as_slice()
+            .ok_or_else(|| anyhow!("RI-MP2 requires contiguous MO-AO factors"))?;
+        let rows = r.as_slice().unwrap();
+        let tile = nao.div_ceil(rayon::current_num_threads()).clamp(1, 32);
+        first_ao_virtual
+            .as_slice_mut()
+            .unwrap()
+            .par_chunks_mut(tile * nvir)
+            .zip(
+                second_ao_active
+                    .as_slice_mut()
+                    .unwrap()
+                    .par_chunks_mut(tile * nactive),
+            )
+            .enumerate()
+            .for_each(|(slab, (v, o))| {
+                let p = slab * tile;
+                let len = v.len() / nvir;
+                for (i, &mo) in pairs.active_occupied_mos().iter().enumerate() {
+                    row_major_gemm(
+                        false,
+                        true,
+                        len,
+                        nvir,
+                        naux,
+                        1.,
+                        &factors[(mo * nao + p) * naux..],
+                        naux,
+                        &rows[i * nvir * naux..],
+                        naux,
+                        1.,
+                        v,
+                        nvir,
+                    );
+                }
+                for a in 0..nvir {
+                    row_major_gemm(
+                        false,
+                        true,
+                        len,
+                        nactive,
+                        naux,
+                        1.,
+                        &factors[((nocc + a) * nao + p) * naux..],
+                        naux,
+                        &rows[a * naux..],
+                        nvir * naux,
+                        1.,
+                        o,
+                        nactive,
+                    );
+                }
+            });
     }
     let virtuals = reference.molecular_orbitals.slice(s![.., nocc..nmo]);
     let first_ao = linalg.matmul_transpose_right_views(first_ao_virtual.view(), virtuals.view());

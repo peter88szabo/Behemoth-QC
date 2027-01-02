@@ -186,6 +186,64 @@ impl CoulombMetricFactor {
         })
     }
 
+    /// Return the adjoint of the full-rank Coulomb metric in a stationary
+    /// fit. U = A V^-1 and B = W U for a fixed symmetric (possibly signed)
+    /// row weight W, so dE/dV = -U^t B / 2. A row is one unordered AO
+    /// pair or one MO transition. This matrix multiplies dV in atomic
+    /// units. A rank-reduced inverse must use its projector derivatives.
+    ///
+    /// For tall, non-square factors ndarray 0.15 can fall back to a
+    /// serial product for U^t B. Give each worker a disjoint interval of
+    /// output rows, using the transpose flag to read the original U. The
+    /// shared index spans all input rows in every task, with no copy of
+    /// the pair-by-auxiliary factors or parallel reduction of partials.
+    pub(crate) fn full_rank_adjoint(&self, u: &Array2<f64>, b: &Array2<f64>) -> Array2<f64> {
+        use crate::numeric::{
+            blas_threads::SingleThreadedBlas, tensor_contractions::row_major_gemm,
+        };
+        use rayon::prelude::*;
+        let (pairs, width) = u.dim();
+        assert_eq!(u.dim(), b.dim());
+        assert_eq!(width, self.dimension());
+        assert_eq!(width, self.rank());
+        let (Some(left), Some(right)) = (u.as_slice(), b.as_slice()) else {
+            return u.t().dot(b) * (-0.5);
+        };
+        let mut out = Array2::zeros((width, width));
+        if pairs == 0 || width == 0 {
+            return out;
+        }
+        let workers = rayon::current_num_threads();
+        let tile = if pairs.saturating_mul(width).saturating_mul(width) < 1_000_000 {
+            width
+        } else {
+            width.div_ceil(workers).max(32)
+        };
+        let _guard = SingleThreadedBlas::acquire();
+        out.as_slice_mut()
+            .unwrap()
+            .par_chunks_mut(tile * width)
+            .enumerate()
+            .for_each(|(i, rows)| {
+                row_major_gemm(
+                    true,
+                    false,
+                    rows.len() / width,
+                    width,
+                    pairs,
+                    -0.5,
+                    &left[i * tile..],
+                    width,
+                    right,
+                    width,
+                    0.,
+                    rows,
+                    width,
+                );
+            });
+        out
+    }
+
     pub(crate) fn rank(&self) -> usize {
         self.numerical_rank
     }
@@ -429,6 +487,28 @@ mod tests {
     use ndarray::array;
 
     use super::*;
+
+    /// Force a short last block. Compare all metric entries to the
+    /// direct contraction for rectangular factors and a signed weight,
+    /// also exercising the fallback for column-major storage.
+    #[test]
+    fn metric_adjoint_preserves_the_signed_contraction() -> Result<()> {
+        let n = 67;
+        let f = CoulombMetricFactor::factor(&Array2::eye(n))?;
+        let u = Array2::from_shape_fn((239, n), |(i, j)| ((37 * i + 17 * j) % 139) as f64 / 500.);
+        let b = Array2::from_shape_fn(u.dim(), |(i, j)| {
+            u[(i, j)] * (if i % 3 == 0 { -0.21 } else { 1.03 })
+        });
+        let expected = u.t().dot(&b) * (-0.5);
+        let bcol = b.t().as_standard_layout().into_owned().reversed_axes();
+        for other in [&b, &bcol] {
+            let got = f.full_rank_adjoint(&u, other);
+            assert!((&got - &expected).iter().all(|v| v.abs() < 3e-13));
+        }
+        let empty = Array2::zeros((0, n));
+        assert_eq!(f.full_rank_adjoint(&empty, &empty).sum(), 0.);
+        Ok(())
+    }
 
     #[test]
     fn rijk_whitened_rhs_shortcut_matches_full_inverse_and_rejects_truncation() {

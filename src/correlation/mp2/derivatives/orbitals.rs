@@ -20,6 +20,10 @@ use ndarray::{s, Array2};
 pub(crate) trait Xc {
     /// Occupied-virtual part of the KS Hessian including spin multiplicity.
     fn orbital(&self, r: &Reference) -> Result<Mat>;
+    /// Add the XC action in rotation space (Eh) when the preparer kept
+    /// orbital factors. A false result leaves out untouched and requests
+    /// the general AO density response.
+    fn apply_rotations(&self, r: &Reference, x: &[f64], out: &mut [f64]) -> bool;
     /// Apply f_xc to any symmetric AO density changes at fixed geometry.
     fn response(&self, delta: &[Mat]) -> Result<Vec<Mat>>;
     /// Apply the identical linear kernel to a set of perturbations.
@@ -48,6 +52,11 @@ impl crate::hamiltonian::hartree_fock::hessian::ks::OrbitalAction for DirectXc {
     /// w=1 in each UKS channel. The same f_xc as in the dense kernel acts
     /// on this density. Project back in the solver's (a,i) rotation order.
     fn apply(&self, r: &Reference, x: &[f64], out: &mut [f64]) -> Result<()> {
+        let mut timer = super::profile::Timings::new();
+        if self.0.apply_rotations(r, x, out) {
+            timer.mark("XC kernel application in solve");
+            return Ok(());
+        }
         let delta: Vec<_> = r
             .spins
             .iter()
@@ -68,6 +77,7 @@ impl crate::hamiltonian::hartree_fock::hessian::ks::OrbitalAction for DirectXc {
                 s.accumulate(block.view(), out);
             }
         }
+        timer.mark("XC kernel application in solve");
         Ok(())
     }
 }
@@ -218,7 +228,9 @@ pub(super) fn relax(
             rhs[(idx, 0)] = -0.5 * (g[(v, i)] - g[(i, v)]);
         }
     }
+    let mut timer = super::profile::Timings::new();
     let (z, _, residual) = solve::solve_pt2(r, &mut ops.kernel, &rhs)?;
+    timer.mark("Z-vector solve");
     for (k, s) in r.spins.iter().enumerate() {
         for ((a, i), &idx) in s.map.indexed_iter() {
             q[k][(a + s.occ, i)] = z[(idx, 0)];

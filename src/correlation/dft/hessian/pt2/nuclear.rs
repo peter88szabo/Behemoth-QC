@@ -12,7 +12,10 @@ use super::super::point::{dot, first, potential, product, second, Jet};
 use super::{
     action, inner, Cubic, CubicFields, Descriptor, Mat, Pt2Grid, Reference, Third, XcHessian,
 };
-use crate::correlation::dft::{ao_grid::AoSpatialDerivatives, partition::BeckeHessianScratch};
+use crate::correlation::dft::{
+    ao_grid::AoSpatialDerivatives,
+    partition::{BeckeGradientScratch, BeckeHessianScratch},
+};
 use crate::numeric::{blas_threads::SingleThreadedBlas, linalg::LinAlg};
 use anyhow::{ensure, Result};
 use rayon::prelude::*;
@@ -133,7 +136,13 @@ impl Pt2Grid {
         let q = 3 * atoms;
         let ns = self.spins;
         let dim = 4 * ns;
-        let mut scratch = BeckeHessianScratch::new(atoms);
+        // The moving-point weight enters the force only through dw/dR.
+        // Reverse differentiation of the normalized Becke partition gives
+        // all 3N entries in one sweep over the atom pairs. Accumulate the
+        // second derivative of that partition only for force constants.
+        let mut second = hess.then(|| BeckeHessianScratch::new(atoms));
+        let mut first_weight = (!hess).then(|| BeckeGradientScratch::new(atoms));
+        let mut dw = vec![[0.; 3]; atoms];
         let mut out = Partial {
             gradient: vec![0.; q],
             h: Mat::zeros((q, q)),
@@ -175,9 +184,20 @@ impl Pt2Grid {
                 let owner = points.owners[p];
                 let base = self.grid.base_weights()[b.start + p];
                 let weight = points.weights[p];
-                let fraction =
-                    self.partition
-                        .owner_weight_hessian(points.point(p), owner, &mut scratch);
+                let (fraction, dw_flat) = if let Some(s) = &mut second {
+                    let f = self
+                        .partition
+                        .owner_weight_hessian(points.point(p), owner, s);
+                    (f, s.gradient.as_slice())
+                } else {
+                    let f = self.partition.owner_weight_gradient(
+                        points.point(p),
+                        owner,
+                        first_weight.as_mut().expect("gradient partition workspace"),
+                        &mut dw,
+                    );
+                    (f, dw.as_flattened())
+                };
                 ensure!(
                     (weight - base * fraction).abs() <= 5e-13 * (1. + base.abs()),
                     "double-hybrid quadrature partition changed at point {}",
@@ -239,11 +259,11 @@ impl Pt2Grid {
                 }
                 for x in 0..q {
                     ux[x] = inner(&ve, &zx[x], dim) + inner(&l.v, &dx[x], dim);
-                    out.gradient[x] += base * scratch.gradient[x] * u + weight * ux[x];
+                    out.gradient[x] += base * dw_flat[x] * u + weight * ux[x];
                 }
-                if !hess {
+                let Some(scratch) = &second else {
                     continue;
-                }
+                };
                 let k = out.third.last().unwrap();
                 for x in 0..q {
                     let wx = base * scratch.gradient[x];

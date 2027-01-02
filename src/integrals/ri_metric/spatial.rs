@@ -155,6 +155,16 @@ impl SpatialInverse<'_> {
             .matmul_views(self.base.z.view(), self.y.slice(s![.., self.d..]).t())
     }
 
+    /// Apply the retained-space projection to W Z already evaluated by
+    /// the metric derivative. Since W acts on transition rows and Y on
+    /// auxiliary columns, (W Z) Y^t = W (Z Y^t). This also holds for a
+    /// signed spin projector. The result is the adjoint of the original
+    /// three-centre factors without another pass over the amplitudes.
+    pub(crate) fn weighted_solution(&self) -> Array2<f64> {
+        self.l
+            .matmul_views(self.wz.view(), self.y.slice(s![.., self.d..]).t())
+    }
+
     /// Prepare one spin's AO-occupied rows once for all 3N directions.
     pub(crate) fn project(&self, t: &Array2<f64>) -> SpectralRows {
         SpectralRows::new(t, &self.y, self.d, self.values, &self.l)
@@ -293,6 +303,14 @@ mod tests {
             |x: f64| CoulombMetricFactor::factor_with_relative_threshold(&(&v + &(&vx * x)), 0.02);
         let f = build(0.)?;
         assert_eq!(f.rank(), 2);
+        // A non-diagonal, indefinite left weight also commutes with the
+        // right projection. Test all retained rows in the original basis.
+        let w = array![[1., 0.41], [0.41, -0.75]];
+        let projected = f.spatial_inverse_weighted(&t, 0, |v| w.dot(v))?;
+        let expected = w.dot(&projected.solution());
+        assert!((projected.weighted_solution() - expected)
+            .iter()
+            .all(|v| v.abs() < 2e-14));
         let mut sp = f.spatial_inverse(&t, &weights, 1)?;
         let motion = sp.direction(0, &vx, &tx)?;
         let (ux, rx) = motion.response(&tx);

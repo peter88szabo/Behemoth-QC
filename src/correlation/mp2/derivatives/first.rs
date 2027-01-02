@@ -6,6 +6,7 @@
 //! product adjoints enters this calculation. See the amplitude functional
 //! in amplitudes.rs and the RI metric derivative in fit.rs.
 
+mod panels;
 mod transform;
 
 use super::{
@@ -46,12 +47,15 @@ fn retained(r: &Reference) -> Result<u128> {
 /// reverse transformation holds one p*m density and the unique pair
 /// triangle. A newly built bare tensor on RI-JK is dropped after the
 /// forward transformation. RI never allocates either four-index AO array.
-fn work_size(p: u128, m: u128, a: Option<u128>) -> u128 {
+fn work_size(p: u128, m: u128, a: Option<u128>, spins: &[Spin]) -> u128 {
     if m == 0 {
         return 0;
     }
     match a {
-        Some(a) => 4 * p * a + 18 * a * a + 8 * m * a + 4 * m * m,
+        // The fitted pair Lagrangian streams columns. The eight m*a
+        // blocks include the projected rows and both adjoints in the
+        // spectral branch. Worker-sized MO traces fit in worker below.
+        Some(a) => 4 * p * a + 18 * a * a + 8 * m * a + panels::scratch(spins),
         None => p * m + (p * (p + 1) / 2).max(4 * m * m),
     }
 }
@@ -77,7 +81,7 @@ pub(super) fn storage(
     let m = spins.iter().map(Spin::len).sum::<usize>() as u128;
     let a = aux.map(|a| a.number_of_functions() as u128);
     let worker = 16 * rayon::current_num_threads() as u128 * c * c;
-    let live = retained(r)? + 8 * (worker + work_size(p, m, a));
+    let live = retained(r)? + 8 * (worker + work_size(p, m, a, spins));
     // With conventional JK, the kernel owns any missing bare tensor
     // through the response solve. With fitted JK, it owns no bare tensor.
     let peak = live
@@ -141,29 +145,58 @@ fn fitted(
     aux: RiAuxiliaryBasis,
     gradient: &mut [[f64; 3]],
 ) -> Result<Source> {
+    let mut timer = super::profile::Timings::new();
     let Fit { aux, b, metric } = Fit::new(mol, r, aux)?;
     let t = x
         .forward(metric.dimension(), |q, ij| b[(ij, q)])
         .reversed_axes();
-    let u = metric.apply_inverse_right(&t)?;
-    let g = r.l.matmul_views(u.view(), t.t());
-    let (energy, density, h) = stationary(r, s, model, g)?;
-    let weight = |v: &Mat| r.l.matmul(&h, v) * 2.;
-    let (z, bar_v) = if metric.rank() == metric.dimension() {
-        let z = weight(&u);
-        let bar_v = r.l.matmul_views(u.t(), z.view()) * (-0.5);
-        (z, bar_v)
+    // The full-rank route needs just one triangular sweep for each of
+    // C and U. With a truncated metric use the same eigenspace and the
+    // same projected rows for both derivatives of the inverse.
+    timer.mark("RI integral setup and forward transform");
+    let (os, ss, density, z, bar_v) = if metric.rank() == metric.dimension() {
+        let c = metric.whiten_rows_owned(t)?;
+        let u = metric.solve_from_whitened_rows(c.clone())?;
+        let panels = panels::Panels::new(s, model, &c)?;
+        let panels::Moments { os, ss, density, z } = panels.evaluate(&u);
+        let bar_v = metric.full_rank_adjoint(&u, &z);
+        (os, ss, density, z, bar_v)
     } else {
-        // Use the identical projection order for both adjoints in a
-        // weak direction of the truncated metric.
-        let spectral = metric.spatial_inverse_weighted(&t, 0, weight)?;
-        (weight(&spectral.solution()), spectral.adjoint())
+        let c = metric.whiten_rows(&t)?;
+        let panels = panels::Panels::new(s, model, &c)?;
+        let mut moments = None;
+        let spectral = metric.spatial_inverse_weighted(&t, 0, |v| {
+            let panels::Moments { os, ss, density, z } = panels.evaluate(v);
+            moments = Some((os, ss, density));
+            z
+        })?;
+        let (os, ss, density) = moments.context("missing PT2 spectral moments")?;
+        (
+            os,
+            ss,
+            density,
+            spectral.weighted_solution(),
+            spectral.adjoint(),
+        )
     };
-    drop((t, u, h, metric));
+    drop(metric);
+    ensure!(
+        os.is_finite() && ss.is_finite(),
+        "non-finite PT2 response amplitudes"
+    );
+    let energy = Pt2Energy {
+        reference: r.energy,
+        opposite_spin: os,
+        same_spin: ss,
+        total: r.energy + os + ss,
+    };
+    timer.mark("RI amplitudes, density and metric adjoint");
     let orbital = x.pullback(&b, z.t(), 1.);
     drop(b);
     let bar_b = x.reverse_columns(&z);
+    timer.mark("RI orbital and AO pullback");
     let force = contract_ri_coulomb_derivatives(mol, &aux, aux.representation(), &bar_b, &bar_v)?;
+    timer.mark("RI explicit integral derivatives");
     for ((dest, three), metric) in gradient
         .iter_mut()
         .flatten()
@@ -242,6 +275,7 @@ pub(super) fn compute(
         mut ops,
     } = work;
     let budget = ops.kernel.budget;
+    let mut timer = super::profile::Timings::new();
     let mut gradient = build_nuclear_repulsion_gradient(mol)?;
     let x = Transform::new(r, &spins);
     let src = if x.m == 0 {
@@ -262,12 +296,15 @@ pub(super) fn compute(
     } else {
         exact(mol, r, o, &spins, model, &x, &ops)?
     };
+    timer.mark("pair energy and explicit PT2 derivatives");
     let adj = orbitals::relax(r, &spins, &mut ops, &src.orbital, src.density)?;
     drop(ops);
+    timer.mark("orbital relaxation");
     let (total, weighted) = relaxed_totals(r, &adj);
     if let Some(xc) = &model.xc {
         xc.explicit(r, &adj.d, &mut gradient, None)?;
     }
+    timer.mark("relaxed densities and explicit XC derivatives");
     let fitted_jk = jk.is_some();
     let fixed = usize::try_from(retained(r)?)?;
     if let Some(jk) = jk {
@@ -275,6 +312,7 @@ pub(super) fn compute(
         let scratch = budget.remaining_after(fixed + jk.bytes + retained_h);
         jk.gradient(mol, r, &adj.d, scratch, &mut gradient)?;
     }
+    timer.mark("reference RI-JK integral derivatives");
     let cumulant = src.bare.map(|h| Cumulant::Packed(x.cumulant(h)));
     let range = model
         .range
@@ -298,6 +336,7 @@ pub(super) fn compute(
         range,
         &mut gradient,
     )?;
+    timer.mark("one-electron and conventional derivatives");
     Ok(Pt2Gradient {
         energy: src.energy,
         gradient,

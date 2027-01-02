@@ -208,19 +208,18 @@ impl RiGradientPairs {
     ) -> Result<FittedIntegralAdjoints> {
         let naux = metric.dimension();
         metric.validate_derivative_domain()?;
-        let linalg = LinAlg::new(Backend::Auto)?;
         // Only the symmetric part of Kbar enters a symmetric metric
         // differential. Reuse Bbar=(Kbar+Kbar^t)U for -U^t Bbar/2,
         // avoiding two (ov)^2 copies and the second Kbar U product.
-        let weight = |u: &Array2<f64>| self.contract_amplitudes(&linalg, u, true);
+        let weight = |u: &Array2<f64>| self.contract_amplitudes(u, true);
         let (mo_three_center_bar, mut metric_bar) = if metric.rank() == naux {
             let u = metric.apply_inverse_right(&self.raw_active_ov)?;
             let b = weight(&u);
-            let v = linalg.matmul_views(u.t(), b.view()) * (-0.5);
+            let v = metric.full_rank_adjoint(&u, &b);
             (b, v)
         } else {
             let sp = metric.spatial_inverse_weighted(&self.raw_active_ov, 0, weight)?;
-            (weight(&sp.solution()), sp.adjoint())
+            (sp.weighted_solution(), sp.adjoint())
         };
         for p in 0..naux {
             for q in 0..p {
@@ -256,33 +255,56 @@ impl RiGradientPairs {
     }
 
     /// Contract tbar(i,j,a,b) with an (jb,Q) factor, with b fastest
-    /// in each virtual slice. For the energy differential, use
-    /// 2[tbar(ia,jb)+tbar(jb,ia)] instead. A 128-row tile avoids
-    /// retaining any additional full square occupied-virtual matrix.
-    pub(crate) fn contract_amplitudes(
-        &self,
-        l: &LinAlg,
-        u: &Array2<f64>,
-        energy_adjoint: bool,
-    ) -> Array2<f64> {
+    /// in each virtual slice. For the energy differential use
+    /// 2[tbar(ia,jb)+tbar(jb,ia)]. Workers own disjoint result rows,
+    /// sharing the existing 128-row packing budget. The integral factors
+    /// have units of sqrt(Eh) for the orbital response, and metric-solved
+    /// three-centre units for the integral derivative.
+    pub(crate) fn contract_amplitudes(&self, u: &Array2<f64>, energy_adjoint: bool) -> Array2<f64> {
+        use crate::numeric::{
+            blas_threads::SingleThreadedBlas, tensor_contractions::row_major_gemm,
+        };
         let nv = self.virtual_orbitals();
         let m = self.active_occupied_orbitals() * nv;
-        debug_assert_eq!(m, u.nrows());
+        let n = u.ncols();
+        assert_eq!(m, u.nrows());
         let mut out = Array2::zeros(u.dim());
-        for start in (0..m).step_by(128) {
-            let end = (start + 128).min(m);
-            let tile = Array2::from_shape_fn((end - start, m), |(row, col)| {
-                let (i, a) = ((start + row) / nv, (start + row) % nv);
-                let (j, b) = (col / nv, col % nv);
-                let t = self.tbar(i, j, a, b);
-                if energy_adjoint {
-                    2. * (t + self.tbar(j, i, b, a))
-                } else {
-                    t
-                }
-            });
-            out.slice_mut(s![start..end, ..])
-                .assign(&l.matmul(&tile, u));
+        if m == 0 || n == 0 {
+            return out;
+        }
+        let u = u.as_standard_layout();
+        let right = u.as_slice().unwrap();
+        let _guard = SingleThreadedBlas::acquire();
+        let rows = (128 / rayon::current_num_threads()).max(1);
+        let packed = self.spin_adapted_amplitudes.as_slice().unwrap();
+        // Bound memory even on machines with more workers than rows
+        // in a complete tile.
+        for (start, wave) in out.as_slice_mut().unwrap().chunks_mut(128 * n).enumerate() {
+            wave.par_chunks_mut(rows * n).enumerate().for_each_init(
+                || vec![0.; rows * m],
+                |tile, (index, block)| {
+                    let count = block.len() / n;
+                    for (p, row) in tile.chunks_exact_mut(m).take(count).enumerate() {
+                        let ia = start * 128 + index * rows + p;
+                        let (i, a) = (ia / nv, ia % nv);
+                        for (j, chunk) in row.chunks_exact_mut(nv).enumerate() {
+                            let ab = i * m * nv + j * nv * nv + a * nv;
+                            let original = &packed[ab..ab + nv];
+                            if energy_adjoint {
+                                let ba = j * m * nv + i * nv * nv + a;
+                                for b in 0..nv {
+                                    chunk[b] = 2. * (original[b] + packed[ba + b * nv]);
+                                }
+                            } else {
+                                chunk.copy_from_slice(original);
+                            }
+                        }
+                    }
+                    row_major_gemm(
+                        false, false, count, n, m, 1., tile, m, right, n, 0., block, n,
+                    );
+                },
+            );
         }
         out
     }
