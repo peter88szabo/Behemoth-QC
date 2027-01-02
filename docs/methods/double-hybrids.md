@@ -2,7 +2,7 @@
 
 > **Example inputs** &nbsp; **[B2PLYP water](../../examples/pt2/water_b2plyp_hessian_freq.inp)** · **[Open-shell revDSD](../../examples/pt2/nh2_revdsd_pbep86_d4_hessian_freq.inp)** · **[DSD with D3(BJ)](../../examples/dft/double_hybrid/dsdblypd3bj_water.inp)**
 
-**[Controls and defaults](#fitting-and-convergence-controls)** · [Spin weights](#default-spin-weights)
+**[Default RI and how to switch it off](#using-ri-for-double-hybrids)** · [Controls and defaults](#fitting-and-convergence-controls) · [Spin weights](#default-spin-weights)
 
 A double hybrid combines a self-consistent hybrid reference with a second-order perturbative correlation energy (PT2). Some recipes weight same-spin and opposite-spin pairs differently. Choose the [named functional](dft.md#double-hybrids) to set the coefficients consistently.
 
@@ -14,6 +14,56 @@ A double hybrid combines a self-consistent hybrid reference with a second-order 
 | ωB2PLYP and ωB2GP-PLYP | Fixed exchange range parameters of 0.30 and 0.27 bohr⁻¹, respectively. PT2 uses the full Coulomb interaction. |
 
 RKS and UKS support ground-state energies, gradients and analytical Hessians for the supported recipes. The dispersion term in a named D3(BJ) or D4 recipe contributes to the total energy surface. For excitation energies see [double-hybrid TDDFT](double-hybrid-tddft.md), which supports vertical calculations only.
+
+## Using RI for double hybrids
+
+**RI is the default for the second-order correlation (PT2) term.** With a matching
+correlation basis, the same fit is used for the ground-state energy, analytical
+gradient and Hessian. Leave `@double_hybrid` out to use the default. To switch
+off only the PT2 fit, add this block to the input.
+
+```text
+@double_hybrid
+  aux = none
+end
+```
+
+`NoRIJK` on the method line controls the SCF Coulomb and exchange build.
+It leaves the PT2 fit enabled. To turn off both fits, use
+`method = RKS B2PLYP NoRIJK` together with the block above.
+
+**Water gradient inputs** · [Default RI-PT2](../../examples/dft/double_hybrid/water_b2plyp_gradient_ri.inp) · [Conventional PT2](../../examples/dft/double_hybrid/water_b2plyp_gradient_conventional.inp) · [Python with RI-PT2](../../python_examples/water_b2plyp_gradient_ri.py) · [Python with conventional PT2](../../python_examples/water_b2plyp_gradient_conventional.py)
+
+The following energies use the geometry in the linked water gradient inputs,
+cc-pVDZ and the default frozen oxygen 1s pair. With automatic RI-JK the
+reference uses `cc-pvdz-ri-jk_mrcc`. The fitted PT2 term uses `cc-pvdz-rifit`.
+
+| Ground-state method line | `aux` inside `@double_hybrid` | SCF | PT2 | Total energy (Eₕ) |
+|---|---|---|---|---:|
+| `method = RKS B2PLYP` | omitted or `auto` | RI-JK | RI | −76.353102228336 |
+| `method = RKS B2PLYP` | `none` | RI-JK | Conventional | −76.353106422571 |
+| `method = RKS B2PLYP NoRIJK` | omitted or `auto` | Conventional | RI | −76.353103304452 |
+| `method = RKS B2PLYP NoRIJK` | `none` | Conventional | Conventional | −76.353107496259 |
+
+An explicit `aux = cc-pvdz-rifit` gives the same energy and gradient as the
+automatic fit here. To require a particular fit, specify its name. An
+unavailable named basis is an error. In automatic mode Behemoth looks for
+a matching `<orbital-basis>-rifit` on each atom, including when orbital
+bases differ. If any atom lacks a match, it warns and uses conventional
+PT2 for the whole molecule. A JK fitting basis is used for the reference
+and a correlation fitting basis is used for PT2.
+
+The ordinary output identifies the SCF choice under `Fock build` and the
+PT2 fit under `RI basis for ground PT2`. When running with `--json`, inspect
+`jk_basis` and `correlation_basis`, respectively. A null value means that
+step used conventional integrals. Changing either fit leaves the frozen
+core, spin weights and exchange range parameter unchanged.
+
+For an open shell, the ground-state double hybrid uses conventional UKS
+Coulomb and exchange. RI-PT2 is still automatic. To disable it, use the
+same `aux = none` block.
+
+See the [B2PLYP gradient timings and finite-difference checks](../benchmarks/pt2-gradients.md) for the numerical effect of fitting at fixed geometry and basis.
 
 ## Closed-shell frequencies
 
@@ -90,7 +140,7 @@ end
 | `@scf` | `energy_threshold`, `density_threshold`, `gradient_threshold` | `1e-10` Eₕ, `1e-8`, `1e-9` | Tighten the reference solution before judging a small change in PT2 or a force constant. The perturbative correction has no amplitude iterations. |
 | `@grid` | `level`, `pruning` | `standard`, `amg` | Check XC quadrature independently of the two fitting choices. See [DFT quadrature](dft.md#quadrature-in-grid) and [SCF controls](hf.md#scf-convergence). |
 
-To isolate the PT2 fit, keep the same reference and change only `aux` from `auto` to `none`. To test the SCF fit, keep `aux` fixed and repeat with `NoRIJK`.
+For a controlled comparison, keep the geometry, frozen core, basis, XC grid and convergence thresholds fixed. Change one fit at a time, as in the [water example](#using-ri-for-double-hybrids).
 
 ## Default spin weights
 

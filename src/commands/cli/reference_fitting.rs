@@ -1,36 +1,16 @@
 //! Resolve the orbital J/K approximation once per input, before any solve.
 //!
 //! The SCF, TD parent and their derivatives must use the same fitting domain.
-//! RI for the perturbative doubles belongs to a different approximation. No
-//! part of this module sets, clears or infers the correlation auxiliary basis.
+//! The PT2 fit is resolved separately from reference Coulomb and exchange.
 //! In particular `NoRIJK` must not turn RI-MP2 or RI-CIS(D) off.
 
 use super::{Cli, MethodChoice, ScfMixer, TwoElectronChoice};
 use anyhow::{ensure, Result};
-use std::io::{BufRead, BufReader};
-use std::path::Path;
+use behemoth::correlation::rijk::RiJkOptions;
 use behemoth::utils::read_basis::auxiliary_covers;
+use std::io::{BufRead, BufReader};
 
 const UNIVERSAL: &str = "def2-universal-jkfit";
-
-/// Prefer a matched Coulomb/exchange fit for the four unaugmented cc-pVnZ
-/// families in the library. A -rifit set fits *correlation* and is not a
-/// substitute for a JKFIT set. For mixed, augmented, custom and def2 orbital
-/// bases use the universal fit. Keep one domain for all atoms, including
-/// the ghost centres in a counterpoise calculation.
-fn preferred_jk(name: &str) -> &'static str {
-    let name = Path::new(name)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or(name);
-    match name.to_ascii_lowercase().as_str() {
-        "cc-pvdz" => "cc-pvdz-ri-jk_mrcc",
-        "cc-pvtz" => "cc-pvtz-ri-jk_mrcc",
-        "cc-pvqz" => "cc-pvqz-ri-jk_mrcc",
-        "cc-pv5z" => "cc-pv5z-ri-jk_mrcc",
-        _ => UNIVERSAL,
-    }
-}
 
 impl Cli {
     /// Resolve basis coverage for the ordinary command line. The primary XYZ
@@ -101,13 +81,13 @@ impl Cli {
         {
             return Ok(());
         }
-        let preferred = preferred_jk(self.basis.as_deref().unwrap_or_default());
+        let preferred = RiJkOptions::preferred_basis(self.basis.as_deref().unwrap_or_default());
         let homogeneous = self
             .basis_by_atom
             .as_deref()
             .unwrap_or_default()
             .iter()
-            .all(|name| preferred_jk(name) == preferred);
+            .all(|name| RiJkOptions::preferred_basis(name) == preferred);
         if homogeneous
             && preferred != UNIVERSAL
             && auxiliary_covers(preferred, elements.iter().map(String::as_str))

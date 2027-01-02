@@ -3,9 +3,10 @@
 //! separable density and doubles coefficient once. The existing direct
 //! ERI gradient engine handles permutation symmetry and AO transforms.
 
-use super::{
-    pairs::pair, Mat, Model, Pt2Gradient, Reference, RhfBasisRepresentation, RhfOptions, State,
-};
+use super::{pairs::pair, Mat, Reference, RhfBasisRepresentation, RhfOptions};
+#[cfg(test)]
+use super::{Model, Pt2Gradient, State};
+#[cfg(test)]
 use crate::hamiltonian::hartree_fock::build_nuclear_repulsion_gradient;
 use crate::integrals::{
     molecular_spherical_basis::MolecularSphericalBasis,
@@ -30,6 +31,25 @@ struct Direct<'a> {
     sum_delta: Mat,
 }
 
+/// Density multiplying a symmetry-unique pair-pair derivative. A general
+/// dense post-SCF density may be asymmetric. The gradient-only PT2 path
+/// sums its two equivalent entries as it builds the lower triangle.
+pub(super) enum Cumulant {
+    Dense(Mat),
+    Packed(Vec<f64>),
+}
+
+impl Cumulant {
+    /// Factor for the pair exchange (ab|cd)=(cd|ab), counting the diagonal once.
+    #[inline]
+    fn coefficient(&self, i: usize, j: usize) -> f64 {
+        match self {
+            Self::Dense(r) => r[(i, j)] + if i == j { 0. } else { r[(j, i)] },
+            Self::Packed(r) => r[pair(i, j)],
+        }
+    }
+}
+
 /// D is the correlation correction only. The signed difference
 /// E_JK[P+D]-E_JK[D] gives E_JK[P]+D:G[P] for quadratic J and K.
 /// The cumulant already includes both within-pair permutations.
@@ -38,7 +58,7 @@ struct Density<'a> {
     relaxed: &'a [Mat],
     delta: &'a [Mat],
     ax: f64,
-    cumulant: Option<Mat>,
+    cumulant: Option<Cumulant>,
 }
 
 impl CanonicalEriDerivativeDensity for Density<'_> {
@@ -78,17 +98,14 @@ impl CanonicalEriDerivativeDensity for Density<'_> {
             .as_ref()
             .map_or(0., |j| 4. * (coulomb(j.total) - coulomb(&j.sum_delta)));
         let weight = sym * (direct - self.ax * self.relaxed.len() as f64 * k);
-        weight
-            + self
-                .cumulant
-                .as_ref()
-                .map_or(0., |r| r[(i, j)] + if i == j { 0. } else { r[(j, i)] })
+        weight + self.cumulant.as_ref().map_or(0., |r| r.coefficient(i, j))
     }
 }
 
 /// Assemble dE/dR (Eh/bohr), with the nuclear force sign reversed. The
 /// one-electron contraction takes the signed multiplier -W. An external
 /// field derivative is available from the same relaxed AO density.
+#[cfg(test)]
 pub(super) fn compute(
     mol: &mut Molecule,
     r: &Reference,
@@ -120,7 +137,7 @@ pub(super) fn compute(
         &state.total,
         &state.weighted,
         &state.adj.d,
-        cumulant,
+        cumulant.map(Cumulant::Dense),
         state.jk.is_some(),
         model
             .range
@@ -154,7 +171,7 @@ pub(super) fn contract_relaxed(
     total: &Mat,
     weighted: &Mat,
     delta: &[Mat],
-    cumulant: Option<Mat>,
+    cumulant: Option<Cumulant>,
     jk_fitted: bool,
     range: Option<RangeGradient>,
     gradient: &mut [[f64; 3]],
@@ -215,7 +232,7 @@ pub(super) fn contract_relaxed(
             relaxed: &p,
             delta: &d,
             ax: 1.,
-            cumulant,
+            cumulant: cumulant.map(Cumulant::Dense),
         };
         let k = crate::integrals::range_separated_gradient::weighted(
             mol,

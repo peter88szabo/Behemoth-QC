@@ -9,7 +9,7 @@
 //!
 //! This reuses the nonvariational HF orbital Lagrangian of the MP2
 //! derivative driver. There are no MP2 amplitudes or energies here.
-use super::super::gradient::{contract_relaxed, RangeGradient};
+use super::super::gradient::{contract_relaxed, Cumulant, RangeGradient};
 use super::super::rijk::ReferenceFit;
 use super::{
     correlated, dot, expand, one_electron_derivatives, orbital_weight, orbitals, position_response,
@@ -287,7 +287,7 @@ pub(crate) fn assemble_functional(
             &total,
             &weighted,
             &adj.d,
-            cumulant,
+            cumulant.map(Cumulant::Dense),
             jk.is_some(),
             exchange,
             &mut gradient,

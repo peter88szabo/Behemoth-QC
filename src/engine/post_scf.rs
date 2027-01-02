@@ -36,11 +36,27 @@ impl Calculation {
             m.atom.iter().map(|a| a.element.as_str()),
         )?;
         if let Some(name) = &fit {
-            crate::basis::require_fit(
-                name,
-                "correlation",
-                m.atom.iter().map(|a| a.element.as_str()),
-            )?;
+            // An automatic mixed-basis fit names one basis for each
+            // centre. Its encoded list is not itself a basis filename.
+            if let Some(encoded) = name.strip_prefix("atomwise:") {
+                ensure!(
+                    encoded.split('|').count() == m.atom.len(),
+                    "the PT2 fitting basis must cover every centre"
+                );
+                for (basis, atom) in encoded.split('|').zip(&m.atom) {
+                    crate::basis::require_fit(
+                        basis,
+                        "correlation",
+                        std::iter::once(atom.element.as_str()),
+                    )?;
+                }
+            } else {
+                crate::basis::require_fit(
+                    name,
+                    "correlation",
+                    m.atom.iter().map(|a| a.element.as_str()),
+                )?;
+            }
         } else {
             ensure!(
                 matches!(self.method, Method::DoubleHybrid(_)),
@@ -75,12 +91,32 @@ impl Calculation {
             r.scf_cycles = Some(hf.iterations);
             r.reference_energy_hartree = Some(hf.total_energy);
             let aux = r.correlation_basis.clone();
+            // The gradient owns its entire PT2 memory plan. In particular
+            // it releases the temporary bare integrals on an RI-JK reference
+            // before allocating their packed derivative. Building them here
+            // would retain them and charge their storage twice.
+            if matches!(self.method, Method::Mp2 { .. }) && task == Task::Gradient && self.fitted()
+            {
+                let g = mp2::derivatives::closed_shell_rijk_mp2_gradient(
+                    m,
+                    &hf,
+                    &o,
+                    &options,
+                    aux.as_deref(),
+                )?;
+                self.pt_gradient(m, &mut r, g)?;
+                return Ok(r);
+            }
             if aux.is_none() && hf.packed_ao_electron_repulsion_integrals.is_none() {
                 let (eri, available) =
                     conventional_eris_after_rijk(m, &o, hf.molecular_orbitals.nrows())?;
                 hf.packed_ao_electron_repulsion_integrals = Some(eri);
-                memory = available;
-                options.max_memory_mb = available;
+                // Only energy-only transforms take a scratch allowance.
+                // Derivatives count the retained HF tensor in their own plan.
+                if task == Task::Energy {
+                    memory = available;
+                    options.max_memory_mb = available;
+                }
             }
             match self.method {
                 Method::Ccsd { triples, .. } => {
@@ -117,12 +153,7 @@ impl Calculation {
                         verbosity: 0,
                         ..Default::default()
                     };
-                    if task == Task::Gradient && self.fitted() {
-                        // The JK fit also enters the orbital-response equation.
-                        let g =
-                            mp2::derivatives::fitted_reference_gradient(m, &hf, &o, &options, aux)?;
-                        self.pt_gradient(m, &mut r, g)?;
-                    } else if let Some(auxiliary_basis) = aux {
+                    if let Some(auxiliary_basis) = aux {
                         let pt = ri_mp2::RiMp2Options {
                             auxiliary_basis,
                             max_memory_mb: memory,

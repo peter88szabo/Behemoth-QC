@@ -17,9 +17,63 @@ use behemoth::correlation::{
     ri_mp2::{unrestricted_ri_mp2, unrestricted_ri_mp2_gradient, unrestricted_ri_mp2_hessian},
     ump2::{unrestricted_mp2, unrestricted_mp2_gradient, unrestricted_mp2_hessian, UmpOptions},
 };
-use behemoth::hamiltonian::hartree_fock::{RhfOptions, UhfResult};
+use behemoth::hamiltonian::hartree_fock::{RhfOptions, RhfResult, UhfResult};
 use behemoth::molecule::Molecule;
 use behemoth::reference::OrbitalReferenceAdapter;
+
+/// Single-point restricted HF-RIJK gradients. Pass the original total
+/// limit in MiB to PT2, including for conventional pair integrals. The
+/// derivative planner accounts for all retained integrals itself. The
+/// reduced AO-to-MO scratch limit is only for the energy-only driver.
+pub(crate) fn fitted_reference_gradient(
+    mol: &mut Molecule,
+    cli: &Cli,
+    reference: &RhfResult,
+    hf: &RhfOptions,
+    frozen: usize,
+    fit: Option<&behemoth::correlation::ri_mp2::RiMp2Options>,
+) -> Result<()> {
+    use behemoth::correlation::mp2::{derivatives::closed_shell_rijk_mp2_gradient, Mp2Options};
+    let mut pt = Mp2Options {
+        max_memory_mb: hf.max_memory_mb,
+        frozen_occupied_orbitals: frozen,
+        ..Default::default()
+    };
+    let method = if let Some(ri) = fit {
+        pt.denominator_tolerance = ri.denominator_tolerance;
+        println!("  RI basis for ground PT2       {}", ri.auxiliary_basis);
+        "RI-MP2"
+    } else {
+        println!("  Ground PT2 uses conventional pair integrals.");
+        "MP2"
+    };
+    let g = closed_shell_rijk_mp2_gradient(
+        mol,
+        reference,
+        hf,
+        &pt,
+        fit.map(|ri| ri.auxiliary_basis.as_str()),
+    )?;
+    energy_ledger::record("RHF", g.energy.reference);
+    energy_ledger::record(method, g.energy.total);
+    println!(
+        "  {method} opposite-spin correlation {:>20.12} Hartree",
+        g.energy.opposite_spin
+    );
+    println!(
+        "  {method} same-spin correlation     {:>20.12} Hartree",
+        g.energy.same_spin
+    );
+    println!("  Z-vector residual                 {:12.4e}", g.z_residual);
+    println!("{method} total energy {:>20.12} Hartree", g.energy.total);
+    print_atomic_gradient(
+        &format!("Analytical {method} nuclear gradient"),
+        &g.gradient,
+    );
+    let half = &g.relaxed_density[0] * 0.5;
+    print_dipole_moment(mol, hf.basis_representation, &half, &half)?;
+    super::embedding::write_engrad(cli, g.energy.total, &g.gradient)
+}
 
 /// Print the original Cartesian Hessian and correlated IR response.
 /// Check that the independent energy calculation used the same surface.

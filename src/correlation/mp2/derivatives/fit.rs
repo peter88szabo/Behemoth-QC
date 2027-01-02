@@ -28,12 +28,12 @@ use crate::integrals::{
 use crate::molecule::Molecule;
 use anyhow::{ensure, Result};
 
-/// The only fitted interaction is the correlation pair operator. The
-/// reference and its relaxed, separable two-electron density use full ERIs.
+/// The correlation pair operator has its own fit, independent of whether
+/// the reference Fock matrix uses conventional integrals or RI-JK.
 pub(super) struct Fit {
-    aux: RiAuxiliaryBasis,
-    b: Mat,
-    metric: CoulombMetricFactor,
+    pub(super) aux: RiAuxiliaryBasis,
+    pub(super) b: Mat,
+    pub(super) metric: CoulombMetricFactor,
 }
 
 /// The compact centre derivatives and U_X are enough to generate one
@@ -51,7 +51,7 @@ impl Fit {
         let raw = build_ri_coulomb_integrals(mol, &aux, aux.representation())?;
         let metric = CoulombMetricFactor::factor(&raw.metric)?;
         metric.validate_derivative_domain()?;
-        let b = raw.three_center.pair_matrix().to_owned();
+        let b = raw.three_center.into_pair_matrix();
         ensure!(
             b.dim() == (r.nao() * (r.nao() + 1) / 2, metric.dimension()),
             "RI-PT2 fit and orbital dimensions do not match"

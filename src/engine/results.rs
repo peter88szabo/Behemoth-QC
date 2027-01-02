@@ -154,7 +154,7 @@ impl CalculationResult {
             orbital_basis: m.atom.iter().map(|a| a.basis.name.clone()).collect(),
             jk_basis: request
                 .fitted()
-                .then(|| request.jk_options().auxiliary_basis_name),
+                .then(|| request.reference_jk_options(m).auxiliary_basis_name),
             correlation_basis: None,
             frozen_occupied_orbitals: None,
             electrons: m.electron_count()?,

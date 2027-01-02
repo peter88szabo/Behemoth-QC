@@ -42,10 +42,17 @@ pub(in crate::correlation::mp2) fn frozen_core_mp2_density(
         reference.molecular_orbitals.ncols(),
     )?;
     let pairs = FrozenCoreGradientPairs::build(
-        reference, &spaces, options.denominator_tolerance, options.max_memory_mb,
+        reference,
+        &spaces,
+        options.denominator_tolerance,
+        options.max_memory_mb,
     )?;
     let stationary = build_frozen_core_gradient_intermediates(
-        reference, &pairs, response, options.denominator_tolerance, options.max_memory_mb,
+        reference,
+        &pairs,
+        response,
+        options.denominator_tolerance,
+        options.max_memory_mb,
     )?;
     Ok((stationary.delta, pairs.correlation_energy()))
 }
@@ -115,6 +122,30 @@ pub fn closed_shell_frozen_core_mp2_gradient(
         mp2_options.max_memory_mb,
     )?;
 
+    // The following nuclear contractions need only the stationary
+    // densities and scalar energy diagnostics. Release all pair blocks
+    // before allocating the ERI coefficient cache or derivative panels.
+    let nactive = pairs.active_occupied_orbitals();
+    let nvir = pairs.virtual_orbitals();
+    let mp2 = Mp2Result {
+        reference_energy: reference.total_energy,
+        opposite_spin_correlation_energy: pairs.opposite_spin_energy(),
+        same_spin_correlation_energy: pairs.same_spin_energy(),
+        correlation_energy: pairs.correlation_energy(),
+        total_energy: reference.total_energy + pairs.correlation_energy(),
+        frozen_occupied_orbitals: pairs.frozen_occupied_mos().len(),
+        correlated_occupied_orbitals: nactive,
+        virtual_orbitals: nvir,
+        excitation_terms: nactive
+            .saturating_mul(nactive)
+            .saturating_mul(nvir)
+            .saturating_mul(nvir),
+        smallest_denominator: pairs.smallest_denominator(),
+        integral_transformation_seconds: pairs.transformation_seconds(),
+        energy_evaluation_seconds: pairs.amplitude_formation_seconds(),
+        wall_time_seconds: pairs.transformation_seconds() + pairs.amplitude_formation_seconds(),
+    };
+    drop(pairs);
     let spherical_basis = (reference.basis_representation == RhfBasisRepresentation::Spherical)
         .then(|| MolecularSphericalBasis::new(molecule));
     let (cartesian_delta, cartesian_w_prime) = if let Some(basis) = &spherical_basis {
@@ -135,7 +166,11 @@ pub fn closed_shell_frozen_core_mp2_gradient(
         &intermediates.active_occupied_coefficients,
         &reference.density,
         &intermediates.delta,
-        mp2_options.max_memory_mb,
+        crate::hamiltonian::hartree_fock::correlation_scratch_mb(
+            reference.overlap.nrows(),
+            mp2_options.max_memory_mb,
+        )
+        .unwrap_or(0),
     );
     intermediates.timings.two_electron_coefficient_seconds =
         coefficient_start.elapsed().as_secs_f64();
@@ -183,26 +218,6 @@ pub fn closed_shell_frozen_core_mp2_gradient(
     intermediates.timings.rhf_plus_gradient_seconds =
         reference.wall_time_seconds + calculation_start.elapsed().as_secs_f64();
 
-    let nactive = pairs.active_occupied_orbitals();
-    let nvir = pairs.virtual_orbitals();
-    let mp2 = Mp2Result {
-        reference_energy: reference.total_energy,
-        opposite_spin_correlation_energy: pairs.opposite_spin_energy(),
-        same_spin_correlation_energy: pairs.same_spin_energy(),
-        correlation_energy: pairs.correlation_energy(),
-        total_energy: reference.total_energy + pairs.correlation_energy(),
-        frozen_occupied_orbitals: pairs.frozen_occupied_mos().len(),
-        correlated_occupied_orbitals: nactive,
-        virtual_orbitals: nvir,
-        excitation_terms: nactive
-            .saturating_mul(nactive)
-            .saturating_mul(nvir)
-            .saturating_mul(nvir),
-        smallest_denominator: pairs.smallest_denominator(),
-        integral_transformation_seconds: pairs.transformation_seconds(),
-        energy_evaluation_seconds: pairs.amplitude_formation_seconds(),
-        wall_time_seconds: pairs.transformation_seconds() + pairs.amplitude_formation_seconds(),
-    };
     let mp2_gradient = Mp2GradientResult {
         mp2,
         gradient,
@@ -215,7 +230,7 @@ pub fn closed_shell_frozen_core_mp2_gradient(
         z_relative_residual: intermediates.z_report.relative_residual,
         z_maximum_residual: intermediates.z_report.maximum_residual,
         z_used_gmres_fallback: intermediates.z_report.used_gmres_fallback,
-        relaxed_density: intermediates.delta.clone(),
+        relaxed_density: intermediates.delta,
         timings: intermediates.timings,
     };
     let result = FrozenCoreMp2GradientResult {

@@ -50,7 +50,7 @@ impl Calculation {
             basis_representation: RhfBasisRepresentation::Spherical,
             eri_algorithm: RhfEriAlgorithm::HybridObaraSaika,
             two_electron_mode: if self.fitted() {
-                DftTwoElectronMode::Rijk(self.jk_options())
+                DftTwoElectronMode::Rijk(self.reference_jk_options(m))
             } else {
                 DftTwoElectronMode::Exact
             },
@@ -321,6 +321,17 @@ impl Calculation {
         };
         let u = self.reference() == Spin::Unrestricted;
         let basis = self.pair_auxiliary(m)?;
+        if basis.is_none()
+            && self
+                .control
+                .correlation_basis
+                .as_deref()
+                .is_none_or(|b| b.trim().eq_ignore_ascii_case("auto"))
+        {
+            result.warnings.push(
+                "No complete matching RI auxiliary basis for PT2. Using conventional pair integrals for the whole molecule. Specify aux in @double_hybrid to require a fit.".into(),
+            );
+        }
         let aux = basis.as_deref();
         if task == Task::Energy {
             let (e, cycles, points) = if u {
@@ -336,6 +347,14 @@ impl Calculation {
             result.grid_points = Some(points);
         } else {
             let solver = dh::DoubleHybridReference::new_with_aux(m, method, &o, &pt, u, aux)?;
+            // Report the SCF that generated the differentiated orbitals.
+            // These counts exclude the subsequent orbital response solve.
+            let (cycles, points) = match solver.scf() {
+                dh::DoubleHybridScf::Restricted(s) => (s.iterations, s.grid_points),
+                dh::DoubleHybridScf::Unrestricted(s) => (s.iterations, s.grid_points),
+            };
+            result.scf_cycles = Some(cycles);
+            result.grid_points = Some(points);
             if task == Task::Gradient {
                 let g = solver.gradient(m)?;
                 self.pt_gradient(m, &mut result, g)?;

@@ -103,7 +103,7 @@ impl ReferenceFit {
         let whiten = |p: &Part| {
             p.raw
                 .metric
-                .whiten_rows(&p.raw.raw.pair_matrix().to_owned())
+                .whiten_rows_owned(p.raw.raw.pair_matrix().to_owned())
         };
         let full = &self.parts[0];
         let screened = if let Some(part) = self.parts.get(1) {

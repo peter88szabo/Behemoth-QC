@@ -25,11 +25,14 @@ impl Calculation {
             retain_ao_eri_tensor: !self.fitted()
                 && !c.direct
                 && (self.excitations.is_some()
+                    // RHF already keeps symmetry-packed AO integrals.
+                    // Conventional closed-shell MP2 consumes these directly.
+                    // A second dense array of n^4 doubles would dominate RAM.
+                    || (matches!(self.method, Method::Mp2 { fitted: false })
+                        && self.reference() != Spin::Restricted)
                     || matches!(
                         self.method,
-                        Method::Mp2 { fitted: false }
-                            | Method::Ccsd { fitted: false, .. }
-                            | Method::DirectRpa
+                        Method::Ccsd { fitted: false, .. } | Method::DirectRpa
                     )),
             scf_direct_minimisation_fallback: true,
             max_memory_mb: c.memory_mb,

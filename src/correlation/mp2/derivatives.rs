@@ -13,12 +13,15 @@
 mod amplitudes;
 mod assembly;
 pub(crate) mod canonical;
+mod first;
 mod fit;
 mod gradient;
 mod orbitals;
 mod pairs;
 mod properties;
 pub(crate) mod rijk;
+#[cfg(all(test, feature = "libxc"))]
+pub(crate) use orbitals::DirectXc;
 pub(crate) use orbitals::Xc;
 #[cfg(feature = "libxc")]
 pub(crate) use orbitals::{Cubic, XcHessian};
@@ -97,7 +100,7 @@ pub(crate) struct Model {
     pub memory: usize,
     pub frozen: Vec<Vec<usize>>,
     pub auxiliary: Option<String>,
-    pub xc: Option<Box<dyn orbitals::Xc>>,
+    pub xc: Option<std::rc::Rc<dyn orbitals::Xc>>,
 }
 
 /// The active indices need not be contiguous. The canonical occupations
@@ -330,6 +333,99 @@ fn prepare_with_reserve<'a, 'b>(
     hess: bool,
     reserve: usize,
 ) -> Result<(State, orbitals::Response<'a, 'b>)> {
+    let Workspace {
+        spins,
+        aux,
+        jk,
+        mut ops,
+    } = workspace(mol, r, o, model, energies, Work::Response { hess, reserve })?;
+    let m = pairs::products(r, &spins, None);
+    let fit = aux.map(|a| fit::Fit::new(mol, r, a)).transpose()?;
+    let potential = apply_pairs(r, &ops, fit.as_ref(), &m)?;
+    let g = if m.is_empty() {
+        Mat::zeros((0, 0))
+    } else {
+        r.l.matmul_views(m.t(), potential.view())
+    };
+    let doubles = amplitudes::Doubles::new(&spins, model, &g)?;
+    let energy = Pt2Energy::new(r, &doubles);
+    let pair_gradient = if m.is_empty() {
+        Mat::zeros(m.dim())
+    } else {
+        r.l.matmul(&potential, &doubles.h) * 2.
+    };
+    let j = pairs::pullback(r, &spins, &pair_gradient, None);
+    let q = doubles.densities(r, &spins);
+    let adj = orbitals::relax(r, &spins, &mut ops, &j, q)?;
+    let (total, weighted) = relaxed_totals(r, &adj);
+    let state = State {
+        jk,
+        fit,
+        spins,
+        energy,
+        doubles,
+        m,
+        potential,
+        pair_gradient,
+        adj,
+        total,
+        weighted,
+    };
+    Ok((state, ops))
+}
+
+impl Pt2Energy {
+    /// Both spin terms already include their functional-specific factors.
+    fn new(r: &Reference, doubles: &amplitudes::Doubles) -> Self {
+        Self {
+            reference: r.energy,
+            opposite_spin: doubles.os,
+            same_spin: doubles.ss,
+            total: r.energy + doubles.os + doubles.ss,
+        }
+    }
+}
+
+/// Spin-summed relaxed density and energy-weighted density for the
+/// one-electron force. The overlap term uses the negative of the latter.
+fn relaxed_totals(r: &Reference, adj: &orbitals::Adjoint) -> (Mat, Mat) {
+    let mut total = Mat::zeros((r.nao(), r.nao()));
+    let mut weighted = total.clone();
+    for (k, s) in r.spins.iter().enumerate() {
+        total += s.density;
+        total += &adj.d[k];
+        weighted += &orbitals::expand(r, k, &adj.w[k]);
+    }
+    (sym(&total), sym(&weighted))
+}
+
+/// Static properties need the same retained pair panels as the Hessian
+/// even when there are no nuclear perturbations. Only first derivatives
+/// can discard them before solving the orbital adjoint.
+enum Work {
+    Gradient,
+    Response { hess: bool, reserve: usize },
+}
+
+/// The orbital response always follows the SCF Hamiltonian. Correlation
+/// fitting is an independent choice and may use a different auxiliary set.
+struct Workspace<'a, 'b> {
+    spins: Vec<Spin>,
+    aux: Option<RiAuxiliaryBasis>,
+    jk: Option<rijk::ReferenceFit>,
+    ops: orbitals::Response<'a, 'b>,
+}
+
+/// Check the total memory limit once, including borrowed arrays, before
+/// constructing any large derivative integrals or response matrices.
+fn workspace<'a, 'b>(
+    mol: &mut Molecule,
+    r: &Reference<'a>,
+    o: &RhfOptions,
+    model: &'b Model,
+    energies: &[&[f64]],
+    work: Work,
+) -> Result<Workspace<'a, 'b>> {
     ensure!(
         mol.method.elec_field == [0.; 3]
             && mol.method.coulomb_embedding.is_none()
@@ -355,9 +451,12 @@ fn prepare_with_reserve<'a, 'b>(
         .as_deref()
         .map(|name| RiAuxiliaryBasis::load_correlation(mol, name, o.basis_representation))
         .transpose()?;
-    let resident = storage(mol, r, &spins, o, hess, budget, aux.as_ref())?
-        .checked_add(reserve)
-        .ok_or_else(|| anyhow::anyhow!("PT2 response memory overflow"))?;
+    let resident = match work {
+        Work::Gradient => first::storage(mol, r, &spins, o, budget, aux.as_ref())?,
+        Work::Response { hess, reserve } => storage(mol, r, &spins, o, hess, budget, aux.as_ref())?
+            .checked_add(reserve)
+            .ok_or_else(|| anyhow::anyhow!("PT2 response memory overflow"))?,
+    };
     ensure!(
         resident < budget.max_bytes(),
         "PT2 plus static response panels need at least {:.1} MiB, exceeding the {} MiB limit",
@@ -394,56 +493,63 @@ fn prepare_with_reserve<'a, 'b>(
         }
     };
     let xc = model.xc.as_deref();
-    if let Some(x) = xc {
-        kernel.xc = Some(
-            crate::hamiltonian::hartree_fock::hessian::ks::OrbitalKernel::Dense(x.orbital(r)?),
-        );
+    if let Some(x) = &model.xc {
+        use crate::hamiltonian::hartree_fock::hessian::ks::OrbitalKernel;
+        let direct = matches!(work, Work::Gradient)
+            && r.nrot > crate::hamiltonian::hartree_fock::hessian::solve::DENSE_ROTATION_LIMIT;
+        kernel.xc = Some(if direct {
+            OrbitalKernel::Direct(Box::new(orbitals::DirectXc(x.clone())))
+        } else {
+            OrbitalKernel::Dense(x.orbital(r)?)
+        });
     }
-    let mut ops = orbitals::Response { kernel, xc };
-    let m = pairs::products(r, &spins, None);
-    let fit = aux.map(|a| fit::Fit::new(mol, r, a)).transpose()?;
-    let potential = apply_pairs(r, &ops, fit.as_ref(), &m)?;
-    let g = if m.is_empty() {
-        Mat::zeros((0, 0))
-    } else {
-        r.l.matmul_views(m.t(), potential.view())
-    };
-    let doubles = amplitudes::Doubles::new(&spins, model, &g)?;
-    let energy = Pt2Energy {
-        reference: r.energy,
-        opposite_spin: doubles.os,
-        same_spin: doubles.ss,
-        total: r.energy + doubles.os + doubles.ss,
-    };
-    let pair_gradient = if m.is_empty() {
-        Mat::zeros(m.dim())
-    } else {
-        r.l.matmul(&potential, &doubles.h) * 2.
-    };
-    let j = pairs::pullback(r, &spins, &pair_gradient, None);
-    let q = doubles.densities(r, &spins);
-    let adj = orbitals::relax(r, &spins, &mut ops, &j, q)?;
-    let mut total = Mat::zeros((r.nao(), r.nao()));
-    let mut weighted = total.clone();
-    for (k, s) in r.spins.iter().enumerate() {
-        total += s.density;
-        total += &adj.d[k];
-        weighted += &orbitals::expand(r, k, &adj.w[k]);
-    }
-    let state = State {
-        jk,
-        fit,
+    Ok(Workspace {
         spins,
-        energy,
-        doubles,
-        m,
-        potential,
-        pair_gradient,
-        adj,
-        total: sym(&total),
-        weighted: sym(&weighted),
+        aux,
+        jk,
+        ops: orbitals::Response { kernel, xc },
+    })
+}
+
+/// Analytical MP2 gradient (Eh/bohr) on an RI-JK determinant. This
+/// differentiates the fitted Fock matrix even for conventional MP2.
+/// `auxiliary` controls the perturbative integrals alone. Both memory
+/// limits are total MiB, never the reduced AO-to-MO scratch allowance.
+pub fn closed_shell_rijk_mp2_gradient(
+    mol: &mut Molecule,
+    reference: &RhfResult,
+    options: &RhfOptions,
+    pt: &Mp2Options,
+    auxiliary: Option<&str>,
+) -> Result<Pt2Gradient> {
+    pt.validate()?;
+    ensure!(
+        matches!(
+            options.two_electron_mode,
+            HartreeFockTwoElectronMode::Rijk(_)
+        ) && pt.frozen_occupied_orbitals < reference.occupied_orbitals
+            && auxiliary.is_none_or(|a| !a.trim().is_empty()),
+        "invalid RI-JK MP2 gradient reference, correlation basis or frozen space"
+    );
+    let model = Model {
+        xc: None,
+        auxiliary: auxiliary.map(str::to_owned),
+        os: 1.,
+        ss: 1.,
+        ax: 1.,
+        range: None,
+        tol: pt.denominator_tolerance,
+        memory: pt.max_memory_mb,
+        frozen: vec![(0..pt.frozen_occupied_orbitals).collect()],
     };
-    Ok((state, ops))
+    let r = Reference::restricted(mol, reference, options)?;
+    gradient(
+        mol,
+        &r,
+        options,
+        &model,
+        &[reference.orbital_energies.as_slice()],
+    )
 }
 
 /// Conventional RHF-MP2 nuclear Hessian including frozen-core response
@@ -637,10 +743,8 @@ pub(crate) fn gradient(
     model: &Model,
     e: &[&[f64]],
 ) -> Result<Pt2Gradient> {
-    let (state, ops) = prepare(mol, r, o, model, e, false)?;
-    let free = ops.kernel.budget.remaining_after(ops.kernel.resident);
-    drop(ops);
-    gradient::compute(mol, r, o, model, &state, free)
+    let work = workspace(mol, r, o, model, e, Work::Gradient)?;
+    first::compute(mol, r, o, model, work)
 }
 
 /// Second derivatives combine the same adjoint with all first-order
@@ -654,34 +758,4 @@ pub(crate) fn hessian(
 ) -> Result<Pt2Hessian> {
     let (state, mut ops) = prepare(mol, r, o, model, e, true)?;
     assembly::compute(mol, r, o, model, &state, &mut ops)
-}
-
-/// A fitted Coulomb/exchange reference needs the same metric and three-center
-/// derivatives as the Hessian driver. The independent PT2 integral choice is
-/// either a correlation fit or the conventional four-center interaction.
-pub(crate) fn fitted_reference_gradient(
-    mol: &mut Molecule,
-    reference: &RhfResult,
-    options: &RhfOptions,
-    pt: &Mp2Options,
-    auxiliary: Option<String>,
-) -> Result<Pt2Gradient> {
-    pt.validate()?;
-    ensure!(
-        pt.frozen_occupied_orbitals < reference.occupied_orbitals,
-        "empty MP2 occupied space"
-    );
-    let model = Model {
-        xc: None,
-        auxiliary,
-        os: 1.0,
-        ss: 1.0,
-        ax: 1.0,
-        range: None,
-        tol: pt.denominator_tolerance,
-        memory: pt.max_memory_mb,
-        frozen: vec![(0..pt.frozen_occupied_orbitals).collect()],
-    };
-    let r = Reference::restricted(mol, reference, options)?;
-    gradient(mol, &r, options, &model, &[reference.orbital_energies.as_slice()])
 }

@@ -94,6 +94,14 @@ impl PackedThreeCenterIntegrals {
             .expect("validated packed RI tensor dimensions")
     }
 
+    /// Transfer the raw Coulomb integrals to a matrix with owned storage.
+    /// The (unordered AO pair, auxiliary) layout already has the desired
+    /// strides, so no second copy of this three-index array is needed.
+    pub(crate) fn into_pair_matrix(self) -> Array2<f64> {
+        let shape = self.pair_matrix().dim();
+        Array2::from_shape_vec(shape, self.values).expect("validated packed RI tensor dimensions")
+    }
+
     #[cfg(test)]
     fn set(&mut self, mu: usize, nu: usize, auxiliary: usize, value: f64) {
         let index = ao_pair_index(mu, nu) * self.number_of_auxiliaries + auxiliary;

@@ -10,6 +10,10 @@ use crate::numeric::krylov::{solve_with_pcg_and_gmres, KrylovOptions};
 use anyhow::{ensure, Context, Result};
 use ndarray::Array2;
 
+/// Above this number of orbital rotations the solver always applies the
+/// operator iteratively. A one-RHS XC grid can avoid the dense matrix too.
+pub(crate) const DENSE_ROTATION_LIMIT: usize = 1800;
+
 /// Largest absolute matrix element, propagating non-finite arithmetic as
 /// infinity so an invalid response can never masquerade as convergence.
 pub(super) fn maximum(x: &Array2<f64>) -> f64 {
@@ -151,7 +155,7 @@ pub(crate) fn solve(
         8 * (6 * dim * dim + (12 + extra + 6 * rayon::current_num_threads() as u128) * n * n);
     if (k.packed().is_some() || k.is_fitted())
         && !matches!(&k.xc, Some(super::ks::OrbitalKernel::Direct(_)))
-        && dim <= 1800
+        && r.nrot <= DENSE_ROTATION_LIMIT
         && dense_bytes <= k.budget.remaining_after(k.resident) as u128
     {
         let a = dense(r, k)?;

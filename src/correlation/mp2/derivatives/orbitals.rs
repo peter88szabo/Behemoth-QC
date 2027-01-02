@@ -34,6 +34,40 @@ pub(crate) trait Xc {
     ) -> Result<Option<Box<dyn Cubic + '_>>>;
 }
 
+/// Share one immutable quadrature between the orbital action and the
+/// subsequent fixed-density derivative, without copying cached AO planes.
+pub(crate) struct DirectXc(pub std::rc::Rc<dyn Xc>);
+
+impl crate::hamiltonian::hartree_fock::hessian::ks::OrbitalAction for DirectXc {
+    /// Add the XC part of the orbital Hessian in hartree. For an orbital
+    /// rotation X, delta P = w (C_v X C_o^t + c.c.) with w=2 for RKS and
+    /// w=1 in each UKS channel. The same f_xc as in the dense kernel acts
+    /// on this density. Project back in the solver's (a,i) rotation order.
+    fn apply(&self, r: &Reference, x: &[f64], out: &mut [f64]) -> Result<()> {
+        let delta: Vec<_> = r
+            .spins
+            .iter()
+            .map(|s| {
+                if s.map.is_empty() {
+                    return Mat::zeros((r.nao(), r.nao()));
+                }
+                let trial = s.amplitudes(x);
+                let half = r.l.matmul_views(s.virtuals(), trial.view());
+                let half = r.l.matmul_transpose_right_views(half.view(), s.occupied());
+                (&half + &half.t()) * r.weight()
+            })
+            .collect();
+        for (s, m) in r.spins.iter().zip(self.0.response(&delta)?) {
+            if !s.map.is_empty() {
+                let right = r.l.matmul_views(m.view(), s.occupied());
+                let block = r.l.matmul_views(s.virtuals().t(), right.view());
+                s.accumulate(block.view(), out);
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Output blocks at fixed reference and relaxed AO densities. Each
 /// first derivative is in hartree/bohr, with spin as the outer index.
 pub(crate) struct XcHessian<'a> {

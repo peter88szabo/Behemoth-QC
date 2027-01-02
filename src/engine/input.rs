@@ -384,7 +384,20 @@ impl Calculation {
                         "@{section} is inconsistent with {}",
                         job.method.name()
                     );
-                    allow(f, section, &["frozen_core"])?;
+                    if section == "double_hybrid" {
+                        // This controls PT2, independently of the SCF fit.
+                        // Preserve the difference between auto and explicit none.
+                        allow(f, section, &["frozen_core", "aux"])?;
+                        if let Some(value) = f.get("aux") {
+                            ensure!(
+                                c.correlation_basis.is_none(),
+                                "specify the PT2 basis once, using aux inside @double_hybrid"
+                            );
+                            c.correlation_basis = Some(value.clone());
+                        }
+                    } else {
+                        allow(f, section, &["frozen_core"])?;
+                    }
                     if let Some(value) = f.get("frozen_core") {
                         ensure!(frozen.is_none(), "duplicate frozen-core setting");
                         frozen = Some(value);

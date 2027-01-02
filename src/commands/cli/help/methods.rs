@@ -636,7 +636,9 @@ E = energy; G = analytical nuclear gradient.
   auxbasis to select the correlation fit on either reference.
   method = HF-RIJK MP2       fitted RHF, conventional MP2 integrals rebuilt after SCF
   method = HF-RIJK RI-MP2    fitted RHF and fitted MP2 correlation
-  Both RI-JK references support closed-shell single-point energies only.
+  Both RI-JK references support closed-shell energies and analytical gradients.
+  Choose the SCF fitting basis with jk_basis inside @scf. The top-level
+  auxbasis controls only RI-MP2. These two fits are independent.
   No CLI switch selects SCS/SOS scaling.
 
   FROZEN CORE in @mp2 (--mp2-frozen-core)
@@ -656,8 +658,13 @@ E = energy; G = analytical nuclear gradient.
 2. Correlation fitting
   RI-MP2 and RI-UMP2 select fitted correlation integrals.
   All four methods use conventional SCF by default. Closed-shell MP2
-  and RI-MP2 energies also accept an explicit HF-RIJK reference.
-  UHF, derivatives and relaxed MP2 densities require conventional J/K.
+  and RI-MP2 also accept HF-RIJK with todo = Energy or Gradient.
+  The analytical gradient differentiates the SCF fit and, for RI-MP2,
+  the separate correlation fit. HF-RIJK MP2 still needs conventional
+  Coulomb integrals for correlation. Ordinary molecular input also
+  supports analytical closed-shell Hessians on a fitted HF reference.
+  Use conventional UHF for RI-UMP2 and unrestricted gradients.
+  Use conventional J/K for the MP2 natural orbital driver.
   Select the correlation basis with auxbasis.
   Default correlation fit: <orbital-basis>-rifit, if that local file exists;
   aug-cc-pvxz-rifit are Weigend's aug-cc-pVXZ-RI sets.
@@ -790,9 +797,9 @@ mod tests {
         for method in [ElectronicMethod::Uhf, ElectronicMethod::Rohf] {
             assert_eq!(capability(method, 1, None, TwoElectronModel::Rijk), "E+G");
         }
-        // RI-JK fits the closed-shell reference for MP2 energies only.
+        // Restricted gradients include the derivative of the JK fit.
         for method in [ElectronicMethod::Mp2, ElectronicMethod::RiMp2] {
-            assert_eq!(capability(method, 1, None, TwoElectronModel::Rijk), "E");
+            assert_eq!(capability(method, 1, None, TwoElectronModel::Rijk), "E+G");
             assert_eq!(capability(method, 2, None, TwoElectronModel::Rijk), "--");
         }
         for method in [ElectronicMethod::Ump2, ElectronicMethod::RiUmp2] {

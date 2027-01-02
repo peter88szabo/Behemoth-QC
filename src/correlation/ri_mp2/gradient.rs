@@ -73,6 +73,7 @@ pub fn closed_shell_frozen_core_ri_mp2_gradient(
         mp2_options.denominator_tolerance,
         mp2_options.max_memory_mb,
     )?;
+    drop(integrals);
     let factor_and_amplitude_seconds = pair_start.elapsed().as_secs_f64();
 
     let gradient_start = Instant::now();
@@ -134,7 +135,31 @@ pub fn closed_shell_frozen_core_ri_mp2_gradient(
     let separable_two_electron_derivative_seconds = separable_start.elapsed().as_secs_f64();
 
     let adjoint_start = Instant::now();
-    let adjoints = pairs.fitted_integral_adjoints(reference, &metric, mp2_options.max_memory_mb)?;
+    // Keep the scalar diagnostics. The integral adjoint consumes the
+    // doubles, releasing them before it back-transforms the RI weights.
+    let nactive = pairs.active_occupied_orbitals();
+    let nvir = pairs.virtual_orbitals();
+    let mp2 = Mp2Result {
+        reference_energy: reference.total_energy,
+        opposite_spin_correlation_energy: pairs.opposite_spin_energy(),
+        same_spin_correlation_energy: pairs.same_spin_energy(),
+        correlation_energy: pairs.correlation_energy(),
+        total_energy: reference.total_energy + pairs.correlation_energy(),
+        frozen_occupied_orbitals: pairs.frozen_occupied_mos().len(),
+        correlated_occupied_orbitals: nactive,
+        virtual_orbitals: nvir,
+        excitation_terms: nactive
+            .saturating_mul(nactive)
+            .saturating_mul(nvir)
+            .saturating_mul(nvir),
+        smallest_denominator: pairs.smallest_denominator(),
+        integral_transformation_seconds: pairs.transformation_seconds(),
+        energy_evaluation_seconds: pairs.amplitude_formation_seconds(),
+        wall_time_seconds: factor_and_amplitude_seconds,
+    };
+    let adjoints =
+        pairs.into_fitted_integral_adjoints(reference, &metric, mp2_options.max_memory_mb)?;
+    drop(metric);
     let fitted_adjoint_seconds = adjoint_start.elapsed().as_secs_f64();
     let fitted_start = Instant::now();
     let fitted = contract_ri_coulomb_derivatives(
@@ -166,26 +191,6 @@ pub fn closed_shell_frozen_core_ri_mp2_gradient(
     let gradient_seconds = gradient_start.elapsed().as_secs_f64();
     let rhf_plus_gradient_seconds =
         reference.wall_time_seconds + calculation_start.elapsed().as_secs_f64();
-    let nactive = pairs.active_occupied_orbitals();
-    let nvir = pairs.virtual_orbitals();
-    let mp2 = Mp2Result {
-        reference_energy: reference.total_energy,
-        opposite_spin_correlation_energy: pairs.opposite_spin_energy(),
-        same_spin_correlation_energy: pairs.same_spin_energy(),
-        correlation_energy: pairs.correlation_energy(),
-        total_energy: reference.total_energy + pairs.correlation_energy(),
-        frozen_occupied_orbitals: pairs.frozen_occupied_mos().len(),
-        correlated_occupied_orbitals: nactive,
-        virtual_orbitals: nvir,
-        excitation_terms: nactive
-            .saturating_mul(nactive)
-            .saturating_mul(nvir)
-            .saturating_mul(nvir),
-        smallest_denominator: pairs.smallest_denominator(),
-        integral_transformation_seconds: pairs.transformation_seconds(),
-        energy_evaluation_seconds: pairs.amplitude_formation_seconds(),
-        wall_time_seconds: factor_and_amplitude_seconds,
-    };
     intermediates.timings.two_electron_coefficient_seconds = fitted_adjoint_seconds;
     intermediates.timings.one_electron_derivative_seconds = one_electron_derivative_seconds;
     intermediates.timings.two_electron_derivative_seconds =
@@ -206,7 +211,7 @@ pub fn closed_shell_frozen_core_ri_mp2_gradient(
         z_relative_residual: intermediates.z_report.relative_residual,
         z_maximum_residual: intermediates.z_report.maximum_residual,
         z_used_gmres_fallback: intermediates.z_report.used_gmres_fallback,
-        relaxed_density: intermediates.delta.clone(),
+        relaxed_density: intermediates.delta,
         timings: intermediates.timings.clone(),
     };
     let timings = RiMp2GradientTimings {

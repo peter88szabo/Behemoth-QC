@@ -18,8 +18,6 @@ use super::orbital_spaces::FrozenCoreOrbitalSpaces;
 
 /// Selected MP2 integrals and amplitudes in compact local orbital spaces.
 pub(crate) struct FrozenCoreGradientPairs {
-    /// Chemists-notation integrals K(i,a,j,b) over active occupied orbitals.
-    kvv: Array4<f64>,
     /// Mixed integrals Kvo(i,j,a,I) = (i a|I j), with I all occupied.
     kvo: Array4<f64>,
     /// Core-containing integrals Kca(K,a,j,b) = (K a|j b).
@@ -103,6 +101,7 @@ impl FrozenCoreGradientPairs {
             }
         }
 
+        drop(raw_kvo);
         // This block is absent from a frozen-core energy calculation but is
         // indispensable for the core--active occupied density P(K,i).
         let core_active = transform_ao_eri_block_with_memory(
@@ -166,7 +165,6 @@ impl FrozenCoreGradientPairs {
         let amplitude_formation_seconds = amplitude_start.elapsed().as_secs_f64();
 
         Ok(Self {
-            kvv,
             kvo,
             core_active,
             amplitudes,

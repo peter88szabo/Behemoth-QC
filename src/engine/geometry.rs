@@ -16,6 +16,38 @@ impl Calculation {
         options
     }
 
+    /// Match the native double-hybrid reference for energy, gradients,
+    /// Hessians and output metadata. Only change the automatic JK choice.
+    /// A named JK fit or a change to the correlation fit must be respected
+    /// independently. Keep other methods on their original basis policies.
+    pub(super) fn reference_jk_options(&self, m: &Molecule) -> RiJkOptions {
+        if !matches!(self.method, Method::DoubleHybrid(_))
+            || self
+                .control
+                .jk_basis
+                .as_deref()
+                .is_some_and(|b| !b.eq_ignore_ascii_case("auto"))
+        {
+            return self.jk_options();
+        }
+        let mut automatic = RiJkOptions::default();
+        if let Some(first) = m.atom.first() {
+            let preferred = RiJkOptions::preferred_basis(&first.basis.name);
+            if preferred != automatic.auxiliary_basis_name
+                && m.atom
+                    .iter()
+                    .all(|atom| RiJkOptions::preferred_basis(&atom.basis.name) == preferred)
+                && crate::utils::read_basis::auxiliary_covers(
+                    preferred,
+                    m.atom.iter().map(|atom| atom.element.as_str()),
+                )
+            {
+                automatic.auxiliary_basis_name = preferred.to_owned();
+            }
+        }
+        automatic
+    }
+
     /// Check the request independently of the executable. This also resolves
     /// basis entries, charge, spin and the embedded scalar core potentials.
     pub fn validate(&self) -> Result<()> {
@@ -171,7 +203,7 @@ impl Calculation {
             );
         }
         if self.fitted() {
-            let name = self.jk_options().auxiliary_basis_name;
+            let name = self.reference_jk_options(&m).auxiliary_basis_name;
             crate::basis::require_fit(
                 &name,
                 "JK fitting",

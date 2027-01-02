@@ -43,7 +43,6 @@ pub struct DoubleHybridReference {
     settings: RksOptions,
     pt: DoubleHybridOptions,
     auxiliary: Option<String>,
-    pairs: Option<crate::molecule_integrals::PackedAoEri>,
     corrections: MolecularCorrectionOptions,
 }
 
@@ -103,14 +102,7 @@ impl DoubleHybridReference {
         } else {
             DoubleHybridScf::Restricted(driver::rks(mol, method, &settings)?)
         };
-        let pairs = match &scf {
-            DoubleHybridScf::Restricted(s) => {
-                driver::pair_tensor(mol, s, &settings, auxiliary.as_deref())?
-            }
-            DoubleHybridScf::Unrestricted(_) => None,
-        };
         Ok(Self {
-            pairs,
             auxiliary,
             method,
             scf,
@@ -129,7 +121,12 @@ impl DoubleHybridReference {
     /// Match the chosen Hamiltonian and density-grid topology and build
     /// the independent noncanonical amplitude spaces. A paired frozen
     /// orbital remains in the occupied response of its parent spin.
-    fn prepare(&self, mol: &Molecule, hessian: bool) -> Result<Plan<'_>> {
+    fn prepare<'a>(
+        &'a self,
+        mol: &Molecule,
+        hessian: bool,
+        pairs: Option<&'a crate::molecule_integrals::PackedAoEri>,
+    ) -> Result<Plan<'a>> {
         let method = self.method;
         let o = &self.settings;
         let ax = method.exact_exchange();
@@ -142,7 +139,7 @@ impl DoubleHybridReference {
                     .frozen_core
                     .frozen_occupied(mol, s.occupied_orbitals)?;
                 (
-                    Pt2Grid::restricted(
+                    Pt2Grid::restricted_for_pt2(
                         mol,
                         o,
                         s,
@@ -151,6 +148,8 @@ impl DoubleHybridReference {
                         method.range_separation(),
                         gga,
                         hessian,
+                        true,
+                        pairs,
                     )?,
                     frozen,
                     vec![s.orbital_energies.as_slice()],
@@ -204,9 +203,6 @@ impl DoubleHybridReference {
             }
         }
         reference.energy += geometry.energy;
-        if let Some(pairs) = &self.pairs {
-            reference.packed = Some(pairs);
-        }
         use crate::correlation::dft::DftTwoElectronMode;
         use crate::hamiltonian::hartree_fock::HartreeFockTwoElectronMode;
         let options = RhfOptions {
@@ -233,7 +229,7 @@ impl DoubleHybridReference {
             memory: o.max_memory_mb,
             frozen: vec![(0..count).collect(); energies.len()],
             auxiliary: self.auxiliary.clone(),
-            xc: Some(Box::new(grid)),
+            xc: Some(std::rc::Rc::new(grid)),
         };
         Ok(Plan {
             reference,
@@ -247,7 +243,10 @@ impl DoubleHybridReference {
     /// Total energy (hartree), positive energy derivative (Eh/bohr) and
     /// relaxed AO density. The geometry term has no electronic response.
     pub fn gradient(&self, mol: &mut Molecule) -> Result<Pt2Gradient> {
-        let p = self.prepare(mol, false)?;
+        // An exact PT2 correction on RI-JK needs bare integrals only
+        // during the forward transformation. The first-derivative driver
+        // releases them before constructing the packed ERI adjoint.
+        let p = self.prepare(mol, false, None)?;
         let mut g = derivatives::gradient(mol, &p.reference, &p.options, &p.model, &p.energies)?;
         ensure!(
             g.gradient.len() == p.geometry.gradient.len(),
@@ -269,7 +268,16 @@ impl DoubleHybridReference {
     /// An independent comparison with the correction energy and gradient
     /// precedes the addition of any D3, D4, CHG or gCP force constants.
     pub fn hessian(&self, mol: &mut Molecule) -> Result<Pt2Hessian> {
-        let p = self.prepare(mol, true)?;
+        // A Hessian, in contrast, reuses the same potential for every
+        // displacement. Keep its independent bare operator through the
+        // last response, and account for it before preparing the XC grid.
+        let pairs = match &self.scf {
+            DoubleHybridScf::Restricted(s) => {
+                driver::pair_tensor(mol, s, &self.settings, self.auxiliary.as_deref())?
+            }
+            DoubleHybridScf::Unrestricted(_) => None,
+        };
+        let p = self.prepare(mol, true, pairs.as_ref())?;
         let mut h = derivatives::hessian(mol, &p.reference, &p.options, &p.model, &p.energies)?;
         if let Some(extra) =
             crate::dispersion::hessian::checked(mol, &self.corrections, &p.geometry)?
@@ -290,6 +298,42 @@ impl DoubleHybridReference {
         }
         Ok(h)
     }
+}
+
+/// Check the matrix-free action used on large molecules against the
+/// full orbital Hessian on the same quadrature. Use a nonsymmetric
+/// rotation vector to exercise both spin blocks and their cross terms.
+#[cfg(all(test, feature = "libxc"))]
+#[test]
+fn direct_xc_action_matches_dense_orbital_kernel() -> Result<()> {
+    use crate::hamiltonian::hartree_fock::hessian::ks::OrbitalAction;
+    for open in [false, true] {
+        let mut mol = super::derivative_tests::molecule(open, "6-31g", 0, 0.);
+        let reference = DoubleHybridReference::new_with_aux(
+            &mut mol,
+            DoubleHybridMethod::B2Plyp,
+            &super::tests::scf(),
+            &DoubleHybridOptions::default(),
+            open,
+            None,
+        )?;
+        let plan = reference.prepare(&mol, false, None)?;
+        let r = &plan.reference;
+        let xc = plan.model.xc.unwrap();
+        let dense = xc.orbital(r)?;
+        let x = ndarray::Array1::from_shape_fn(r.nrot, |i| ((i + 1) as f64).sin());
+        let expected = dense.dot(&x);
+        let mut out = vec![0.25; r.nrot];
+        derivatives::DirectXc(xc).apply(r, x.as_slice().unwrap(), &mut out)?;
+        for (i, (&a, &b)) in expected.iter().zip(&out).enumerate() {
+            assert!(
+                (a + 0.25 - b).abs() < 2e-11,
+                "spin={open}, rotation={i}, {a} vs {}",
+                b - 0.25
+            );
+        }
+    }
+    Ok(())
 }
 
 /// Converge a restricted weighted hybrid and return the complete

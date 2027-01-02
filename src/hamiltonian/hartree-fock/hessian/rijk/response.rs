@@ -4,9 +4,11 @@
 //! response spaces can apply the signed AO kernel without four-centre ERIs.
 
 use super::{pair, Reference};
+use crate::numeric::blas_threads::SingleThreadedBlas;
 use crate::numeric::linalg::{Backend, LinAlg};
 use anyhow::Result;
 use ndarray::{Array2, ArrayView1};
+use rayon::prelude::*;
 
 /// Rows are unique AO pairs, columns run over retained metric directions.
 pub(crate) struct Fitted {
@@ -27,7 +29,10 @@ impl Fitted {
 
     /// Apply J(sum_s dD_s)-a_x K(dD_s)/w to arbitrary symmetric signed
     /// perturbations. Pure functionals require just two packed products.
-    pub fn response(&self, p: &[Array2<f64>]) -> Result<Vec<Array2<f64>>> {
+    /// Extra exchange workers may only use unreserved bytes. One AO
+    /// contribution per spin and a bounded set of products per worker
+    /// suffice, independent of the number of auxiliary functions.
+    pub fn response(&self, p: &[Array2<f64>], available: usize) -> Result<Vec<Array2<f64>>> {
         let l = LinAlg::new(Backend::Auto)?;
         let n = p[0].nrows();
         let mut d = Array2::zeros((1, pair(n, 0)));
@@ -49,11 +54,38 @@ impl Fitted {
             } else {
                 -fraction
             };
-            for col in factors.columns() {
-                let b = unpack(n, col);
-                for (g, s) in out.iter_mut().zip(p) {
-                    let k = l.matmul(&l.matmul(&b, s), &b);
-                    g.scaled_add(weight, &k);
+            let count = factors.ncols();
+            let worker_bytes = (6 + p.len()) * n * n * 8;
+            let workers = rayon::current_num_threads()
+                .min(count)
+                .min(available / worker_bytes.max(1));
+            let accumulate = |cols: std::ops::Range<usize>, dest: &mut [Array2<f64>]| {
+                for q in cols {
+                    let b = unpack(n, factors.column(q));
+                    for (g, s) in dest.iter_mut().zip(p) {
+                        let k = l.matmul(&l.matmul(&b, s), &b);
+                        g.scaled_add(weight, &k);
+                    }
+                }
+            };
+            if workers < 2 || n < 80 {
+                accumulate(0..count, &mut out);
+                continue;
+            }
+            // Disjoint metric directions give independent B_q D B_q
+            // products. Merge contiguous ranges in a deterministic order.
+            let _guard = SingleThreadedBlas::acquire();
+            let blocks: Vec<_> = (0..workers)
+                .into_par_iter()
+                .map(|w| {
+                    let mut local = vec![Array2::zeros((n, n)); p.len()];
+                    accumulate(w * count / workers..(w + 1) * count / workers, &mut local);
+                    local
+                })
+                .collect();
+            for block in blocks {
+                for (g, k) in out.iter_mut().zip(block) {
+                    *g += &k;
                 }
             }
         }

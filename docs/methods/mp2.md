@@ -13,6 +13,38 @@ Second-order Møller–Plesset perturbation theory adds a correlation energy to 
 
 All four routes support energies, analytical gradients and Hessians. For an open shell use UHF and [check the reference spin](uccsd-t.md#choosing-the-reference). This MP2 driver has no ROHF route.
 
+## Using an RI-JK reference
+
+For closed shells, select the SCF and MP2 fits independently. The following
+choices use the same frozen-core rule. Ordinary molecular inputs support
+energies, analytical gradients and analytical Hessians for all four choices.
+
+| Method line | HF Coulomb and exchange | MP2 pair integrals |
+|---|---|---|
+| `method = HF MP2` | Conventional | Conventional |
+| `method = HF RI-MP2` | Conventional | Fitted |
+| `method = HF-RIJK MP2` | Fitted | Conventional |
+| `method = HF-RIJK RI-MP2` | Fitted | Fitted |
+
+The [acetone energy input](../../examples/pt2/acetone_rijk_ri_mp2.inp)
+uses both fits. Set `todo = Gradient` for the analytical nuclear gradient.
+In that calculation the derivative includes the response of the fitted
+HF orbitals and the derivatives of both fitting metrics. The top-level
+`auxbasis` sets the MP2 basis. Use `jk_basis` in `@scf` for the HF basis.
+
+For `HF-RIJK MP2`, conventional perturbation theory still requires a
+four-centre integral build after SCF. The gradient releases the temporary
+integrals before allocating their packed derivative. Switching to
+`HF-RIJK RI-MP2` also removes the four-centre build from the perturbative
+step. Set `memory` to the **total** budget in MiB. The program accounts for
+the resident integrals and work arrays.
+
+Use conventional UHF for RI-UMP2 and for unrestricted gradients. For
+[double hybrids](double-hybrids.md#using-ri-for-double-hybrids), RI-PT2
+is automatic and the correlation fit is controlled in `@double_hybrid`.
+
+**[Phenylalanine timings and gradient checks](../benchmarks/pt2-gradients.md)** · **[One-, four- and eight-core scaling](../benchmarks/scaling.md#behemoth-single-points-and-analytical-gradients)**
+
 ## Frequencies of water
 
 ```text

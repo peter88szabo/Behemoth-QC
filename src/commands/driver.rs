@@ -3325,6 +3325,15 @@ fn run_mp2(mol: &mut Molecule, cli: &Cli) -> Result<()> {
     require_closed_shell_reference(cli, "mp2")?;
     let rhf_options = rhf_options_from_cli(cli);
     let mut rhf = restricted_hartree_fock(mol, &rhf_options)?;
+    // Freeze orbitals only in the PT2 pair space. All occupied orbitals
+    // participate in the SCF solution and its response.
+    let frozen = cli.mp2_frozen_core.frozen_occupied(mol, rhf.occupied_orbitals)?;
+    records::scf(rhf.total_energy, rhf.iterations, None);
+    records::correlation(frozen, None);
+    cli::pt2::print_frozen_core("MP2", frozen, cli.mp2_frozen_core);
+    if cli.gradient && cli.two_electron == TwoElectronChoice::Rijk {
+        return cli::pt2::fitted_reference_gradient(mol, cli, &rhf, &rhf_options, frozen, None);
+    }
     // The energy-only fitted path changes the reference but retains the
     // conventional MP2 (ia|jb) numerator and fitted orbital denominators.
     let max_memory_mb = if cli.two_electron == TwoElectronChoice::Rijk {
@@ -3336,21 +3345,11 @@ fn run_mp2(mol: &mut Molecule, cli: &Cli) -> Result<()> {
     } else {
         rhf_options.max_memory_mb
     };
-    // Frozen core by default, as RI-MP2 already does and as every other
-    // quantum chemistry code does. All-electron MP2 is not merely expensive:
-    // correlating the core needs core-correlating basis functions (cc-pCVXZ
-    // and relatives) that an ordinary valence set does not contain, so an
-    // all-electron default in a def2-TZVP calculation yields a number that
-    // looks like a result and is not one.
-    let frozen = cli.mp2_frozen_core.frozen_occupied(mol, rhf.occupied_orbitals)?;
-    records::scf(rhf.total_energy, rhf.iterations, None);
-    records::correlation(frozen, None);
     let mp2_options = Mp2Options {
         frozen_occupied_orbitals: frozen,
         max_memory_mb,
         ..Mp2Options::default()
     };
-    cli::pt2::print_frozen_core("MP2", frozen, cli.mp2_frozen_core);
 
     if cli.gradient {
         let gradient_options = Mp2GradientOptions::default();
@@ -3543,6 +3542,12 @@ fn run_ri_mp2(mol: &mut Molecule, cli: &Cli) -> Result<()> {
     records::scf(rhf.total_energy, rhf.iterations, None);
     records::correlation(frozen, Some(&ri_mp2_options.auxiliary_basis));
     cli::pt2::print_frozen_core("RI-MP2", frozen, cli.mp2_frozen_core);
+
+    if cli.gradient && cli.two_electron == TwoElectronChoice::Rijk {
+        return cli::pt2::fitted_reference_gradient(
+            mol, cli, &rhf, &rhf_options, frozen, Some(&ri_mp2_options),
+        );
+    }
 
     if cli.gradient {
         let gradient_options = Mp2GradientOptions::default();

@@ -300,19 +300,9 @@ fn build_shared_y_and_overlap_integrals(
     // Hattig, Hellweg, and Kohn, Phys. Chem. Chem. Phys. 8, 1159 (2006),
     // DOI 10.1039/B515355G, Eqs. 19 and 20, express these generalized-Fock
     // terms through Y and B factors. First form
-    // R(i,a,Q) = sum(j,b) Tbar(i,j,a,b) B(j,b,Q) by one matrix product.
+    // R(i,a,Q) = sum(j,b) Tbar(i,j,a,b) B(j,b,Q) in row tiles.
     let pair_count = nactive * nvir;
-    let mut tbar_matrix = Array2::<f64>::zeros((pair_count, pair_count));
-    for i in 0..nactive {
-        for j in 0..nactive {
-            for a in 0..nvir {
-                for b in 0..nvir {
-                    tbar_matrix[(i * nvir + a, j * nvir + b)] = pairs.tbar(i, j, a, b);
-                }
-            }
-        }
-    }
-    let r = linalg.matmul(&tbar_matrix, pairs.active_ov_factors());
+    let r = pairs.contract_amplitudes(linalg, pairs.active_ov_factors(), false);
     debug_assert_eq!(r.dim(), (pair_count, naux));
 
     // Contracting R with B(i,p,Q) and B(a,p,Q) produces the two mixed fitted

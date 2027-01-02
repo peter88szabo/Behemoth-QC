@@ -18,8 +18,6 @@ use super::options::Mp2Options;
 /// Integral and amplitude blocks required by the conventional MP2 gradient.
 #[derive(Debug)]
 pub(crate) struct Mp2PairStore {
-    /// Integral block K(i,j,a,b) = (i a | j b).
-    kvv: Array4<f64>,
     /// Mixed block Kvo(i,j,a,k) = (i a | k j).
     kvo: Array4<f64>,
     /// Canonical MP2 amplitude T(i,j,a,b).
@@ -94,6 +92,7 @@ impl Mp2PairStore {
             }
         }
 
+        drop(raw_kvo);
         let transformation_seconds = transformation_start.elapsed().as_secs_f64();
         let mut result = Self::from_transformed_blocks(
             kvv,
@@ -197,7 +196,6 @@ impl Mp2PairStore {
         }
 
         Ok(Self {
-            kvv,
             kvo,
             amplitudes,
             spin_adapted_amplitudes,
@@ -257,11 +255,6 @@ impl Mp2PairStore {
     /// Mixed integral block Kvo(i,j,a,k) in the same occupied-pair layout.
     pub(crate) fn kvo_block(&self) -> &Array4<f64> {
         &self.kvo
-    }
-
-    #[inline]
-    pub(crate) fn k(&self, i: usize, j: usize, a: usize, b: usize) -> f64 {
-        self.kvv[(i, a, j, b)]
     }
 
     #[inline]

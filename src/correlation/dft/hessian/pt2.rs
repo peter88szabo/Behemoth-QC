@@ -231,6 +231,25 @@ impl Pt2Grid {
         xc: WeightedGga,
         hessian: bool,
     ) -> Result<(Reference<'a>, Self)> {
+        Self::restricted_for_pt2(mol, o, scf, f, ax, range, xc, hessian, false, None)
+    }
+
+    /// Only the ground-state gradient uses a single adjoint and can
+    /// discard dense orbital panels. An independent conventional PT2
+    /// tensor on RI-JK must count against the budget before caching AOs.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn restricted_for_pt2<'a>(
+        mol: &Molecule,
+        o: &RksOptions,
+        scf: &'a RksResult,
+        f: &impl GgaFunctional,
+        ax: f64,
+        range: Option<crate::integrals::range_separated::CoulombKernel>,
+        xc: WeightedGga,
+        hessian: bool,
+        single_rhs: bool,
+        pairs: Option<&'a crate::molecule_integrals::PackedAoEri>,
+    ) -> Result<(Reference<'a>, Self)> {
         ensure!(
             scf.converged
                 && scf.basis_representation == o.basis_representation
@@ -249,6 +268,10 @@ impl Pt2Grid {
             "double-hybrid RKS grid has changed"
         );
         let mut r = orbital_response::restricted(mol, scf)?;
+        r.packed = pairs.or(r.packed);
+        let direct = single_rhs
+            && !hessian
+            && r.nrot > crate::hamiltonian::hartree_fock::hessian::solve::DENSE_ROTATION_LIMIT;
         let data = Self::new::<false>(
             mol,
             o,
@@ -257,7 +280,7 @@ impl Pt2Grid {
             ResponseXc::Gga(xc),
             scf.xc_energy,
             hessian,
-            false,
+            direct,
         )?;
         Ok((r, data))
     }
@@ -296,6 +319,8 @@ impl Pt2Grid {
             "double-hybrid UKS grid has changed"
         );
         let mut r = orbital_response::unrestricted(mol, scf)?;
+        let direct = !hessian
+            && r.nrot > crate::hamiltonian::hartree_fock::hessian::solve::DENSE_ROTATION_LIMIT;
         let data = Self::new::<false>(
             mol,
             o,
@@ -304,7 +329,7 @@ impl Pt2Grid {
             ResponseXc::Gga(xc),
             scf.xc_energy,
             hessian,
-            false,
+            direct,
         )?;
         Ok((r, data))
     }
@@ -398,7 +423,14 @@ impl Pt2Grid {
                 }
                 + 2048);
         let cap = MemoryBudget::from_megabytes(o.max_memory_mb)?.max_bytes() as u128;
-        let packed = if EXCITED && r.packed.is_none() {
+        // A fitted JK response with RI correlation uses no conventional
+        // tensor. Borrowed tensors, including separate exact PT2 integrals,
+        // still limit the workers. PT2 charges them once in its own plan.
+        let fitted = matches!(
+            o.two_electron_mode,
+            super::super::DftTwoElectronMode::Rijk(_)
+        );
+        let packed = if (EXCITED || fitted) && r.packed.is_none() {
             0
         } else {
             packed_eri_bytes(r.nao()).unwrap_or(usize::MAX) as u128

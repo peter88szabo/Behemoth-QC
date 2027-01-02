@@ -212,7 +212,7 @@ impl<'a> Kernel<'a> {
     /// the second spin, including for a signed transition density.
     fn full_range_response(&mut self, p: &[Array2<f64>]) -> Result<Vec<Array2<f64>>> {
         if let Source::Fitted(fit) = &self.source {
-            return fit.response(p);
+            return fit.response(p, self.budget.remaining_after(self.resident));
         }
         if let Some(eri) = self.packed() {
             return if p.len() == 1 {

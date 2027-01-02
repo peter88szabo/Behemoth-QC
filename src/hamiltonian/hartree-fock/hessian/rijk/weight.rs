@@ -307,6 +307,10 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
     ) -> Result<[[Vec<Mat>; 4]; S]> {
         let (n, m, nc) = (self.n, ri.metric.dimension(), h.nrows());
         let rank = ri.metric.rank();
+        if nc == 0 && rank == m {
+            self.full_rank_gradient(mol, ri, available, gradient)?;
+            return Ok(std::array::from_fn(|_| std::array::from_fn(|_| Vec::new())));
+        }
         let rows = if self.k == 0. { 3 } else { pair(n, 0) };
         let co = occupied.filter(|c| nc != 0 && self.can_project(c.view()));
         let history_rows = co.map_or(rows, |c| 2 + n * c.ncols());
@@ -394,6 +398,91 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
             sp.complete(h);
         }
         Ok(first)
+    }
+
+    /// Full-rank first derivative of the fitted reference, in Eh/bohr.
+    /// The caller already owns and budgets A. Overwrite one local copy
+    /// with U=A V^-1, then retire it as soon as the metric adjoint is
+    /// complete. No nuclear history or second derivative panels are live.
+    /// Rank-truncated metrics stay on the spectral path above, since the
+    /// retained eigenspace itself moves with the nuclei.
+    fn full_rank_gradient(
+        &self,
+        mol: &Molecule,
+        ri: Domain<'_>,
+        available: usize,
+        g: &mut [[f64; 3]],
+    ) -> Result<()> {
+        let p = pair(self.n, 0);
+        let m = ri.metric.dimension();
+        ensure!(
+            ri.rows.dim() == (p, m),
+            "fitting domain changed in analytical gradient"
+        );
+        ri.metric.validate_derivative_domain()?;
+        // U, W U, a possible spectral transform and one scratch panel.
+        // Coulomb-only work reduces U to three rows, but bar(A) is full.
+        let rows = if self.k == 0. { 3 } else { p };
+        let bytes = 8
+            * ((p as u128 + 3 * rows as u128) * m as u128
+                + 8 * (m as u128).pow(2)
+                + (30 * S as u128 + 8 * rayon::current_num_threads() as u128)
+                    * (self.n as u128).pow(2));
+        ensure!(
+            bytes <= available as u128,
+            "fitted gradient needs {:.1} MiB in addition to response storage, {:.1} MiB left",
+            bytes as f64 / 1048576.,
+            available as f64 / 1048576.
+        );
+        let a = if self.k == 0. {
+            self.j.dot(&ri.rows)
+        } else {
+            ri.rows.to_owned()
+        };
+        let u = ri.metric.apply_inverse_right_owned(a)?;
+        let mut bar = self.apply(&u);
+        let vbar = u.t().dot(&bar) * (-0.5);
+        drop(u);
+        if self.k == 0. {
+            bar = self.j.t().dot(&bar);
+        }
+        if ri.kernel == CoulombKernel::Full {
+            // The analytic Coulomb driver streams first derivatives
+            // in parallel. Differentiate exactly the screened primal
+            // by imposing the identical fixed Schwarz mask on its dual.
+            if let Some(mask) = ri.mask {
+                ensure!(
+                    mask.pair_active.len() == p,
+                    "RI-JK pair mask dimensions differ"
+                );
+                for (mut row, &active) in bar.rows_mut().into_iter().zip(&mask.pair_active) {
+                    if !active {
+                        row.fill(0.);
+                    }
+                }
+            }
+            let result =
+                crate::integrals::ri_three_center_gradient::contract_ri_coulomb_derivatives(
+                    mol,
+                    ri.aux,
+                    ri.aux.representation(),
+                    &bar,
+                    &vbar,
+                )?;
+            for ((v, b), m) in g
+                .iter_mut()
+                .flatten()
+                .zip(result.three_center.into_iter().flatten())
+                .zip(result.metric.into_iter().flatten())
+            {
+                *v += b + m;
+            }
+        } else {
+            // Complementary erf and erfc exchange must retain their
+            // respective radial kernels in both integral derivatives.
+            ri.contract(mol, self.n, &bar, &vbar, g, &mut Mat::zeros((0, 0)))?;
+        }
+        Ok(())
     }
 }
 

@@ -3,14 +3,14 @@
 use std::time::Instant;
 
 use anyhow::{bail, Result};
-use ndarray::{s, Array2, Array4};
+use ndarray::{s, Array2, Array4, Axis};
 use rayon::prelude::*;
 
 use crate::correlation::mp2::frozen_core::FrozenCoreOrbitalSpaces;
 use crate::hamiltonian::hartree_fock::RhfResult;
 use crate::integrals::ri_three_center::PackedThreeCenterIntegrals;
 use crate::numeric::linalg::{Backend, LinAlg};
-use crate::numeric::memory::{array_bytes, MemoryBudget};
+use crate::numeric::memory::{packed_eri_bytes, MemoryBudget};
 
 use super::factors::{transform_retained_ao_index, transform_three_center_left_to_ao};
 use super::metric::CoulombMetricFactor;
@@ -79,22 +79,27 @@ impl RiGradientPairs {
             &all_mos,
             max_memory_mb,
         )?;
-        let whitened_mo_ao = metric.whiten_rows(&raw_mo_ao)?;
-        let whitened_mo_virtual = transform_retained_ao_index(
-            &whitened_mo_ao,
-            nmo,
+        // Only the *half* transform is needed for all MOs in the
+        // overlap source. Both fully transformed blocks have an occupied
+        // left leg. Never construct or copy a (virtual,virtual,Q) table.
+        let raw_mo_virtual = transform_retained_ao_index(
+            raw_mo_ao.slice(s![..nocc * nao, ..]),
+            nocc,
             &reference.molecular_orbitals,
             spaces.active_virtual(),
         )?;
-        let raw_mo_virtual = transform_retained_ao_index(
-            &raw_mo_ao,
-            nmo,
+        // The raw occupied-virtual rows are now separate. Whiten the
+        // large (all MO,AO,Q) panel in its original allocation.
+        let whitened_mo_ao = metric.whiten_rows_owned(raw_mo_ao)?;
+        let whitened_mo_virtual = transform_retained_ao_index(
+            whitened_mo_ao.slice(s![..nocc * nao, ..]),
+            nocc,
             &reference.molecular_orbitals,
             spaces.active_virtual(),
         )?;
         let whitened_mo_active_occupied = transform_retained_ao_index(
-            &whitened_mo_ao,
-            nmo,
+            whitened_mo_ao.slice(s![..nocc * nao, ..]),
+            nocc,
             &reference.molecular_orbitals,
             spaces.active_occupied(),
         )?;
@@ -113,21 +118,8 @@ impl RiGradientPairs {
             }
         }
 
+        drop(raw_mo_virtual);
         let linalg = LinAlg::new(Backend::Auto)?;
-        let mut kvv = Array4::<f64>::zeros((nactive, nvir, nactive, nvir));
-        for i in 0..nactive {
-            let factors_i = active_ov_factors.slice(s![i * nvir..(i + 1) * nvir, ..]);
-            for j in 0..nactive {
-                let factors_j = active_ov_factors.slice(s![j * nvir..(j + 1) * nvir, ..]);
-                let pair = linalg.matmul_transpose_right_views(factors_i.view(), factors_j.view());
-                for a in 0..nvir {
-                    for b in 0..nvir {
-                        kvv[(i, a, j, b)] = pair[(a, b)];
-                    }
-                }
-            }
-        }
-
         let mut kvo = Array4::<f64>::zeros((nactive, nactive, nvir, nocc));
         for i in 0..nactive {
             for j in 0..nactive {
@@ -153,14 +145,22 @@ impl RiGradientPairs {
                 }
             }
         }
+        drop((whitened_mo_virtual, whitened_mo_active_occupied));
         let transformation_seconds = transformation_start.elapsed().as_secs_f64();
 
         let amplitude_start = Instant::now();
         let mut amplitudes = Array4::<f64>::zeros((nactive, nactive, nvir, nvir));
         let mut spin_adapted_amplitudes = amplitudes.clone();
         let mut smallest_denominator = f64::INFINITY;
+        let mut opposite_spin_energy = 0.0;
+        let mut same_spin_energy = 0.0;
         for (i, &i_mo) in spaces.active_occupied().iter().enumerate() {
+            let left = active_ov_factors.slice(s![i * nvir..(i + 1) * nvir, ..]);
             for (j, &j_mo) in spaces.active_occupied().iter().enumerate() {
+                // Form one (ia|jb) block and use it immediately. Exchanging
+                // a and b does not change the occupied pair or denominator.
+                let right = active_ov_factors.slice(s![j * nvir..(j + 1) * nvir, ..]);
+                let pair = linalg.matmul_transpose_right_views(left, right);
                 for (a, &a_mo) in spaces.active_virtual().iter().enumerate() {
                     for (b, &b_mo) in spaces.active_virtual().iter().enumerate() {
                         let denominator = reference.orbital_energies[i_mo]
@@ -179,21 +179,15 @@ impl RiGradientPairs {
                             );
                         }
                         smallest_denominator = smallest_denominator.min(magnitude);
-                        amplitudes[(i, j, a, b)] = kvv[(i, a, j, b)] / denominator;
+                        amplitudes[(i, j, a, b)] = pair[(a, b)] / denominator;
                     }
                 }
-            }
-        }
-        let mut opposite_spin_energy = 0.0;
-        let mut same_spin_energy = 0.0;
-        for i in 0..nactive {
-            for j in 0..nactive {
                 for a in 0..nvir {
                     for b in 0..nvir {
                         let t = amplitudes[(i, j, a, b)];
                         let exchanged = amplitudes[(i, j, b, a)];
                         spin_adapted_amplitudes[(i, j, a, b)] = 2.0 * t - exchanged;
-                        let integral = kvv[(i, a, j, b)];
+                        let integral = pair[(a, b)];
                         opposite_spin_energy += integral * t;
                         same_spin_energy += integral * (t - exchanged);
                     }
@@ -229,33 +223,28 @@ impl RiGradientPairs {
     /// DOI 10.1039/B515355G, Eqs. 7 through 10, and equivalently by the fitted
     /// identity in Bozkaya, Journal of Chemical Physics 141, 124108 (2014),
     /// DOI 10.1063/1.4896235. The Cholesky factor itself is not differentiated.
-    pub(crate) fn fitted_integral_adjoints(
-        &self,
+    pub(crate) fn into_fitted_integral_adjoints(
+        self,
         reference: &RhfResult,
         metric: &CoulombMetricFactor,
         max_memory_mb: usize,
     ) -> Result<FittedIntegralAdjoints> {
-        let nactive = self.active_occupied_orbitals();
-        let nvir = self.virtual_orbitals();
-        let pair_count = nactive * nvir;
         let naux = metric.dimension();
-        let mut k_bar = Array2::<f64>::zeros((pair_count, pair_count));
-        for i in 0..nactive {
-            for j in 0..nactive {
-                for a in 0..nvir {
-                    for b in 0..nvir {
-                        k_bar[(i * nvir + a, j * nvir + b)] = 2.0 * self.tbar(i, j, a, b);
-                    }
-                }
-            }
-        }
-        let inverse_rows = metric.apply_inverse_right(&self.raw_active_ov)?;
+        metric.validate_derivative_domain()?;
         let linalg = LinAlg::new(Backend::Auto)?;
-        let symmetric_k_bar = &k_bar + &k_bar.t();
-        let mo_three_center_bar = linalg.matmul(&symmetric_k_bar, &inverse_rows);
-        let kbar_inverse = linalg.matmul(&k_bar, &inverse_rows);
-        let mut metric_bar = linalg.matmul_views(inverse_rows.t(), kbar_inverse.view());
-        metric_bar.mapv_inplace(|value| -value);
+        // Only the symmetric part of Kbar enters a symmetric metric
+        // differential. Reuse Bbar=(Kbar+Kbar^t)U for -U^t Bbar/2,
+        // avoiding two (ov)^2 copies and the second Kbar U product.
+        let weight = |u: &Array2<f64>| self.contract_amplitudes(&linalg, u, true);
+        let (mo_three_center_bar, mut metric_bar) = if metric.rank() == naux {
+            let u = metric.apply_inverse_right(&self.raw_active_ov)?;
+            let b = weight(&u);
+            let v = linalg.matmul_views(u.t(), b.view()) * (-0.5);
+            (b, v)
+        } else {
+            let sp = metric.spatial_inverse_weighted(&self.raw_active_ov, 0, weight)?;
+            (weight(&sp.solution()), sp.adjoint())
+        };
         for p in 0..naux {
             for q in 0..p {
                 let value = 0.5 * (metric_bar[(p, q)] + metric_bar[(q, p)]);
@@ -264,8 +253,20 @@ impl RiGradientPairs {
             }
         }
 
+        // The metric differential is now complete. Retain the two
+        // small orbital index lists and retire the last pair arrays
+        // before allocating the packed derivative coefficient matrix.
+        drop((
+            self.kvo,
+            self.core_active,
+            self.amplitudes,
+            self.spin_adapted_amplitudes,
+            self.active_ov_factors,
+            self.raw_active_ov,
+            self.whitened_mo_ao,
+        ));
         let three_center_bar = back_transform_three_center_adjoint(
-            &reference.molecular_orbitals,
+            reference,
             &self.active_occupied_mos,
             &self.virtual_mos,
             &mo_three_center_bar,
@@ -275,6 +276,38 @@ impl RiGradientPairs {
             three_center: three_center_bar,
             metric: metric_bar,
         })
+    }
+
+    /// Contract tbar(i,j,a,b) with an (jb,Q) factor, with b fastest
+    /// in each virtual slice. For the energy differential, use
+    /// 2[tbar(ia,jb)+tbar(jb,ia)] instead. A 128-row tile avoids
+    /// retaining any additional full square occupied-virtual matrix.
+    pub(crate) fn contract_amplitudes(
+        &self,
+        l: &LinAlg,
+        u: &Array2<f64>,
+        energy_adjoint: bool,
+    ) -> Array2<f64> {
+        let nv = self.virtual_orbitals();
+        let m = self.active_occupied_orbitals() * nv;
+        debug_assert_eq!(m, u.nrows());
+        let mut out = Array2::zeros(u.dim());
+        for start in (0..m).step_by(128) {
+            let end = (start + 128).min(m);
+            let tile = Array2::from_shape_fn((end - start, m), |(row, col)| {
+                let (i, a) = ((start + row) / nv, (start + row) % nv);
+                let (j, b) = (col / nv, col % nv);
+                let t = self.tbar(i, j, a, b);
+                if energy_adjoint {
+                    2. * (t + self.tbar(j, i, b, a))
+                } else {
+                    t
+                }
+            });
+            out.slice_mut(s![start..end, ..])
+                .assign(&l.matmul(&tile, u));
+        }
+        out
     }
 
     /// Symmetric frozen-active occupied density from fitted core-containing ERIs.
@@ -377,162 +410,80 @@ impl RiGradientPairs {
     }
 }
 
-/// Back-transforms the occupied-virtual adjoint from the MO pair basis to the
-/// packed AO pair basis.
-///
-/// The two successive coefficient contractions are the reverse of the
-/// three-center transformation in Hattig et al., Phys. Chem. Chem. Phys. 8, 1159
-/// (2006), DOI 10.1039/B515355G. Expressing both contractions as matrix
-/// products removes the deeply nested scalar contraction from the gradient
-/// path. Independent virtual and AO slices are evaluated by Rayon, while the
-/// final packed assembly has a fixed order and therefore needs no locks.
+/// Apply the adjoint of the two orbital transformations in Hättig et al.,
+/// Phys. Chem. Chem. Phys. 8, 1159 (2006), DOI 10.1039/B515355G. Each
+/// auxiliary column is independent. A worker forms C_o Z_Q C_v^t and
+/// compresses it to unique AO pairs before starting the next column.
+/// No (AO,AO,Q) or (virtual,AO,Q) history is retained. The metric adjoint
+/// is contracted separately in the same Coulomb metric as the energy.
 fn back_transform_three_center_adjoint(
-    molecular_orbitals: &Array2<f64>,
+    reference: &RhfResult,
     active_occupied_mos: &[usize],
     virtual_mos: &[usize],
     mo_three_center_bar: &Array2<f64>,
     max_memory_mb: usize,
 ) -> Result<Array2<f64>> {
-    let nao = molecular_orbitals.nrows();
-    let nactive = active_occupied_mos.len();
-    let nvir = virtual_mos.len();
+    let c = &reference.molecular_orbitals;
+    let n = c.nrows();
     let naux = mo_three_center_bar.ncols();
-    let pair_rows = nao * (nao + 1) / 2;
-    if mo_three_center_bar.nrows() != nactive * nvir {
+    let pairs = n * (n + 1) / 2;
+    if naux == 0 || mo_three_center_bar.nrows() != active_occupied_mos.len() * virtual_mos.len() {
         bail!("three-center MO adjoint has inconsistent dimensions");
     }
 
+    // Only the ordinary RHF driver enters here. Include its resident
+    // integrals once, the output, metric and density matrices, and the
+    // small products of every concurrent column transform. All pair
+    // histories were dropped before this call.
     let budget = MemoryBudget::from_megabytes(max_memory_mb)?;
-    let first_elements = nvir
-        .checked_mul(nao)
-        .and_then(|value| value.checked_mul(naux));
-    let second_elements = nao
-        .checked_mul(nao)
-        .and_then(|value| value.checked_mul(naux));
-    let staged_bytes = first_elements
-        .and_then(array_bytes::<f64>)
-        .and_then(|first| {
-            second_elements
-                .and_then(array_bytes::<f64>)
-                .and_then(|second| first.checked_add(second))
-        });
-    if !staged_bytes
-        .map(|bytes| bytes <= budget.max_bytes())
-        .unwrap_or(false)
-    {
-        return back_transform_three_center_adjoint_low_memory(
-            molecular_orbitals,
-            active_occupied_mos,
-            virtual_mos,
-            mo_three_center_bar,
-        );
-    }
-
-    let mut occupied_coefficients = Array2::<f64>::zeros((nao, nactive));
-    for (i, &mo) in active_occupied_mos.iter().enumerate() {
-        occupied_coefficients
-            .column_mut(i)
-            .assign(&molecular_orbitals.column(mo));
-    }
-    let mut virtual_coefficients = Array2::<f64>::zeros((nao, nvir));
-    for (a, &mo) in virtual_mos.iter().enumerate() {
-        virtual_coefficients
-            .column_mut(a)
-            .assign(&molecular_orbitals.column(mo));
-    }
-
-    // First contraction: T(a,mu,P) is the occupied coefficient contraction.
-    let first_stage = (0..nvir)
-        .into_par_iter()
-        .map(|a| -> Result<Array2<f64>> {
-            let mut mo_slice = Array2::<f64>::zeros((nactive, naux));
-            for i in 0..nactive {
-                mo_slice
-                    .row_mut(i)
-                    .assign(&mo_three_center_bar.row(i * nvir + a));
-            }
-            let linalg = LinAlg::new(Backend::Auto)?;
-            Ok(linalg.matmul(&occupied_coefficients, &mo_slice))
-        })
-        .collect::<Result<Vec<_>>>()?;
-
-    // Second contraction: A(mu,nu,P) is the virtual coefficient contraction.
-    let ao_slices = (0..nao)
-        .into_par_iter()
-        .map(|mu| -> Result<Array2<f64>> {
-            let mut virtual_slice = Array2::<f64>::zeros((nvir, naux));
-            for a in 0..nvir {
-                virtual_slice.row_mut(a).assign(&first_stage[a].row(mu));
-            }
-            let linalg = LinAlg::new(Backend::Auto)?;
-            Ok(linalg.matmul(&virtual_coefficients, &virtual_slice))
-        })
-        .collect::<Result<Vec<_>>>()?;
-
-    let mut packed = Array2::<f64>::zeros((pair_rows, naux));
-    for mu in 0..nao {
-        for nu in 0..=mu {
-            let pair = ao_pair_index(mu, nu);
-            for auxiliary in 0..naux {
-                packed[(pair, auxiliary)] = ao_slices[mu][(nu, auxiliary)]
-                    + if mu == nu {
-                        0.0
-                    } else {
-                        ao_slices[nu][(mu, auxiliary)]
-                    };
-            }
-        }
-    }
-    Ok(packed)
-}
-
-/// Low-memory reference contraction used when the staged matrix products do
-/// not fit inside the caller's memory target.
-fn back_transform_three_center_adjoint_low_memory(
-    molecular_orbitals: &Array2<f64>,
-    active_occupied_mos: &[usize],
-    virtual_mos: &[usize],
-    mo_three_center_bar: &Array2<f64>,
-) -> Result<Array2<f64>> {
-    let nao = molecular_orbitals.nrows();
-    let nvir = virtual_mos.len();
-    let naux = mo_three_center_bar.ncols();
-    if mo_three_center_bar.nrows() != active_occupied_mos.len() * nvir {
-        bail!("three-center MO adjoint has inconsistent dimensions");
-    }
-
-    let pair_rows = nao * (nao + 1) / 2;
-    let mut packed = Array2::<f64>::zeros((pair_rows, naux));
-    for mu in 0..nao {
-        for nu in 0..=mu {
-            let pair = ao_pair_index(mu, nu);
-            for auxiliary in 0..naux {
-                let mut value = 0.0;
-                for (i, &i_mo) in active_occupied_mos.iter().enumerate() {
-                    for (a, &a_mo) in virtual_mos.iter().enumerate() {
-                        let coefficient = molecular_orbitals[(mu, i_mo)]
-                            * molecular_orbitals[(nu, a_mo)]
-                            + if mu == nu {
-                                0.0
-                            } else {
-                                molecular_orbitals[(nu, i_mo)] * molecular_orbitals[(mu, a_mo)]
-                            };
-                        value += coefficient * mo_three_center_bar[(i * nvir + a, auxiliary)];
-                    }
-                }
-                packed[(pair, auxiliary)] = value;
-            }
-        }
-    }
-    Ok(packed)
-}
-
-#[inline]
-fn ao_pair_index(first: usize, second: usize) -> usize {
-    let (larger, smaller) = if first >= second {
-        (first, second)
+    let eri = if reference.packed_ao_electron_repulsion_integrals.is_some() {
+        packed_eri_bytes(n).ok_or_else(|| anyhow::anyhow!("RI-MP2 packed ERI size overflow"))?
     } else {
-        (second, first)
+        0
     };
-    larger * (larger + 1) / 2 + smaller
+    let n2 = (n as u128).pow(2);
+    let a = naux as u128;
+    let fixed = eri as u128
+        + 8 * (reference.ao_electron_repulsion_integrals.len() as u128
+            + mo_three_center_bar.len() as u128
+            + pairs as u128 * a
+            + 6 * a * a
+            + 48 * n2);
+    let worker = 8 * 5 * n2;
+    let room = (budget.max_bytes() as u128).saturating_sub(fixed);
+    let workers = rayon::current_num_threads()
+        .min(naux)
+        .min((room / worker.max(1)) as usize);
+    if workers == 0 {
+        bail!("RI-MP2 adjoint needs at least {:.1} MiB including the RHF reference, exceeding the {max_memory_mb} MiB limit",
+            (fixed + worker) as f64 / 1048576.);
+    }
+
+    let occupied = c.select(Axis(1), active_occupied_mos);
+    let virtuals = c.select(Axis(1), virtual_mos);
+    let mut packed = Array2::zeros((pairs, naux));
+    let width = naux.div_ceil(workers);
+    let l = LinAlg::new(Backend::Auto)?;
+    let _guard = crate::numeric::blas_threads::SingleThreadedBlas::acquire();
+    packed
+        .axis_chunks_iter_mut(Axis(1), width)
+        .into_par_iter()
+        .enumerate()
+        .for_each(|(task, mut block)| {
+            let mut column = vec![0.; pairs];
+            for (k, mut dest) in block.axis_iter_mut(Axis(1)).enumerate() {
+                column.fill(0.);
+                super::factors::add_packed_transition_column(
+                    &l,
+                    &occupied,
+                    &virtuals,
+                    mo_three_center_bar.column(task * width + k),
+                    &mut column,
+                );
+                for (value, &x) in dest.iter_mut().zip(&column) {
+                    *value = x;
+                }
+            }
+        });
+    Ok(packed)
 }

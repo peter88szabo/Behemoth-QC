@@ -10,6 +10,35 @@ use crate::numeric::memory::{array_bytes, MemoryBudget};
 
 use super::metric::CoulombMetricFactor;
 
+/// Accumulate one real transition-density column in unique AO pairs.
+/// The weights are ordered (occupied i, virtual a) with a fastest.
+/// For Y = C_occ Z C_vir^t, the adjoint of the symmetric AO transform
+/// takes Y(mu,mu) once and Y(mu,nu)+Y(nu,mu) for each off-diagonal pair.
+/// Different spins add to the same output. Units are those of Z.
+pub(crate) fn add_packed_transition_column(
+    l: &LinAlg,
+    occupied: &Array2<f64>,
+    virtuals: &Array2<f64>,
+    weights: ArrayView1<'_, f64>,
+    out: &mut [f64],
+) {
+    let n = occupied.nrows();
+    debug_assert_eq!(virtuals.nrows(), n);
+    debug_assert_eq!(out.len(), n * (n + 1) / 2);
+    let z = weights
+        .to_owned()
+        .into_shape((occupied.ncols(), virtuals.ncols()))
+        .expect("occupied-virtual weight dimension");
+    let zv = l.matmul_views(z.view(), virtuals.t());
+    let y = l.matmul(occupied, &zv);
+    for i in 0..n {
+        for j in 0..i {
+            out[ao_pair_index(i, j)] += y[(i, j)] + y[(j, i)];
+        }
+        out[ao_pair_index(i, i)] += y[(i, i)];
+    }
+}
+
 /// Whitened occupied-virtual three-index rows.
 pub(crate) struct ActiveOvFactors {
     pub(crate) whitened: Array2<f64>,
@@ -96,16 +125,22 @@ pub(crate) fn transform_three_center_block(
     // C(mu,i) transforms the first AO index for all auxiliary functions at
     // once. Repeating by nu gives a contiguous i,nu,P intermediate.
     for nu in 0..nao {
-        ao_auxiliary.axis_iter_mut(Axis(0)).into_par_iter().with_min_len(16).enumerate().for_each(
-            |(mu, mut target)| {
+        ao_auxiliary
+            .axis_iter_mut(Axis(0))
+            .into_par_iter()
+            .with_min_len(16)
+            .enumerate()
+            .for_each(|(mu, mut target)| {
                 let row = integrals.pair_row(ao_pair_index(mu, nu));
                 target.assign(&ArrayView1::from(&row[..naux]));
-            },
-        );
+            });
         let transformed = linalg.matmul_views(left.t(), ao_auxiliary.view());
-        first.axis_chunks_iter_mut(Axis(0), nao).into_par_iter().with_min_len(4).enumerate().for_each(
-            |(i, mut slab)| slab.row_mut(nu).assign(&transformed.row(i)),
-        );
+        first
+            .axis_chunks_iter_mut(Axis(0), nao)
+            .into_par_iter()
+            .with_min_len(4)
+            .enumerate()
+            .for_each(|(i, mut slab)| slab.row_mut(nu).assign(&transformed.row(i)));
     }
 
     // Each occupied-like index now owns an nao by naux slab. A second matrix
@@ -223,7 +258,7 @@ pub(crate) fn transform_three_center_left_to_ao(
 
 /// Transforms the retained AO index of a one-index three-center block.
 pub(crate) fn transform_retained_ao_index(
-    one_index: &Array2<f64>,
+    one_index: ndarray::ArrayView2<'_, f64>,
     number_of_left_orbitals: usize,
     coefficients: &Array2<f64>,
     right_orbitals: &[usize],

@@ -1,6 +1,6 @@
 # Behemoth Python examples
 
-Each of the 31 scripts runs independently with `import behemoth as bh`. Each row links to the equivalent command-line input. All Python examples include the coordinates in ångströms.
+Each script runs independently with `import behemoth as bh`. Each row links to the equivalent command-line input. All Python examples include the coordinates in ångströms.
 
 ## Run one example
 
@@ -27,6 +27,8 @@ You can copy a single Python script to a working directory. Scripts with `workdi
 | Water · direct HF without storing four-centre integrals | [water_hf_direct_scf.py](water_hf_direct_scf.py) | [.inp](../examples/hf/water_hf_direct_scf.inp) |
 | Water · HF gradient with RI-JK | [water_hf_rijk_gradient.py](water_hf_rijk_gradient.py) | [.inp](../examples/hf/water_hf_rijk_gradient.inp) · [XYZ](../examples/hf/water.xyz) |
 | Acetone · PBE0 energy, default RI-JK | [acetone_pbe0.py](acetone_pbe0.py) | [.inp](../examples/dft/acetone_pbe0.inp) |
+| Water · B2PLYP gradient with default RI-JK and RI-PT2 | [water_b2plyp_gradient_ri.py](water_b2plyp_gradient_ri.py) | [.inp](../examples/dft/double_hybrid/water_b2plyp_gradient_ri.inp) |
+| Water · same SCF, conventional PT2 | [water_b2plyp_gradient_conventional.py](water_b2plyp_gradient_conventional.py) | [.inp](../examples/dft/double_hybrid/water_b2plyp_gradient_conventional.inp) |
 | Acetone · RI-MP2 with automatic fitting basis | [acetone_ri_mp2.py](acetone_ri_mp2.py) | [.inp](../examples/pt2/acetone_ri_mp2.inp) |
 | Acetone · RI-JK reference followed by RI-MP2 | [acetone_rijk_ri_mp2.py](acetone_rijk_ri_mp2.py) | [.inp](../examples/pt2/acetone_rijk_ri_mp2.inp) |
 | NH₂ radical · unrestricted MP2 gradient | [nh2_ump2_gradient.py](nh2_ump2_gradient.py) | [.inp](../examples/pt2/nh2_ump2_gradient.inp) |

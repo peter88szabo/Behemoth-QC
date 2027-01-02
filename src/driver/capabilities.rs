@@ -189,15 +189,16 @@ pub fn resolve_capabilities(request: &CalculationRequest) -> ResolvedCapabilitie
         }
     };
 
-    // RI-JK fits the SCF potential independently of the MP2 integral
-    // choice. The conventional relaxed-density and derivative drivers
-    // would differentiate a different SCF Hamiltonian.
+    // The fitted gradient differentiates the RI-JK orbital equations.
+    // Keep workflows which still call the conventional RHF response
+    // (including the natural orbital driver) off this path.
     let fitted = request.two_electron == TwoElectronModel::Rijk;
-    let energy_only = request.tasks.iter().all(|&task| task == CalculationTask::Energy);
     if fitted && matches!(request.method, ElectronicMethod::Mp2 | ElectronicMethod::RiMp2) {
         capabilities.natural_orbitals = false;
-        if request.multiplicity != 1 || !energy_only {
-            backend_error = Some("MP2 and RI-MP2 with RI-JK support closed-shell single-point energies only".into());
+        capabilities.analytic_gradient = request.multiplicity == 1;
+        if request.multiplicity != 1 || request.tasks.iter().any(|task|
+            !matches!(task, CalculationTask::Energy | CalculationTask::Gradient)) {
+            backend_error = Some("MP2 and RI-MP2 with RI-JK support closed-shell energies and analytical gradients only".into());
         }
     }
 

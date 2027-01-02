@@ -119,21 +119,26 @@ impl Doubles {
                 if s.len() == 0 {
                     return d;
                 }
-                let ht = r.l.matmul_views(
-                    self.h.slice(s![s.range(), ..]),
-                    self.t.slice(s![s.range(), ..]).t(),
+                // Only two partial traces of H T^t enter the density.
+                // Fuse the shared virtual and spectator pair indices for
+                // D_ij; for D_ab contract each occupied slice directly.
+                // Avoid both an (ov)^2 temporary and its O((ov)^3) build.
+                let shape = (s.active.len(), s.nv * self.t.ncols());
+                let h = self.h.slice(s![s.range(), ..]);
+                let t = self.t.slice(s![s.range(), ..]);
+                let occupied = r.l.matmul_views(
+                    h.into_shape(shape).unwrap(),
+                    t.into_shape(shape).unwrap().t(),
                 );
                 for (i, &oi) in s.active.iter().enumerate() {
                     for (j, &oj) in s.active.iter().enumerate() {
-                        for a in 0..s.nv {
-                            d[(oi, oj)] -= ht[(i * s.nv + a, j * s.nv + a)];
-                        }
+                        d[(oi, oj)] = -occupied[(i, j)];
                     }
-                    for a in 0..s.nv {
-                        for b in 0..s.nv {
-                            d[(s.o + a, s.o + b)] += ht[(i * s.nv + a, i * s.nv + b)];
-                        }
-                    }
+                    let rows = i * s.nv..(i + 1) * s.nv;
+                    let block =
+                        r.l.matmul_views(h.slice(s![rows.clone(), ..]), t.slice(s![rows, ..]).t());
+                    let mut virtuals = d.slice_mut(s![s.o.., s.o..]);
+                    virtuals += &block;
                 }
                 sym(&d)
             })

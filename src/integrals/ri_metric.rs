@@ -283,7 +283,7 @@ impl CoulombMetricFactor {
                     .solve_lower_right_transpose_in_place(lower.view(), output)?;
             }
             MetricFactorization::Spectral { .. } => {
-                output.assign(&self.whiten_rows(&rows.to_owned())?);
+                output.assign(&self.whiten_rows_owned(rows.to_owned())?);
             }
         }
         Ok(())
@@ -291,6 +291,13 @@ impl CoulombMetricFactor {
 
     /// Computes `B = J L^-T` by triangular solution.
     pub(crate) fn whiten_rows(&self, rows: &Array2<f64>) -> Result<Array2<f64>> {
+        self.whiten_rows_owned(rows.as_standard_layout().into_owned())
+    }
+
+    /// Whiten a disposable three-centre panel. Full-rank row-major
+    /// inputs reuse their storage. Spectral truncation changes the
+    /// auxiliary dimension, so only the diagonal scaling is in place.
+    pub(crate) fn whiten_rows_owned(&self, mut rows: Array2<f64>) -> Result<Array2<f64>> {
         if rows.ncols() != self.dimension() {
             bail!("RI row block and Coulomb metric have inconsistent dimensions");
         }
@@ -299,9 +306,11 @@ impl CoulombMetricFactor {
             MetricFactorization::Cholesky { lower } => {
                 // Row-major rows are solved in place, without two serial
                 // transpositions of the whole block.
-                let mut whitened = rows.as_standard_layout().into_owned();
-                linalg.solve_lower_right_transpose_in_place(lower.view(), whitened.view_mut())?;
-                Ok(whitened)
+                if !rows.is_standard_layout() {
+                    rows = rows.as_standard_layout().into_owned();
+                }
+                linalg.solve_lower_right_transpose_in_place(lower.view(), rows.view_mut())?;
+                Ok(rows)
             }
             MetricFactorization::Spectral {
                 vectors,
@@ -309,8 +318,8 @@ impl CoulombMetricFactor {
                 diagonal_scale,
                 ..
             } => {
-                let scaled = scale_columns(rows, diagonal_scale);
-                let mut whitened = linalg.matmul(&scaled, vectors);
+                scale_columns_in_place(&mut rows, diagonal_scale);
+                let mut whitened = linalg.matmul(&rows, vectors);
                 scale_columns_in_place(&mut whitened, inverse_square_roots);
                 Ok(whitened)
             }
@@ -406,12 +415,6 @@ impl CoulombMetricFactor {
     }
 }
 
-fn scale_columns(matrix: &Array2<f64>, scales: &Array1<f64>) -> Array2<f64> {
-    let mut scaled = matrix.clone();
-    scale_columns_in_place(&mut scaled, scales);
-    scaled
-}
-
 fn scale_columns_in_place(matrix: &mut Array2<f64>, scales: &Array1<f64>) {
     debug_assert_eq!(matrix.ncols(), scales.len());
     for (column, &scale) in scales.iter().enumerate() {
@@ -431,6 +434,11 @@ mod tests {
     fn rijk_whitened_rhs_shortcut_matches_full_inverse_and_rejects_truncation() {
         let full = CoulombMetricFactor::factor(&array![[2.0, 0.3], [0.3, 1.5]]).unwrap();
         let rows = array![[0.4, -0.2], [0.1, 0.5], [-0.3, 0.7]];
+        let owned = rows.clone();
+        let storage = owned.as_ptr();
+        let white = full.whiten_rows_owned(owned).unwrap();
+        assert_eq!(storage, white.as_ptr());
+        assert_eq!(white, full.whiten_rows(&rows).unwrap());
         let whitened = full.whiten_rows(&rows).unwrap().t().to_owned();
         let whitened = whitened.as_standard_layout().into_owned();
         let original_storage = whitened.as_ptr();

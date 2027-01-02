@@ -10,7 +10,7 @@ use ndarray::Array2;
 
 /// Bent water or amidogen in reduced symmetry. Input is in Angstrom,
 /// displacements are applied to both stored geometries in bohr.
-fn molecule(open: bool, basis: &str, x: usize, step: f64) -> Molecule {
+pub(super) fn molecule(open: bool, basis: &str, x: usize, step: f64) -> Molecule {
     let heavy = if open { "N" } else { "O" };
     let mut m = Molecule::new(&format!(
         "3

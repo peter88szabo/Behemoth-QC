@@ -39,6 +39,156 @@ fn options() -> RhfOptions {
     }
 }
 
+/// Validate the new fitted-reference route against differences of
+/// independent energy implementations. Distort an asymmetric molecule to
+/// require nonzero occupied, virtual and frozen-core relaxation terms.
+#[test]
+fn fitted_reference_gradients_against_independent_energies() -> Result<()> {
+    use crate::correlation::{
+        mp2::frozen_core::FrozenCoreSelection,
+        ri_mp2::{closed_shell_frozen_core_ri_mp2, RiFrozenCoreSelection},
+    };
+    use crate::hamiltonian::hartree_fock::conventional_eris_after_rijk;
+    let o = RhfOptions {
+        two_electron_mode: HartreeFockTwoElectronMode::Rijk(Default::default()),
+        basis_representation: RhfBasisRepresentation::Spherical,
+        ..options()
+    };
+    let pt = Mp2Options {
+        frozen_occupied_orbitals: 1,
+        verbosity: 0,
+        ..Default::default()
+    };
+    let ri = RiMp2Options {
+        frozen_core: RiFrozenCoreSelection::Explicit(FrozenCoreSelection::LowestOccupied(1)),
+        verbosity: 0,
+        ..Default::default()
+    };
+    let mut m = molecule(false, "cc-pvdz");
+    let scf = restricted_hartree_fock(&mut m, &o)?;
+    // Both branches must check the caller's total memory limit before
+    // building any new Coulomb tensor. No unbounded fallback is allowed.
+    for aux in [None, Some(ri.auxiliary_basis.as_str())] {
+        let small = Mp2Options {
+            max_memory_mb: 1,
+            ..pt.clone()
+        };
+        let err = closed_shell_rijk_mp2_gradient(&mut m, &scf, &o, &small, aux).unwrap_err();
+        // With a single worker, the PT2 panels alone may fit. The
+        // independent JK fit then rejects the remaining allowance.
+        let message = err.to_string();
+        assert!(
+            message.contains("exceeding the 1 MiB limit")
+                || message.contains("insufficient memory for the post-SCF RI-JK reference"),
+            "{message}"
+        );
+    }
+    let exact = closed_shell_rijk_mp2_gradient(&mut m, &scf, &o, &pt, None)?;
+    let fitted = closed_shell_rijk_mp2_gradient(&mut m, &scf, &o, &pt, Some(&ri.auxiliary_basis))?;
+    assert!(exact.z_residual < 1e-8 && fitted.z_residual < 1e-8);
+    let energies = |dx: f64| -> Result<[f64; 2]> {
+        let mut m = molecule(false, "cc-pvdz");
+        m.atom[1].coord[0] += dx;
+        m.xyz[1][0] += dx;
+        let mut scf = restricted_hartree_fock(&mut m, &o)?;
+        let fitted = closed_shell_frozen_core_ri_mp2(&m, &scf, &ri)?
+            .mp2
+            .total_energy;
+        let (tensor, scratch) = conventional_eris_after_rijk(&mut m, &o, scf.overlap.nrows())?;
+        scf.packed_ao_electron_repulsion_integrals = Some(tensor);
+        let exact = closed_shell_mp2(
+            &scf,
+            &Mp2Options {
+                max_memory_mb: scratch,
+                ..pt.clone()
+            },
+        )?
+        .total_energy;
+        Ok([exact, fitted])
+    };
+    let step = 1.5e-4;
+    let (e, plus, minus) = (energies(0.)?, energies(step)?, energies(-step)?);
+    for (i, g) in [exact, fitted].iter().enumerate() {
+        let fd = (plus[i] - minus[i]) / (2. * step);
+        eprintln!(
+            "RI-JK fit_pt2={} dE={:.3e} dG={:.3e} Z={:.3e}",
+            i == 1,
+            (g.energy.total - e[i]).abs(),
+            (g.gradient[1][0] - fd).abs(),
+            g.z_residual
+        );
+        assert!((g.energy.total - e[i]).abs() < 2e-9);
+        assert!((g.gradient[1][0] - fd).abs() < 8e-7);
+        for axis in 0..3 {
+            assert!(g.gradient.iter().map(|a| a[axis]).sum::<f64>().abs() < 1e-8);
+        }
+    }
+    Ok(())
+}
+
+/// Recover all components and the relaxed density from the original
+/// dense Lagrangian, including a non-contiguous active subspace. This
+/// check covers spin factors, AO permutations and both correlation fits.
+#[test]
+fn implicit_pair_transform_matches_dense_lagrangian() -> Result<()> {
+    let mut m = molecule(false, "6-31g");
+    let o = options();
+    let scf = restricted_hartree_fock(&mut m, &o)?;
+    let mut r = Reference::restricted(&m, &scf, &o)?;
+    let e = [scf.orbital_energies.as_slice()];
+    for aux in [None, Some("cc-pvdz-rifit".to_owned())] {
+        let model = Model {
+            xc: None,
+            auxiliary: aux,
+            os: 0.73,
+            ss: 0.21,
+            ax: 1.,
+            range: None,
+            tol: 1e-12,
+            memory: 1024,
+            frozen: vec![vec![0, 2]],
+        };
+        // The lifetime of the *borrowed* tensor must add precisely one
+        // packed triangle to the derivative workspace irrespective of
+        // whether the separate perturbation is itself density fitted.
+        let s = spaces(&r, &model, &e)?;
+        let budget = MemoryBudget::from_megabytes(1024)?;
+        let fit = model
+            .auxiliary
+            .as_deref()
+            .map(|name| RiAuxiliaryBasis::load_correlation(&m, name, o.basis_representation))
+            .transpose()?;
+        let with = first::storage(&m, &r, &s, &o, budget, fit.as_ref())?;
+        let packed = r.packed.take().expect("conventional RHF integral tensor");
+        let without = first::storage(&m, &r, &s, &o, budget, fit.as_ref())?;
+        r.packed = Some(packed);
+        assert_eq!(with - without, packed_eri_bytes(r.nao()).unwrap());
+        let (state, ops) = prepare(&mut m, &r, &o, &model, &e, false)?;
+        let scratch = ops.kernel.budget.remaining_after(ops.kernel.resident);
+        drop(ops);
+        let old = gradient::compute(&mut m, &r, &o, &model, &state, scratch)?;
+        let new = gradient(&mut m, &r, &o, &model, &e)?;
+        assert!((old.energy.total - new.energy.total).abs() < 1e-11);
+        for (x, y) in old
+            .gradient
+            .iter()
+            .flatten()
+            .zip(new.gradient.iter().flatten())
+        {
+            assert!((x - y).abs() < 1e-10, "{x} vs {y}");
+        }
+        for (x, y) in old
+            .relaxed_density
+            .iter()
+            .flatten()
+            .zip(new.relaxed_density.iter().flatten())
+        {
+            assert!((x - y).abs() < 1e-10, "{x} vs {y}");
+        }
+    }
+    Ok(())
+}
+
 type Observation = (f64, Vec<[f64; 3]>, [f64; 3]);
 
 /// Form the total dipole independently from the relaxed AO density. The
