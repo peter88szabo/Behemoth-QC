@@ -115,8 +115,9 @@ pub(crate) fn report(
     )
 }
 
-/// A conventional or RI-UMP2 job. The absence of a fit means exact
-/// correlation integrals. The HF calculation always uses exact J/K.
+/// UMP2 and RI-UMP2 share the independently selected UHF J/K model.
+/// An empty auxiliary option selects conventional four-centre pair
+/// integrals even when the UHF determinant was obtained with RI-JK.
 struct Unrestricted {
     hf: RhfOptions,
     core: FrozenCorePolicy,
@@ -255,7 +256,18 @@ pub(crate) fn run_unrestricted(mol: &mut Molecule, cli: &Cli) -> Result<()> {
     } else if let Some(aux) = &surface.aux {
         unrestricted_ri_mp2(mol, &hf, &o, aux)?.ump2.total_energy
     } else {
-        let eris = build_packed_eris_for_reference(mol, &surface.hf);
+        // The determinant fit must not be used as the conventional
+        // UMP2 interaction. Preflight the packed tensor, then give UMP2
+        // the total limit as it counts that tensor in its resident bytes.
+        use behemoth::hamiltonian::hartree_fock::{
+            conventional_eris_after_rijk, HartreeFockTwoElectronMode,
+        };
+        let eris = match surface.hf.two_electron_mode {
+            HartreeFockTwoElectronMode::Rijk(_) => {
+                conventional_eris_after_rijk(mol, &surface.hf, hf.overlap.nrows())?.0
+            }
+            HartreeFockTwoElectronMode::Exact => build_packed_eris_for_reference(mol, &surface.hf),
+        };
         unrestricted_mp2(&hf, &eris, &o)?.total_energy
     };
     energy_ledger::record(method, total);

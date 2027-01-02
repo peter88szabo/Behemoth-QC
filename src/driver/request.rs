@@ -12,7 +12,7 @@ pub enum ElectronicMethod {
     Mp2,
     Ump2,
     RiMp2,
-    /// Correlation-fitted spin-unrestricted MP2 on a conventional UHF reference.
+    /// Correlation-fitted MP2 on a conventional or RI-JK UHF reference.
     RiUmp2,
     /// Spin-adapted CC2 on a conventional closed-shell RHF reference.
     Cc2,

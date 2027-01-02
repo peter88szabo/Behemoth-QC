@@ -32,6 +32,7 @@ You can copy a single Python script to a working directory. Scripts with `workdi
 | Acetone · RI-MP2 with automatic fitting basis | [acetone_ri_mp2.py](acetone_ri_mp2.py) | [.inp](../examples/pt2/acetone_ri_mp2.inp) |
 | Acetone · RI-JK reference followed by RI-MP2 | [acetone_rijk_ri_mp2.py](acetone_rijk_ri_mp2.py) | [.inp](../examples/pt2/acetone_rijk_ri_mp2.inp) |
 | NH₂ radical · unrestricted MP2 gradient | [nh2_ump2_gradient.py](nh2_ump2_gradient.py) | [.inp](../examples/pt2/nh2_ump2_gradient.inp) |
+| NH₂ radical · RI-UMP2 gradient on RI-JK UHF | [nh2_rijk_ri_ump2_gradient.py](nh2_rijk_ri_ump2_gradient.py) | [.inp](../examples/pt2/nh2_rijk_ri_ump2_gradient.inp) |
 | Acetone · conventional CCSD(T) | [acetone_ccsd_t.py](acetone_ccsd_t.py) | [.inp](../examples/coupled_cluster/acetone_ccsd_t.inp) |
 | Acetone · RI-CCSD(T) with the same RHF reference | [acetone_ri_ccsd_t.py](acetone_ri_ccsd_t.py) | [.inp](../examples/coupled_cluster/acetone_ri_ccsd_t.inp) |
 

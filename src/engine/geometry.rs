@@ -218,16 +218,6 @@ impl Calculation {
             c.frozen_core.frozen_occupied(&m, beta)?;
         }
         let spin = self.reference();
-        if let Method::Mp2 { fitted } = self.method {
-            // The RI-UMP2 energy routine and both UMP2 derivative routines
-            // require conventional UHF orbitals. Do not silently drop RI-JK.
-            if spin == Spin::Unrestricted && (fitted || self.task != Task::Energy) {
-                ensure!(
-                    !self.fitted(),
-                    "RI-UMP2 and unrestricted MP2 derivatives require a conventional UHF reference. Use NoRIJK. The correlation fit is independent"
-                );
-            }
-        }
         ensure!(
             !c.orbitals || spin != Spin::RestrictedOpenShell,
             "ROHF has no unique canonical orbital energies"

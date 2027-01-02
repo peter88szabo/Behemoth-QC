@@ -659,11 +659,11 @@ E = energy; G = analytical nuclear gradient.
   RI-MP2 and RI-UMP2 select fitted correlation integrals.
   All four methods use conventional SCF by default. Closed-shell MP2
   and RI-MP2 also accept HF-RIJK with todo = Energy or Gradient.
-  The analytical gradient differentiates the SCF fit and, for RI-MP2,
-  the separate correlation fit. HF-RIJK MP2 still needs conventional
-  Coulomb integrals for correlation. Ordinary molecular input also
-  supports analytical closed-shell Hessians on a fitted HF reference.
-  Use conventional UHF for RI-UMP2 and unrestricted gradients.
+  Open-shell inputs: UHF-RIJK MP2 or UHF-RIJK RI-MP2 for energy,
+  analytical gradient, optimization, Hessian or frequencies.
+  The analytical derivatives include the SCF fitting metric and,
+  for RI correlation, the independent MP2 fitting metric. Conventional
+  MP2 still builds four-centre integrals after the fitted SCF.
   Use conventional J/K for the MP2 natural orbital driver.
   Select the correlation basis with auxbasis.
   Default correlation fit: <orbital-basis>-rifit, if that local file exists;

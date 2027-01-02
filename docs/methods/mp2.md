@@ -39,7 +39,33 @@ integrals before allocating their packed derivative. Switching to
 step. Set `memory` to the **total** budget in MiB. The program accounts for
 the resident integrals and work arrays.
 
-Use conventional UHF for RI-UMP2 and for unrestricted gradients. For
+## Open-shell MP2 with an RI-JK reference
+
+**[NH₂ gradient input](../../examples/pt2/nh2_rijk_ri_ump2_gradient.inp)** · **[Python example](../../python_examples/nh2_rijk_ri_ump2_gradient.py)**
+
+For a radical, set the target charge and multiplicity. Choose the UHF
+and correlation integrals independently.
+
+| Method line | UHF Coulomb and exchange | MP2 pair integrals |
+|---|---|---|
+| `method = UHF MP2` | Conventional | Conventional |
+| `method = UHF RI-MP2` | Conventional | RI |
+| `method = UHF-RIJK MP2` | RI-JK | Conventional |
+| `method = UHF-RIJK RI-MP2` | RI-JK | RI |
+
+Both fitted UHF choices support energies, analytical gradients, minimum
+optimizations, Hessians and frequencies. The fitted Coulomb term uses
+the sum of the two spin densities. Exchange uses each spin density
+separately. The derivatives include the response of both spin orbitals
+and the selected fitting metrics. Check the UHF spin expectation value
+for contamination before interpreting the correlation energy.
+
+Choose the UHF fitting basis with `jk_basis` in `@scf` and the
+RI-UMP2 correlation basis with the top-level `auxbasis` keyword.
+For conventional UMP2, omit `auxbasis`. The four-centre MP2 integrals
+can still dominate memory even when the UHF step uses RI-JK.
+
+For
 [double hybrids](double-hybrids.md#using-ri-for-double-hybrids), RI-PT2
 is automatic and the correlation fit is controlled in `@double_hybrid`.
 

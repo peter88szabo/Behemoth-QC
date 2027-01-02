@@ -98,7 +98,7 @@ See the [direct HF input](../examples/hf/water_hf_direct_scf.inp), [PBE0 input](
 
 **Direct-ring series.** Use `method = HF dRPA-ring-series` or `method = RKS PBE dRPA-ring-series`. In `@rpa`, `orders` sets the highest printed coefficient, while `map_order` controls a resummed energy estimate. See the [worked 500-order example](methods/drpa.md#ring-series-controls-in-rpa).
 
-**Open shells.** Use conventional SCF integrals for unrestricted double hybrids, RI-UMP2 and unrestricted MP2 derivatives. The perturbative step can still use RI. For density damping, choose `NoRIJK`. See the [open-shell B3LYP gradient](../examples/dft/isoprene_oh_uks_b3lyp_gradient.inp) and [unrestricted fitted MP2 optimization](../examples/pt2/nh2_ri_ump2_opt_freq.inp).
+**Open shells.** For [UMP2 and RI-UMP2](methods/mp2.md#open-shell-mp2-with-an-ri-jk-reference), choose conventional UHF or UHF-RIJK independently of the MP2 fitting basis. Use conventional SCF integrals for unrestricted double hybrids. Their perturbative step can still use RI. For density damping, choose `NoRIJK`. See the [open-shell B3LYP gradient](../examples/dft/isoprene_oh_uks_b3lyp_gradient.inp) and [unrestricted fitted MP2 optimization](../examples/pt2/nh2_ri_ump2_opt_freq.inp).
 
 ## SCF and integration grid
 

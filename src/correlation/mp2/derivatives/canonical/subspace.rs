@@ -274,7 +274,7 @@ pub(crate) fn assemble_functional(
             jk.gradient(
                 mol,
                 r,
-                &adj.d[0],
+                &adj.d,
                 budget.remaining_after(ops.kernel.resident),
                 &mut gradient,
             )?;
@@ -316,7 +316,7 @@ pub(crate) fn assemble_functional(
         jk.hessian(
             mol,
             r,
-            &adj.d[0],
+            &adj.d,
             rep,
             exact.as_ref().map(|(data, m)| (m, data.h)),
             budget,

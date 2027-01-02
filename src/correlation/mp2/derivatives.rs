@@ -432,13 +432,12 @@ fn workspace<'a, 'b>(
             && mol.method.polarizable_continuum.is_none(),
         "PT2 derivatives need a field-free, unembedded reference"
     );
-    // The fitted orbital response and its metric derivatives are shared
-    // by closed-shell HF (unit exchange) and restricted double hybrids.
-    // The pair-integral fit is selected independently below.
+    // The UHF fit affects the reference and both response spin channels.
+    // It never replaces the independent fit for the pair interaction.
     ensure!(
         matches!(o.two_electron_mode, HartreeFockTwoElectronMode::Exact)
-            || (r.spins.len() == 1 && !r.common),
-        "PT2 derivatives with fitted JK require a restricted reference"
+            || (!r.common && (r.spins.len() == 1 || (r.spins.len() == 2 && model.xc.is_none()))),
+        "PT2 derivatives with fitted JK require a restricted reference or UHF"
     );
     ensure!(
         model.tol > 0. && model.tol.is_finite() && model.os.is_finite() && model.ss.is_finite(),
@@ -639,12 +638,27 @@ pub fn unrestricted_mp2_hessian(
     options: &RhfOptions,
     pt: &UmpOptions,
 ) -> Result<Pt2Hessian> {
-    let r = Reference::unrestricted(mol, reference, options)?;
+    let model = unrestricted_model(reference, pt, None)?;
+    let mut r = Reference::unrestricted(mol, reference, options)?;
+    // UHF drops the AO tensor. A fitted kernel supplies J/K only, so the
+    // conventional pair Hessian still needs the bare operator for each
+    // displaced pair product. Borrow it throughout the solve and charge
+    // its storage once against the original total budget.
+    let bare;
+    if matches!(
+        options.two_electron_mode,
+        HartreeFockTwoElectronMode::Rijk(_)
+    ) {
+        let mut o = options.clone();
+        o.max_memory_mb = o.max_memory_mb.min(model.memory);
+        bare = crate::hamiltonian::hartree_fock::conventional_eris_after_rijk(mol, &o, r.nao())?.0;
+        r.packed = Some(&bare);
+    }
     hessian(
         mol,
         &r,
         options,
-        &unrestricted_model(reference, pt, None)?,
+        &model,
         &[
             reference.alpha_orbital_energies.as_slice(),
             reference.beta_orbital_energies.as_slice(),

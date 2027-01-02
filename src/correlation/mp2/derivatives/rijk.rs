@@ -1,4 +1,4 @@
-//! Reference-specific RI-JK response for a restricted orbital Lagrangian.
+//! RI-JK orbital response for restricted and unrestricted PT2 Lagrangians.
 //!
 //! The JK fit and the perturbative fit describe different interactions.
 //! A fitted SCF changes the orbitals even for conventional doubles,
@@ -46,8 +46,8 @@ impl ReferenceFit {
         available: usize,
     ) -> Result<Self> {
         ensure!(
-            r.spins.len() == 1 && !r.common,
-            "post-SCF RI-JK requires restricted orbitals"
+            matches!(r.spins.len(), 1 | 2) && !r.common,
+            "post-SCF RI-JK requires restricted or independent alpha/beta orbitals"
         );
         let (w, screened) = exchange_components(range.unwrap_or(CoulombKernel::Separated {
             omega: 0.,
@@ -128,7 +128,7 @@ impl ReferenceFit {
         &self,
         mol: &Molecule,
         r: &Reference,
-        d: &Mat,
+        d: &[Mat],
         available: usize,
         gradient: &mut [[f64; 3]],
         second: bool,
@@ -136,32 +136,55 @@ impl ReferenceFit {
         let n = r.nao();
         let nc = if second { 3 * mol.atom.len() } else { 0 };
         let mut hessian = Mat::zeros((nc, nc));
-        let p = r.spins[0].density;
-        let mut first = vec![Mat::zeros((n, n)); nc];
+        let ns = r.spins.len();
+        ensure!(
+            ns == d.len() && matches!(ns, 1 | 2),
+            "invalid RI-JK PT2 spin blocks"
+        );
+        let mut first = vec![vec![Mat::zeros((n, n)); nc]; ns];
         let mut correction = first.clone();
         for (domain, k, include_j) in self.domains() {
-            let weight = DensityWeight::new([[p, d, p, p]], true, false, k, include_j);
-            // The reference density includes every doubly occupied
-            // spatial orbital, even with frozen cores in PT2. The
-            // derivative engine checks D = 2 C_o C_o^t before use.
-            let occupied = r.spins[0].c.slice(ndarray::s![.., ..r.spins[0].occ]);
-            let [[f, kd, _, _]] = weight.fitted_with_occupied(
-                mol,
-                domain,
-                available,
-                gradient,
-                &mut hessian,
-                Some(occupied),
-            )?;
-            for x in 0..nc {
-                first[x] += &f[x];
-                correction[x] += &kd[x];
+            // P_s is the full SCF density, d_s its stationary correction.
+            // For UHF, J acts on P_alpha + P_beta and K acts independently
+            // on each spin. DensityWeight supplies -k/2 for spin-summed
+            // RHF but -k for a unit-occupation spin. In particular, do not
+            // differentiate two independent restricted Hartree energies.
+            let channel = |s: usize| {
+                let p = r.spins[s].density;
+                [p, &d[s], p, p]
+            };
+            let mut add = |s: usize, [f, kd, _, _]: [Vec<Mat>; 4]| {
+                for x in 0..nc {
+                    first[s][x] += &f[x];
+                    correction[s][x] += &kd[x];
+                }
+            };
+            if ns == 1 {
+                let weight = DensityWeight::new([channel(0)], true, false, k, include_j);
+                // The occupied compression checks the full, doubly
+                // occupied SCF projector, including frozen pairs.
+                let co = r.spins[0].c.slice(ndarray::s![.., ..r.spins[0].occ]);
+                let [out] = weight.fitted_with_occupied(
+                    mol,
+                    domain,
+                    available,
+                    gradient,
+                    &mut hessian,
+                    Some(co),
+                )?;
+                add(0, out);
+            } else {
+                let weight =
+                    DensityWeight::new([channel(0), channel(1)], true, false, k, include_j);
+                let [a, b] = weight.fitted(mol, domain, available, gradient, &mut hessian)?;
+                add(0, a);
+                add(1, b);
             }
         }
         Ok(correlated::Contraction {
             hessian,
-            first: vec![first],
-            correction: vec![correction],
+            first,
+            correction,
             pairs: None,
             exchange_pairs: None,
         })
@@ -172,7 +195,7 @@ impl ReferenceFit {
         &self,
         mol: &Molecule,
         r: &Reference,
-        d: &Mat,
+        d: &[Mat],
         available: usize,
         gradient: &mut [[f64; 3]],
     ) -> Result<()> {
@@ -188,7 +211,7 @@ impl ReferenceFit {
         &self,
         mol: &mut Molecule,
         r: &Reference,
-        d: &Mat,
+        d: &[Mat],
         rep: RhfBasisRepresentation,
         projection: Option<(&Mat, &Mat)>,
         budget: MemoryBudget,
@@ -203,7 +226,7 @@ impl ReferenceFit {
             true,
         )?;
         if let Some(pair) = projection {
-            let zero = Mat::zeros(d.dim());
+            let zero = Mat::zeros((r.nao(), r.nao()));
             let exact = correlated::contract_exchange(
                 mol,
                 rep,

@@ -127,7 +127,7 @@ pub(super) fn compute(
         fit.derivatives(mol, r, state, &mut gradient, None)?;
     }
     if let Some(jk) = &state.jk {
-        jk.gradient(mol, r, &state.adj.d[0], scratch, &mut gradient)?;
+        jk.gradient(mol, r, &state.adj.d, scratch, &mut gradient)?;
     }
     let relaxed = contract_relaxed(
         mol,

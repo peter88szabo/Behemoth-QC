@@ -233,7 +233,7 @@ impl Calculation {
             ensure!(hf.converged, "unrestricted reference did not converge");
             r.scf_cycles = Some(hf.iterations);
             r.reference_energy_hartree = Some(hf.total_energy);
-            let mut pt = ump2::UmpOptions {
+            let pt = ump2::UmpOptions {
                 frozen_alpha_occupied_orbitals: frozen,
                 frozen_beta_occupied_orbitals: frozen,
                 verbosity: 0,
@@ -263,9 +263,10 @@ impl Calculation {
                         .total_energy
                 }
                 (_, None) => {
-                    let (ao, available) =
+                    // UMP2 charges the packed tensor itself. Only use the
+                    // auxiliary builder's preflight, keeping the total limit.
+                    let (ao, _) =
                         conventional_eris_after_rijk(m, &o, hf.alpha_molecular_orbitals.nrows())?;
-                    pt.max_memory_mb = available;
                     r.energy_hartree = ump2::unrestricted_mp2(&hf, &ao, &pt)?.total_energy;
                 }
             }

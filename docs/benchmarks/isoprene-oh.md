@@ -66,6 +66,6 @@ The SCF grid and gradient check use the same run as the energy above, where avai
 | PySCF | 75 | 302 | 339,752 | 0.0797 | 0.0326 |
 | Psi4 | 75 | 302 | 316,281 | 172.8309 | 44.1176 |
 
-The RI-UMP2 test uses a conventional UHF reference throughout. Behemoth did not support RI-UMP2 on RI-JK UHF in the tested version, so that variant was omitted in every program.
+This comparison uses conventional UHF for all RI-UMP2 calculations. To fit the UHF step as well, see the [RI-JK UHF and RI-UMP2 example](../methods/mp2.md#open-shell-mp2-with-an-ri-jk-reference). The two choices give different reference orbitals.
 
 **Source tables** · [All energies, timings and spin diagnostics](data/ground.csv) · [All Cartesian gradient components](data/gradients.csv) · [Integration grids](data/grids.csv)

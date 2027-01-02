@@ -6,13 +6,14 @@
 //! The fit and pair decomposition use Hättig, Hellweg & Köhn, Phys. Chem.
 //! Chem. Phys. 8, 1159 (2006), doi:10.1039/B515355G, Eqs. 1–4. For the
 //! independent spin sums see Aikens & Gordon, J. Phys. Chem. A 108, 3103
-//! (2004), doi:10.1021/jp031142t. The reference Fock matrix is conventional.
+//! (2004), doi:10.1021/jp031142t. The UHF Fock matrix can be
+//! conventional or RI-JK. Only its orbitals, eigenvalues and energy enter.
+//! The Coulomb metric below belongs exclusively to correlation.
 
 use super::{factors::build_active_ov_factors, metric::CoulombMetricFactor};
 use crate::correlation::ump2::{validate_occupations, UmpOptions, UmpResult};
 use crate::hamiltonian::hartree_fock::{
-    hessian::check_open_geometry, scf::uhf::open_shell_occupations, HartreeFockTwoElectronMode,
-    UhfResult,
+    hessian::check_open_geometry, scf::uhf::open_shell_occupations, UhfResult,
 };
 use crate::integrals::{
     ri_auxiliary_basis::RiAuxiliaryBasis, ri_three_center::build_ri_coulomb_integrals,
@@ -151,10 +152,6 @@ pub fn unrestricted_ri_mp2(
     aux_name: &str,
 ) -> Result<RiUmp2Result> {
     validate_occupations(hf, o)?;
-    ensure!(
-        matches!(hf.two_electron_mode, HartreeFockTwoElectronMode::Exact),
-        "RI-UMP2 needs a conventional UHF reference"
-    );
     // The fit is rebuilt at the current geometry. Never combine it with
     // orbitals belonging to a different charge, spin, basis or geometry.
     ensure!(

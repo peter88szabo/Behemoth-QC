@@ -166,6 +166,8 @@ pub fn resolve_capabilities(request: &CalculationRequest) -> ResolvedCapabilitie
                     | ElectronicMethod::Pccd
                     | ElectronicMethod::Mp2
                     | ElectronicMethod::RiMp2
+                    | ElectronicMethod::Ump2
+                    | ElectronicMethod::RiUmp2
                     | ElectronicMethod::Ccsd
                     | ElectronicMethod::CcsdT
                     | ElectronicMethod::Uccsd
@@ -185,9 +187,31 @@ pub fn resolve_capabilities(request: &CalculationRequest) -> ResolvedCapabilitie
             None
         }
         TwoElectronModel::Rijk => {
-            Some("RI-JK is supported for HF, UHF, ROHF, RKS, UKS, high-spin ROKS, pCCD, MP2, RI-MP2, CCSD, CCSD(T), UCCSD and UCCSD(T) only".to_string())
+            Some("RI-JK is supported for HF, UHF, ROHF, RKS, UKS, high-spin ROKS, pCCD, MP2, RI-MP2, UMP2, RI-UMP2, CCSD, CCSD(T), UCCSD and UCCSD(T) only".to_string())
         }
     };
+
+    // UHF has independent alpha and beta rotations. The stationary UMP2
+    // response differentiates the fitted Fock matrices, including their
+    // common Coulomb term. The pair fit is an independent choice.
+    if request.two_electron == TwoElectronModel::Rijk
+        && matches!(request.method, ElectronicMethod::Ump2 | ElectronicMethod::RiUmp2)
+    {
+        capabilities.analytic_gradient = true;
+        capabilities.natural_orbitals = false;
+        if request.tasks.iter().any(|task| {
+            !matches!(
+                task,
+                CalculationTask::Energy
+                    | CalculationTask::Gradient
+                    | CalculationTask::MinimumOptimization
+                    | CalculationTask::Hessian
+                    | CalculationTask::Frequencies
+            )
+        }) {
+            backend_error = Some("UMP2 and RI-UMP2 on UHF-RIJK support energy, gradient, minimum optimization, Hessian and frequencies".into());
+        }
+    }
 
     // The fitted gradient differentiates the RI-JK orbital equations.
     // Keep workflows which still call the conventional RHF response
@@ -213,7 +237,7 @@ pub fn resolve_capabilities(request: &CalculationRequest) -> ResolvedCapabilitie
         // The restricted double-hybrid Lagrangian now differentiates the
         // fitted orbital and transition operators. The independent PT2
         // integral selection does not change this capability. Open-shell
-        // PT2 derivatives still require conventional integrals.
+        // double-hybrid derivatives still require conventional SCF integrals.
         let closed = request.method == ElectronicMethod::Rks && request.multiplicity == 1;
         capabilities.analytic_gradient = cfg!(feature = "libxc")
             && (closed || (!fitted && request.method == ElectronicMethod::Uks));

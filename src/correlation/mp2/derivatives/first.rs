@@ -273,7 +273,7 @@ pub(super) fn compute(
     if let Some(jk) = jk {
         let retained_h = src.bare.as_ref().map_or(0, |h| 8 * h.len());
         let scratch = budget.remaining_after(fixed + jk.bytes + retained_h);
-        jk.gradient(mol, r, &adj.d[0], scratch, &mut gradient)?;
+        jk.gradient(mol, r, &adj.d, scratch, &mut gradient)?;
     }
     let cumulant = src.bare.map(|h| Cumulant::Packed(x.cumulant(h)));
     let range = model

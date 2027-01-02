@@ -171,7 +171,7 @@ pub(super) fn compute(
     let resident = ops.kernel.resident;
     let d = &state.adj.d;
     let blocks = if let Some(jk) = &state.jk {
-        jk.hessian(mol, r, &d[0], rep, projection, budget, resident)?
+        jk.hessian(mol, r, d, rep, projection, budget, resident)?
     } else if r.spins.len() == 1 {
         correlated::contract_exchange(
             mol,

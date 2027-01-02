@@ -236,6 +236,23 @@ fn compare(
     Ok(())
 }
 
+/// Displace the asymmetric doublet in all nine Cartesian directions. Fit
+/// both spin Fock matrices, then vary only the treatment of the MP2
+/// interaction. This exercises the cross-spin Coulomb response, separate
+/// exchange responses and derivatives of two independent fitting metrics.
+#[test]
+fn uhf_rijk_mp2_and_ri_ump2_cartesian_derivatives() -> Result<()> {
+    for evaluate in [conventional_on_reference, fitted_on_reference] {
+        let o = RhfOptions {
+            two_electron_mode: HartreeFockTwoElectronMode::Rijk(Default::default()),
+            basis_representation: RhfBasisRepresentation::Spherical,
+            ..options()
+        };
+        evaluate(true, 1, "6-31g", &[0, 1, 2, 3, 4, 5, 6, 7, 8], o)?;
+    }
+    Ok(())
+}
+
 /// Use the existing independent canonical MP2 gradient and the original
 /// energy for all closed-shell displacements. UHF has an independent
 /// three-sector energy, checked before each gradient comparison.
@@ -250,6 +267,18 @@ fn conventional(
         basis_representation: rep,
         ..options()
     };
+    conventional_on_reference(open, frozen, basis, rows, o)
+}
+
+/// Check the same energy, Cartesian and electric derivatives for either HF build.
+fn conventional_on_reference(
+    open: bool,
+    frozen: usize,
+    basis: &str,
+    rows: &[usize],
+    o: RhfOptions,
+) -> Result<()> {
+    let rep = o.basis_representation;
     let pt = Mp2Options {
         frozen_occupied_orbitals: frozen,
         verbosity: 0,
@@ -381,6 +410,21 @@ fn fitted(
     rep: RhfBasisRepresentation,
     rows: &[usize],
 ) -> Result<()> {
+    let o = RhfOptions {
+        basis_representation: rep,
+        ..options()
+    };
+    fitted_on_reference(open, frozen, basis, rows, o)
+}
+
+/// Check the same energy, Cartesian and electric derivatives for either HF build.
+fn fitted_on_reference(
+    open: bool,
+    frozen: usize,
+    basis: &str,
+    rows: &[usize],
+    o: RhfOptions,
+) -> Result<()> {
     use crate::correlation::{
         mp2::frozen_core::FrozenCoreSelection,
         ri_mp2::{
@@ -388,10 +432,7 @@ fn fitted(
             unrestricted_ri_mp2, RiFrozenCoreSelection,
         },
     };
-    let o = RhfOptions {
-        basis_representation: rep,
-        ..options()
-    };
+    let rep = o.basis_representation;
     let pt = RiMp2Options {
         frozen_core: RiFrozenCoreSelection::Explicit(FrozenCoreSelection::LowestOccupied(frozen)),
         verbosity: 0,

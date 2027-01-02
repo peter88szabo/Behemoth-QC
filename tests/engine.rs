@@ -289,6 +289,46 @@ fn advertised_common_names_validate_on_water() -> Result<()> {
     Ok(())
 }
 
+/// Check the public parser, metadata and post-SCF dispatch on one
+/// open-shell example. All three tasks must describe the same energy
+/// surface for either perturbative interaction, in hartree and bohr.
+#[test]
+fn uhf_rijk_mp2_and_ri_ump2_from_input() -> Result<()> {
+    let source = include_str!("../examples/pt2/nh2_rijk_ri_ump2_gradient.inp");
+    for fit_pairs in [false, true] {
+        let input = if fit_pairs {
+            source.to_string()
+        } else {
+            source
+                .replace("RI-MP2", "MP2")
+                .replace("auxbasis = cc-pvdz-rifit\n", "")
+        };
+        let mut job = Calculation::from_text(&input, "nh2.inp")?;
+        assert!(matches!(job.method, Method::Mp2 { fitted } if fitted == fit_pairs));
+        assert_eq!(job.control.ri_jk, Some(true));
+        job.control.verbosity = 0;
+        let g = job.run()?;
+        assert!(g.jk_basis.is_some());
+        assert_eq!(g.correlation_basis.is_some(), fit_pairs);
+        assert_eq!(g.frozen_occupied_orbitals, Some(1));
+        assert!(g.gradient_hartree_per_bohr.is_some());
+        job.task = Task::Energy;
+        let e = job.run()?;
+        assert!((e.energy_hartree - g.energy_hartree).abs() < 1e-9);
+        job.task = Task::Hessian;
+        let h = job.run()?;
+        assert!((e.energy_hartree - h.energy_hartree).abs() < 1e-9);
+        assert!(h
+            .hessian_kind
+            .as_deref()
+            .unwrap_or("")
+            .to_ascii_lowercase()
+            .contains("analyt"));
+        assert_eq!(h.hessian_hartree_per_bohr2.unwrap().len(), 9);
+    }
+    Ok(())
+}
+
 /// Check the complete, unprojected 9×9 Cartesian force constant matrix
 /// (hartree/bohr²) including off-diagonal elements for both PT2 routes.
 #[test]
@@ -380,11 +420,7 @@ H 0 0 0.98
     let mut pt = Calculation::new(Method::Mp2 { fitted: true }, "def2-svp", &open.xyz);
     pt.multiplicity = 2;
     pt.control.ri_jk = Some(true);
-    assert!(pt
-        .validate()
-        .unwrap_err()
-        .to_string()
-        .contains("conventional UHF"));
+    pt.validate()?;
     pt.control.ri_jk = Some(false);
     pt.validate()?;
     #[cfg(feature = "libxc")]
