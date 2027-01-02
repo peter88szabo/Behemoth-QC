@@ -191,6 +191,10 @@ impl OrbitalPairs {
     /// K_{k a,l b}=2 sum_ij H_{ia,jb}(ik|jl), J=2 g M H.
     /// The mixed J term differentiates both orbitals of one transition.
     fn build(r: &Reference, state: &State, ops: &orbitals::Response) -> Result<Self> {
+        let panels = state
+            .panels
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("static properties need explicit pair panels"))?;
         let s = &state.spins[0];
         let (n, o, v, h) = (s.n, s.o, s.nv, &state.doubles.h);
         let ni = s.active.len();
@@ -204,7 +208,7 @@ impl OrbitalPairs {
         let mut k = Mat::zeros((d + o * v, d + o * v));
         let mut b = Mat::zeros((pairs::pair(n, 0), ni * o));
         for mu in 0..n {
-            let t = expand(n, &state.potential, mu);
+            let t = expand(n, &panels.potential, mu);
             let block = r.l.matmul_views(cv.t(), t.view());
             for a in 0..v {
                 va.slice_mut(s![mu, a * m..(a + 1) * m])
@@ -227,7 +231,7 @@ impl OrbitalPairs {
                 }
             }
             let j =
-                r.l.matmul_views(co.t(), expand(n, &state.pair_gradient, mu).view());
+                r.l.matmul_views(co.t(), expand(n, &panels.pair_gradient, mu).view());
             for i in 0..ni {
                 for l in 0..o {
                     k.slice_mut(s![i * n + mu, d + l * v..d + (l + 1) * v])
@@ -283,10 +287,9 @@ impl OrbitalPairs {
         }
         // Tile the exchange supermatrix. Neither its n^4 entries nor
         // a perturbed AO ERI array for any field need to be retained.
-        let eri = ops
-            .kernel
-            .packed()
-            .ok_or_else(|| anyhow::anyhow!("Static MP2 response needs the four-centre RHF integrals"))?;
+        let eri = ops.kernel.packed().ok_or_else(|| {
+            anyhow::anyhow!("Static MP2 response needs the four-centre RHF integrals")
+        })?;
         for start in (0..n * n).step_by(96) {
             let rows = (n * n - start).min(96);
             let block = Mat::from_shape_fn((rows, n * n), |(row, col)| {

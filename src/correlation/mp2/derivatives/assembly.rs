@@ -74,7 +74,7 @@ fn relax(
     bare: &Bare,
     motions: &[Motion],
     interaction: Option<&correlated::PairMotion>,
-    fitted: Option<&super::fit::Motion>,
+    mut fitted: Option<super::fit::Motion>,
     out: &mut Mat,
 ) -> Result<()> {
     let nc = out.nrows() - 3;
@@ -84,41 +84,47 @@ fn relax(
         let mut weight: Vec<_> = (0..r.spins.len())
             .map(|k| orbital_weight(r, &state.adj, bare, x, motion, k))
             .collect();
-        if !state.m.is_empty() {
+        if !state.doubles.t.is_empty() {
             let dx: Vec<_> = r
                 .spins
                 .iter()
                 .zip(&motion.u)
                 .map(|(s, u)| r.l.matmul(s.c, u))
                 .collect();
-            let mx = pairs::products(r, &state.spins, Some(&dx));
-            let vx = apply_pairs(r, ops, state.fit.as_ref(), &mx)?;
-            let gx = if x < nc {
-                match (&state.fit, fitted, interaction) {
-                    (Some(fit), Some(motion), None) => fit.direction(r, motion, x),
-                    (None, None, Some(exact)) => exact.direction(&r.l, x),
-                    _ => anyhow::bail!("missing or inconsistent PT2 interaction derivatives"),
+            let (dg, extra) = match (&state.fit, fitted.as_mut(), interaction) {
+                (Some(fit), Some(aux), None) => fit.motion(r, state, aux, x, &dx)?,
+                (None, None, Some(exact)) => {
+                    let p = state
+                        .panels
+                        .as_ref()
+                        .ok_or_else(|| anyhow::anyhow!("missing conventional pair panels"))?;
+                    let mx = pairs::products(r, &state.spins, Some(&dx));
+                    let vx = apply_pairs(r, ops, None, &mx)?;
+                    let gx = if x < nc {
+                        exact.direction(&r.l, x)
+                    } else {
+                        Mat::zeros(p.m.dim())
+                    };
+                    pairs::motion(
+                        r,
+                        &state.spins,
+                        &p.m,
+                        &p.potential,
+                        &state.doubles.h,
+                        &p.pair_gradient,
+                        &dx,
+                        &mx,
+                        &vx,
+                        gx,
+                    )
                 }
-            } else {
-                Mat::zeros(state.m.dim())
+                _ => anyhow::bail!("missing or inconsistent PT2 interaction derivatives"),
             };
-            let (dg, extra) = pairs::motion(
-                r,
-                &state.spins,
-                &state.m,
-                &state.potential,
-                &state.doubles.h,
-                &state.pair_gradient,
-                &dx,
-                &mx,
-                &vx,
-                gx,
-            );
             for (w, v) in weight.iter_mut().zip(extra) {
                 *w += &v;
             }
             let b = state.doubles.driving(r, &state.spins, &motion.fmo, dg);
-            for (y, val) in Doubles::relax(&state.spins, model, &b, &history)
+            for (y, val) in Doubles::relax(&state.spins, model, b, &mut history, x < nc)
                 .into_iter()
                 .enumerate()
             {
@@ -127,7 +133,6 @@ fn relax(
                     out[(y, x)] += val;
                 }
             }
-            history.push(b);
         }
         weights.push(weight);
     }
@@ -165,13 +170,35 @@ pub(super) fn compute(
         .assign(&(one.core + one.overlap + one.nuclear));
     matrix.slice_mut(s![..nc, nc..]).assign(&(-&dip));
     matrix.slice_mut(s![nc.., ..nc]).scaled_add(-1., &dip.t());
-    let projection =
-        (state.fit.is_none() && !state.m.is_empty()).then_some((&state.m, &state.doubles.h));
+    let projection = state
+        .panels
+        .as_ref()
+        .filter(|p| state.fit.is_none() && !p.m.is_empty())
+        .map(|p| (&p.m, &state.doubles.h));
     let budget = ops.kernel.budget;
     let resident = ops.kernel.resident;
     let d = &state.adj.d;
     let blocks = if let Some(jk) = &state.jk {
-        jk.hessian(mol, r, d, rep, projection, budget, resident)?
+        // Only the JK derivative scratch is live here. Its own residual
+        // history is destroyed before fit.derivatives() and relax() build
+        // the correlation histories. Do not count those twice. Keep the
+        // original reservation for the remainder of the response, and
+        // for the conventional case where AO pair derivatives can live on.
+        let during_jk = if let Some(fit) = &state.fit {
+            let later = 8 * super::later_hessian_elements(
+                nc as u128,
+                state.doubles.t.nrows() as u128,
+                Some(&fit.aux),
+            );
+            let bytes = usize::try_from(later)
+                .map_err(|_| anyhow::anyhow!("PT2 response history size overflow"))?;
+            resident
+                .checked_sub(bytes)
+                .ok_or_else(|| anyhow::anyhow!("inconsistent PT2 response reservation"))?
+        } else {
+            resident
+        };
+        jk.hessian(mol, r, d, rep, projection, budget, during_jk)?
     } else if r.spins.len() == 1 {
         correlated::contract_exchange(
             mol,
@@ -252,7 +279,7 @@ pub(super) fn compute(
         &bare,
         &motions,
         blocks.pairs.as_ref(),
-        fitted.as_ref(),
+        fitted,
         &mut matrix,
     )?;
     ensure!(

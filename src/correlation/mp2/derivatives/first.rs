@@ -25,7 +25,7 @@ use crate::integrals::{
 use crate::molecule::Molecule;
 use crate::numeric::memory::{packed_eri_bytes, MemoryBudget};
 use anyhow::{ensure, Context, Result};
-use transform::Transform;
+pub(super) use transform::Transform;
 
 /// Bytes retained in the determinant, SCF grid and relaxed orbital arrays.
 /// A borrowed packed tensor belongs here exactly once. An integral tensor

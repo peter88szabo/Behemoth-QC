@@ -201,17 +201,45 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
             })
         });
         if self.k != 0. {
-            for p in 0..a.ncols() {
-                let full = |v: &Mat| Mat::from_shape_fn((n, n), |(i, j)| v[(pair(i, j), p)]);
-                let (l, r, dl, dr) = (full(a), full(u), full(ax), full(ux));
-                for s in 0..S {
-                    for t in 0..4 {
-                        if (t < 2 && !self.reference) || (t >= 2 && !self.transition) {
-                            continue;
+            // Fixed-density exchange uses K_X(D) = sum_P
+            // [ A_X(P) D U(P) + A(P) D U_X(P) ]. Each worker expands
+            // one auxiliary column at a time, keeping only the active
+            // spin/channel outputs. In particular a PT2 Hessian has
+            // two matrices per spin, independent of the metric rank.
+            // Reduce consecutive intervals in index order for repeatability.
+            use ndarray::linalg::general_mat_mul;
+            use rayon::prelude::*;
+            let _guard = crate::numeric::blas_threads::SingleThreadedBlas::acquire();
+            let workers = rayon::current_num_threads().min(a.ncols()).max(1);
+            let start = if self.reference { 0 } else { 2 };
+            let end = if self.transition { 4 } else { 2 };
+            let pieces: Vec<_> = (0..workers)
+                .into_par_iter()
+                .map(|worker| {
+                    let mut out: [Vec<Mat>; S] =
+                        std::array::from_fn(|_| (start..end).map(|_| Mat::zeros((n, n))).collect());
+                    let mut tmp = Mat::zeros((n, n));
+                    for p in worker * a.ncols() / workers..(worker + 1) * a.ncols() / workers {
+                        let full =
+                            |v: &Mat| Mat::from_shape_fn((n, n), |(i, j)| v[(pair(i, j), p)]);
+                        let (l, r, dl, dr) = (full(a), full(u), full(ax), full(ux));
+                        for (spin, dst) in out.iter_mut().enumerate() {
+                            for (t, mat) in (start..end).zip(dst) {
+                                let d = self.op[spin][t];
+                                general_mat_mul(1., &dl, d, 0., &mut tmp);
+                                general_mat_mul(self.k, &tmp, &r, 1., mat);
+                                general_mat_mul(1., &l, d, 0., &mut tmp);
+                                general_mat_mul(self.k, &tmp, &dr, 1., mat);
+                            }
                         }
-                        let d = self.op[s][t];
-                        f[s][t].scaled_add(self.k, &dl.dot(d).dot(&r));
-                        f[s][t].scaled_add(self.k, &l.dot(d).dot(&dr));
+                    }
+                    out
+                })
+                .collect();
+            for partial in pieces {
+                for (dest, src) in f.iter_mut().zip(partial) {
+                    for (d, v) in dest[start..end].iter_mut().zip(src) {
+                        *d += &v;
                     }
                 }
             }
@@ -328,7 +356,8 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
                 + history_rows as u128 * rank as u128 * nc as u128
                 + 16 * m as u128 * m as u128
                 + 2 * nc as u128 * rank as u128 * (m - rank) as u128
-                + ((4 * nc as u128 + 30) * S as u128 + 8 * rayon::current_num_threads() as u128)
+                + ((4 * nc as u128 + 30) * S as u128
+                    + (8 + 4 * S as u128) * rayon::current_num_threads() as u128)
                     * n as u128
                     * n as u128);
         ensure!(bytes<=available as u128,

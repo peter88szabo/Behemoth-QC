@@ -182,16 +182,120 @@ impl Doubles {
         dg
     }
 
-    /// Lower triangle of the relaxed-amplitude curvature for the current
-    /// direction. Retain one matrix per previous perturbation, never an
-    /// array of second-order amplitude responses. Signed SCS coefficients
-    /// enter once through A, with no square root of the spin coefficients.
-    pub fn relax(spins: &[Spin], model: &Model, b: &Mat, history: &[Mat]) -> Vec<f64> {
-        let a = project(spins, model, b);
-        history
-            .iter()
-            .chain(std::iter::once(b))
-            .map(|d| -super::dot(&a, d))
-            .collect()
+    /// One row of the amplitude Schur complement. B_X is symmetric
+    /// under the simultaneous (spin,i,a) <-> (spin,j,b) interchange even
+    /// for unequal alpha and beta spaces. Store its unique pairs only.
+    /// Contract each off-diagonal entry with the sum of the two adjoint
+    /// entries. The spin projector is self-adjoint and commutes with
+    /// transposition, so this preserves signed same-spin coefficients,
+    /// including negative values. The average removes roundoff in the two
+    /// ways of forming the symmetric first-order integral.
+    ///
+    /// Electric perturbations follow the nuclear ones. Only the nuclear
+    /// and nuclear-field blocks enter the Hessian and IR intensities.
+    /// Discard each electric row after contracting it against nuclear B_Y.
+    pub fn relax(
+        spins: &[Spin],
+        model: &Model,
+        b: Mat,
+        history: &mut Vec<Vec<f64>>,
+        nuclear: bool,
+    ) -> Vec<f64> {
+        use rayon::prelude::*;
+        let n = b.nrows();
+        let size = n * (n + 1) / 2;
+        let adjoint = project(spins, model, &b);
+        let mut weight = Vec::with_capacity(size);
+        let mut row = if nuclear {
+            Vec::with_capacity(size)
+        } else {
+            Vec::new()
+        };
+        for i in 0..n {
+            for j in 0..i {
+                weight.push(-(adjoint[(i, j)] + adjoint[(j, i)]));
+                if nuclear {
+                    row.push(0.5 * (b[(i, j)] + b[(j, i)]));
+                }
+            }
+            weight.push(-adjoint[(i, i)]);
+            if nuclear {
+                row.push(b[(i, i)]);
+            }
+        }
+        drop((b, adjoint));
+        if nuclear {
+            history.push(row);
+        }
+        // Each scalar product has a fixed order independent of the team.
+        let contract = |r: &Vec<f64>| {
+            debug_assert_eq!(r.len(), weight.len());
+            r.iter().zip(&weight).map(|(x, y)| x * y).sum()
+        };
+        if size.saturating_mul(history.len()) > 262144 {
+            history.par_iter().map(contract).collect()
+        } else {
+            history.iter().map(contract).collect()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Compare the three Cartesian rows and all their mixed derivatives
+    /// with the ordered-pair expression. Unequal spin blocks exercise the
+    /// cross-spin factor of two. Negative c_ss excludes a square-root
+    /// weighting of a potentially indefinite doubles functional.
+    #[test]
+    fn packed_doubles_matches_ordered_pairs_for_signed_and_sos_weights() {
+        let spin = |start, o, nv| Spin {
+            n: o + nv,
+            o,
+            nv,
+            eps: vec![],
+            frozen: vec![0],
+            active: (1..o).collect(),
+            start,
+        };
+        for spins in [vec![spin(0, 3, 3)], vec![spin(0, 3, 3), spin(6, 2, 4)]] {
+            let n = spins.iter().map(Spin::len).sum::<usize>();
+            let b: Vec<_> = (0..6)
+                .map(|k| {
+                    Mat::from_shape_fn((n, n), |(i, j)| {
+                        (((k + 2) * (i + j + 3) + i * j) % 17) as f64 / 19. - 0.5
+                    })
+                })
+                .collect();
+            for ss in [-0.3, 0., 0.56] {
+                let model = Model {
+                    os: 0.71,
+                    ss,
+                    ax: 0.5,
+                    range: None,
+                    tol: 1e-10,
+                    memory: 4096,
+                    frozen: vec![vec![0]; spins.len()],
+                    auxiliary: None,
+                    xc: None,
+                };
+                let mut history = Vec::new();
+                for (i, buf) in b.iter().enumerate() {
+                    let actual = Doubles::relax(&spins, &model, buf.clone(), &mut history, i < 3);
+                    assert_eq!(actual.len(), (i + 1).min(3));
+                    assert_eq!(history.len(), actual.len());
+                    let projected = project(&spins, &model, buf);
+                    for (j, &got) in actual.iter().enumerate() {
+                        let expect = -super::super::dot(&projected, &b[j]);
+                        assert!(
+                            (got - expect).abs() < 2e-13,
+                            "row {i}, column {j}, ss {ss}: {got} vs {expect}"
+                        );
+                        assert_eq!(history[j].len(), n * (n + 1) / 2);
+                    }
+                }
+            }
+        }
     }
 }

@@ -22,7 +22,7 @@ struct Channel<'a> {
 
 /// Orbital and integral matrices are real. Spin channels share potentials
 /// but have separate orbital coefficients and separate coefficient adjoints.
-pub(super) struct Transform<'a> {
+pub(in super::super) struct Transform<'a> {
     l: &'a LinAlg,
     channels: Vec<Channel<'a>>,
     n: usize,
@@ -33,17 +33,27 @@ pub(super) struct Transform<'a> {
 impl<'a> Transform<'a> {
     /// Select only the correlated occupied orbitals, in canonical order.
     pub fn new(r: &'a Reference, spins: &'a [Spin]) -> Self {
+        Self::with_leg(r, spins, None)
+    }
+
+    /// Use the optional coefficient variation on the uncontracted MO
+    /// leg of an orbital adjoint. The final projection is always by C^t,
+    /// including when the other leg carries C_X. The variation is in
+    /// inverse bohr or inverse field units and has one matrix per spin.
+    pub fn with_leg(r: &'a Reference, spins: &'a [Spin], leg: Option<&[Mat]>) -> Self {
         let n = r.nao();
         let channels = spins
             .iter()
             .zip(&r.spins)
-            .map(|(s, reference)| {
+            .enumerate()
+            .map(|(k, (s, reference))| {
                 let all = reference.c;
+                let other = leg.map_or(all, |v| &v[k]);
                 Channel {
                     space: s,
                     all,
-                    occupied: all.select(Axis(1), &s.active),
-                    virtuals: all.slice(s![.., s.o..]).to_owned(),
+                    occupied: other.select(Axis(1), &s.active),
+                    virtuals: other.slice(s![.., s.o..]).to_owned(),
                 }
             })
             .collect();
@@ -93,6 +103,37 @@ impl<'a> Transform<'a> {
                 }
             });
         t
+    }
+
+    /// Orbitals alone contribute δT_Q = δC_o^t B_Q C_v + C_o^t B_Q δC_v.
+    /// Contract each packed auxiliary column in a separate worker. No
+    /// (AO pair,occupied-virtual pair) derivative table is needed.
+    pub fn orbital_change(&self, leg: &Self, b: &Mat) -> Mat {
+        debug_assert_eq!(b.nrows(), self.p);
+        let mut t = Mat::zeros((b.ncols(), self.m));
+        let _guard = SingleThreadedBlas::acquire();
+        t.axis_iter_mut(Axis(0))
+            .into_par_iter()
+            .enumerate()
+            .for_each(|(q, mut row)| {
+                let v = self.expand(|ij| b[(ij, q)]);
+                for (c, dc) in self.channels.iter().zip(&leg.channels) {
+                    let s = c.space;
+                    if s.len() == 0 {
+                        continue;
+                    }
+                    let mut block = self
+                        .l
+                        .matmul_views(self.l.matmul(&v, &dc.occupied).t(), c.virtuals.view());
+                    block += &self
+                        .l
+                        .matmul_views(self.l.matmul(&v, &c.occupied).t(), dc.virtuals.view());
+                    for (dest, &x) in row.slice_mut(s![s.range()]).iter_mut().zip(block.iter()) {
+                        *dest = x;
+                    }
+                }
+            });
+        t.reversed_axes()
     }
 
     /// Apply M to one column z of transition weights. The two AO

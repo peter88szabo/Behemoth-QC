@@ -182,10 +182,26 @@ fn spaces(r: &Reference, model: &Model, energies: &[&[f64]]) -> Result<Vec<Spin>
     Ok(out)
 }
 
+/// Number of f64 elements whose lifetime starts *after* the explicit
+/// reference JK Hessian has returned. At most one unique doubles row per
+/// nuclear perturbation, and in an RI calculation one metric derivative,
+/// a second retained-space row for a truncated metric and its projector
+/// terms. For rank k <= a, 2 k (a-k) <= a^2/2. Cartesian derivatives
+/// of the correlation fit are distinct from the JK fit derivatives.
+fn later_hessian_elements(nc: u128, m: u128, aux: Option<&RiAuxiliaryBasis>) -> u128 {
+    let history = nc * m * (m + 1) / 2;
+    history
+        + aux.map_or(0, |fit| {
+            let a = fit.number_of_functions() as u128;
+            2 * nc * m * a + nc * a * a / 2
+        })
+}
+
 /// Conservative in-core memory preflight, in bytes. In the exact Hessian
 /// three derivative rows are stored for every pair and atom in that pair,
 /// independent of the total number of nuclear coordinates. The history
-/// contains one doubles response per perturbation. Leave room for the
+/// contains one triangular doubles response per nuclear perturbation.
+/// Field columns contract directly with those nuclear rows. Reserve the
 /// integral engine and the existing dense or iterative CPHF solver.
 fn storage(
     mol: &Molecule,
@@ -210,16 +226,27 @@ fn storage(
     } else {
         0
     };
-    let fixed = 9 * p * m + 10 * m * m + ns * n * n * 48;
+    let nc = q.saturating_sub(3);
+    // Fitted nuclear derivatives act on a single auxiliary column per
+    // worker. The property path still uses explicit packed AO panels.
+    let ao_pair_panels = if hess && aux.is_some() {
+        16 * rayon::current_num_threads() as u128 * ns * c * c
+    } else {
+        9 * p * m
+    };
+    let fixed = ao_pair_panels + 10 * m * m + ns * n * n * 48;
     let interaction = if let Some(aux) = aux {
-        // B, local centre rows, metric intermediates, projected rows,
-        // two whitened histories, U_X and possible discarded modes.
+        // Raw B, local centre rows, metric and projection work. Keep
+        // the static-property reservation unchanged. The all-direction
+        // histories are charged separately below.
         let a = aux.number_of_functions() as u128;
-        10 * p * a + 20 * a * a + (8 + 3 * q) * m * a + q * a * a / 2
+        let panels = if hess { 18 } else { 8 };
+        10 * p * a + 20 * a * a + panels * m * a
     } else {
         2 * p * p + if hess { 3 * c * c * p } else { 0 }
     };
-    let response = interaction + q * (m * m + ns * 18 * c * c) + 6 * q * q;
+    let history = later_hessian_elements(nc, m, aux);
+    let response = interaction + history + q * ns * 18 * c * c + 6 * q * q;
     // A borrowed packed tensor is still resident. Kernel::new only
     // charges for tensors it owns. Conventional PT2 also requires a
     // packed operator when UHF discarded the reference integrals.
@@ -252,12 +279,19 @@ struct State {
     spins: Vec<Spin>,
     energy: Pt2Energy,
     doubles: amplitudes::Doubles,
-    m: Mat,
-    potential: Mat,
-    pair_gradient: Mat,
+    panels: Option<PairPanels>,
     adj: orbitals::Adjoint,
     total: Mat,
     weighted: Mat,
+}
+
+/// Explicit packed AO-pair by transition panels for conventional
+/// integrals and static property contractions. RI Hessians instead
+/// contract one auxiliary column at a time through the MO factors.
+struct PairPanels {
+    m: Mat,
+    potential: Mat,
+    pair_gradient: Mat,
 }
 
 /// Multiply the exact Coulomb pair operator by several columns. Blocks
@@ -339,22 +373,49 @@ fn prepare_with_reserve<'a, 'b>(
         jk,
         mut ops,
     } = workspace(mol, r, o, model, energies, Work::Response { hess, reserve })?;
-    let m = pairs::products(r, &spins, None);
     let fit = aux.map(|a| fit::Fit::new(mol, r, a)).transpose()?;
-    let potential = apply_pairs(r, &ops, fit.as_ref(), &m)?;
-    let g = if m.is_empty() {
-        Mat::zeros((0, 0))
+    let (doubles, j, panels) = if let Some(fit) = fit
+        .as_ref()
+        .filter(|_| hess && spins.iter().any(|s| s.len() != 0))
+    {
+        // With T = M^t B and U = T V^+, G = T U^t. Project the
+        // orbital adjoint of 2 B U^t H without materialising it.
+        let x = first::Transform::new(r, &spins);
+        let t = fit.transform(&x, &fit.b);
+        let u = fit.metric.apply_inverse_right(&t)?;
+        let g = sym(&r.l.matmul_views(t.view(), u.t()));
+        let doubles = amplitudes::Doubles::new(&spins, model, &g)?;
+        drop((t, g));
+        let z = r.l.matmul(&doubles.h, &u);
+        let j = x.pullback(&fit.b, z.t(), 2.);
+        (doubles, j, None)
     } else {
-        r.l.matmul_views(m.t(), potential.view())
+        let m = pairs::products(r, &spins, None);
+        let potential = apply_pairs(r, &ops, fit.as_ref(), &m)?;
+        let g = if m.is_empty() {
+            Mat::zeros((0, 0))
+        } else {
+            r.l.matmul_views(m.t(), potential.view())
+        };
+        let doubles = amplitudes::Doubles::new(&spins, model, &g)?;
+        drop(g);
+        let pair_gradient = if m.is_empty() {
+            Mat::zeros(m.dim())
+        } else {
+            r.l.matmul(&potential, &doubles.h) * 2.
+        };
+        let j = pairs::pullback(r, &spins, &pair_gradient, None);
+        (
+            doubles,
+            j,
+            Some(PairPanels {
+                m,
+                potential,
+                pair_gradient,
+            }),
+        )
     };
-    let doubles = amplitudes::Doubles::new(&spins, model, &g)?;
     let energy = Pt2Energy::new(r, &doubles);
-    let pair_gradient = if m.is_empty() {
-        Mat::zeros(m.dim())
-    } else {
-        r.l.matmul(&potential, &doubles.h) * 2.
-    };
-    let j = pairs::pullback(r, &spins, &pair_gradient, None);
     let q = doubles.densities(r, &spins);
     let adj = orbitals::relax(r, &spins, &mut ops, &j, q)?;
     let (total, weighted) = relaxed_totals(r, &adj);
@@ -364,9 +425,7 @@ fn prepare_with_reserve<'a, 'b>(
         spins,
         energy,
         doubles,
-        m,
-        potential,
-        pair_gradient,
+        panels,
         adj,
         total,
         weighted,

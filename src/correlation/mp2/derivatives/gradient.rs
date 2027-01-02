@@ -114,11 +114,13 @@ pub(super) fn compute(
     state: &State,
     scratch: usize,
 ) -> Result<Pt2Gradient> {
-    let cumulant = if state.fit.is_some() || state.m.is_empty() {
-        None
-    } else {
-        Some(r.l.matmul_views(r.l.matmul(&state.m, &state.doubles.h).view(), state.m.t()))
-    };
+    let cumulant = state
+        .panels
+        .as_ref()
+        .filter(|p| state.fit.is_none() && !p.m.is_empty())
+        .map(|p| {
+            r.l.matmul_views(r.l.matmul(&p.m, &state.doubles.h).view(), p.m.t())
+        });
     let mut gradient = build_nuclear_repulsion_gradient(mol)?;
     if let Some(xc) = &model.xc {
         xc.explicit(r, &state.adj.d, &mut gradient, None)?;

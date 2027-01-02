@@ -1,4 +1,4 @@
-//! Nuclear derivatives of the correlation fit on a conventional HF reference.
+//! Nuclear derivatives of the perturbative correlation fit on HF and KS references.
 //!
 //! The RI energy and adjoints follow Hättig, Hellweg & Köhn, Phys. Chem.
 //! Chem. Phys. 8, 1159 (2006), doi:10.1039/B515355G, Eqs. 1–10, DiStasio
@@ -17,7 +17,7 @@
 //! eigenspace moves as well. The shared spectral solver differentiates
 //! that subspace with the energy's fixed local rank and diagonal scaling.
 
-use super::{Mat, Reference, State};
+use super::{first::Transform, sym, Mat, Reference, State};
 use crate::hamiltonian::hartree_fock::hessian::RiIntegralMotion;
 use crate::integrals::{
     hessian::{RiDerivativeEngine, RiHessianEngine},
@@ -36,12 +36,18 @@ pub(super) struct Fit {
     pub(super) metric: CoulombMetricFactor,
 }
 
-/// The compact centre derivatives and U_X are enough to generate one
-/// (B V^+ B^t)_X M on demand. No four-index fitted operator is stored.
+/// The raw MO factors T, metric solutions U and adjoints H U replace
+/// every (packed AO pair, excitation) panel. Only U_X is retained for
+/// each nucleus and Cartesian component. A field has no explicit B_X.
 pub(super) struct Motion {
     local: RiIntegralMotion,
+    t: Mat,
     u: Mat,
-    du: Vec<Mat>,
+    hu: Mat,
+    // Nuclear directions are read in Cartesian order after the explicit
+    // curvature is complete. Release a solution as each packed doubles
+    // row replaces it. The three electric perturbations need no U_X.
+    du: std::vec::IntoIter<Mat>,
 }
 
 impl Fit {
@@ -67,12 +73,52 @@ impl Fit {
         Ok(r.l.matmul_views(self.b.view(), u.t()))
     }
 
-    /// Return g_X M at constant M. The X derivative on the ket is
-    /// included in U_X. Changes to the MO products are handled separately.
-    pub fn direction(&self, r: &Reference, motion: &Motion, x: usize) -> Mat {
-        let (bx, _) = motion.local.direction(x);
-        r.l.matmul_views(bx.view(), motion.u.t())
-            + r.l.matmul_views(self.b.view(), motion.du[x].t())
+    /// Compute T=M^t B from individual symmetric AO potentials, preserving
+    /// the unique-pair convention. This works identically for B_X.
+    pub(super) fn transform(&self, x: &Transform, b: &Mat) -> Mat {
+        x.forward(b.ncols(), |q, p| b[(p, q)]).reversed_axes()
+    }
+
+    /// One moving-orbital derivative without forming M, M_X or g_X M.
+    /// Write D_X=M_X^t B, T_X=M^t B_X and U_X=(T V^+)_X at fixed M.
+    /// Then G_X = (T_X+D_X)U^t + T U_X^t + U D_X^t. Group the two
+    /// explicit derivative legs, one orbital cross term and the bilinear
+    /// variation of M into the weight to be contracted with rotation Y.
+    /// Both XY and YX are accumulated in assembly, hence only one copy
+    /// of the orbital terms. Nuclear entries use Eh/bohr, field entries
+    /// use Eh per atomic unit of field. Truncated metrics retain the
+    /// moving-subspace derivative in U_X from the spectral solver.
+    pub(super) fn motion(
+        &self,
+        r: &Reference,
+        state: &State,
+        m: &mut Motion,
+        x: usize,
+        dx: &[Mat],
+    ) -> Result<(Mat, Vec<Mat>)> {
+        let c = Transform::new(r, &state.spins);
+        let leg = Transform::with_leg(r, &state.spins, Some(dx));
+        let delta = c.orbital_change(&leg, &self.b);
+        let cross = r.l.matmul_views(delta.view(), m.u.t());
+        let mut dg = &cross + &cross.t();
+        drop(cross);
+        let mut direction = self.metric.apply_inverse_right(&delta)?;
+        let mut weights = leg.pullback(&self.b, m.hu.t(), 1.);
+        if let Some(ux) = m.du.next() {
+            let (bx, _) = m.local.direction(x);
+            let tx = self.transform(&c, &bx);
+            dg += &r.l.matmul_views(tx.view(), m.u.t());
+            dg += &r.l.matmul_views(m.t.view(), ux.t());
+            direction.scaled_add(2., &ux);
+            for (dest, add) in weights.iter_mut().zip(c.pullback(&bx, m.hu.t(), 2.)) {
+                *dest += &add;
+            }
+        }
+        let z = r.l.matmul(&state.doubles.h, &direction);
+        for (dest, add) in weights.iter_mut().zip(c.pullback(&self.b, z.t(), 1.)) {
+            *dest += &add;
+        }
+        Ok((sym(&dg), weights))
     }
 
     /// Add the explicit derivative of the fitted integral term (Eh/bohr).
@@ -88,9 +134,12 @@ impl Fit {
         h: Option<&mut Mat>,
     ) -> Result<Option<Motion>> {
         let nc = if h.is_some() { g.len() * 3 } else { 0 };
-        let m = &state.m;
+        let c = Transform::new(r, &state.spins);
+        if c.m == 0 {
+            return Ok(None);
+        }
         let weight = |z: &Mat| r.l.matmul(&state.doubles.h, z) * 2.;
-        let t = r.l.matmul_views(m.t(), self.b.view());
+        let t = self.transform(&c, &self.b);
         let metric = &self.metric;
         let (u, bar_v, mut spectral) = if metric.rank() == metric.dimension() {
             let u = metric.apply_inverse_right(&t)?;
@@ -100,7 +149,9 @@ impl Fit {
             let sp = metric.spatial_inverse_weighted(&t, nc, weight)?;
             (sp.solution(), sp.adjoint(), Some(sp))
         };
-        let bar_b = r.l.matmul(m, &weight(&u));
+        let hu = r.l.matmul(&state.doubles.h, &u);
+        let mut bar_b = c.reverse_columns(&hu);
+        bar_b *= 2.;
         let rep = self.aux.representation();
         let Some(h) = h else {
             RiIntegralMotion::contract(
@@ -123,40 +174,47 @@ impl Fit {
             g,
             h,
         )?;
-        drop((bar_b, bar_v, t));
+        drop((bar_b, bar_v));
         let mut du = Vec::with_capacity(nc);
-        let mut rhs = Mat::zeros((nc, m.ncols() * metric.rank()));
-        let mut lhs = Mat::zeros(rhs.dim());
+        let mut retained = Vec::new();
+        // Full rank: <2 H R_X, U_Y> is exactly the whitened bilinear
+        // form. Reuse U_Y for the orbital weights and accumulate one
+        // Hessian triangle immediately. There are no additional all-X
+        // left and right panels. For a changing retained eigenspace,
+        // carry its own residuals and the eigenvector correction.
         for x in 0..nc {
             let (bx, vx) = local.direction(x);
-            let tx = r.l.matmul_views(m.t(), bx.view());
-            let (ux, white) = if let Some(sp) = spectral.as_mut() {
-                sp.direction(x, &vx, &tx)?.response(&tx)
+            let tx = self.transform(&c, &bx);
+            drop(bx);
+            let (weighted, history) = if let Some(sp) = spectral.as_mut() {
+                let (ux, white) = sp.direction(x, &vx, &tx)?.response(&tx);
+                du.push(ux);
+                let w = weight(&white);
+                retained.push(white);
+                (w, &retained)
             } else {
                 let rx = tx - r.l.matmul(&u, &vx);
-                let white = metric.whiten_rows(&rx)?;
-                let ux = metric
-                    .solve_from_whitened_rhs(white.t().to_owned())?
-                    .t()
-                    .to_owned();
-                (ux, white)
+                let w = weight(&rx);
+                du.push(metric.apply_inverse_right(&rx)?);
+                (w, &du)
             };
-            du.push(ux);
-            // Flatten in logical row order even when BLAS returns a
-            // column-major view. Weight and raw rows must stay aligned.
-            let weighted = weight(&white);
-            for ((i, j), &v) in white.indexed_iter() {
-                let k = i * metric.rank() + j;
-                rhs[(x, k)] = v;
-                lhs[(x, k)] = weighted[(i, j)];
+            for (y, other) in history.iter().enumerate() {
+                let add = super::dot(&weighted, other);
+                h[(x, y)] += add;
+                if x != y {
+                    h[(y, x)] += add;
+                }
             }
         }
         if let Some(sp) = spectral {
             sp.complete(h);
         }
-        let add = r.l.matmul_views(lhs.view(), rhs.t());
-        h.scaled_add(0.5, &add);
-        h.scaled_add(0.5, &add.t());
-        Ok(Some(Motion { local, u, du }))
+        Ok(Some(Motion {
+            local,
+            t,
+            u,
+            hu,
+            du: du.into_iter(),
+        }))
     }
 }
