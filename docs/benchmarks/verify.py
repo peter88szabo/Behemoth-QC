@@ -188,7 +188,11 @@ def verify_scaling(data, jobs):
             equal(maximum, r["max_grad_vs_1core_microEh_bohr"], r["id"])
             equal((float(r["energy_Eh"]) - float(group[m, "energy", n]["energy_Eh"])) * 1e6,
                   r["gradient_minus_energy_microEh"], r["id"])
-    require(len(data["scaling_exclusions"]) + len(group) == 18, "scaling coverage")
+    require(set(group) == {(m, t, c) for m in ("PBE0", "MP2", "RI-MP2")
+                            for t in ("energy", "gradient") for c in ("1", "4", "8")},
+            "incomplete scaling measurements")
+    subprocess.run([sys.executable, str(CATALOG.parent / "pt2_gradients" / "verify.py")],
+                   check=True)
 
 
 def verify_spectra(data, jobs):

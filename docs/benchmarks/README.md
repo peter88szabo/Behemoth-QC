@@ -27,7 +27,19 @@ The [RI-CCSD(T) run log](phenylalanine.md#ri-ccsdt-run-limits) separates interru
 
 On this geometry Behemoth needed **13.09 s** for PBE0 with a fitted reference and an analytical gradient, compared with 43.23 s for conventional PBE0. For MP2, fitting only the correlation step changed the total time from 19.32 to 9.46 s. Fitting the reference too took 4.25 s.
 
-## Numerical checks
+## Behemoth analytical gradients on phenylalanine
+
+These eight-core cc-pVDZ jobs use an RI-JK reference. Each wall time includes the SCF energy, correlation and analytical gradient. MP2 and RI-MP2 use the same fitted HF reference. B2PLYP uses its default correlation fit and a pruned XC grid with 271,142 points. Peak RSS is the maximum resident memory for the run.
+
+| Method | SCF cycles | SCF (s) | Wall (s) | Peak RSS (GiB) |
+| :--- | ---: | ---: | ---: | ---: |
+| MP2 | 21 | 2.827 | 101.40 | 3.87 |
+| RI-MP2 | 21 | 2.859 | 25.07 | 1.55 |
+| B2PLYP with RI-PT2 | 16 | 6.241 | 57.19 | 3.58 |
+
+[**Timings and gradient checks**](pt2-gradients.md) include independent displaced energies, conventional PT2 controls and runs with an 8 GiB address-space limit. The [core scaling results](scaling.md#behemoth-single-points-and-analytical-gradients) cover 1, 4 and 8 physical cores.
+
+## Cross-program numerical checks
 
 **Phenylalanine deviations from Behemoth.** ΔE is the signed total energy difference in µEₕ. Δg is the maximum absolute difference in µEₕ/bohr over 69 Cartesian components. Energy-only jobs have no gradient comparison.
 
@@ -53,7 +65,8 @@ Each page below gives the calculation protocol and the individual results behind
 | Topic | What is measured |
 | :--- | :--- |
 | [Phenylalanine](phenylalanine.md) | RHF, MP2, RI-MP2, RI-CCSD(T), PBE0 and ωB97X, including the cost and energy effect of fitting |
-| [Core scaling](scaling.md) | 1, 4 and 8 cores with a fitted reference, including the conventional MP2 gradient memory limit |
+| [Core scaling](scaling.md) | PBE0, MP2 and RI-MP2 with a fitted reference on 1, 4 and 8 cores |
+| [Analytical PT2 gradients](pt2-gradients.md) | MP2, RI-MP2 and B2PLYP wall times, peak memory, 8 GiB controls and independent energy derivatives |
 | [Isoprene–OH](isoprene-oh.md) | RI-UMP2, UKS-PBE0, spin contamination and the 45-component gradient check |
 | [Formaldehyde](formaldehyde.md) | Small-molecule energy, gradient and scaling controls |
 | [DFT quadrature](grids.md) | Actual grid sizes, refined calculations and changes in gradient discrepancies |

@@ -2,7 +2,7 @@
 
 [Validation and speed tests](README.md) · [Calculation settings](protocol.md) · [Reproduce a calculation](../../validation/cc_pvdz_20270102/README.md)
 
-The timing runs set 75 radial points per atom and 302 angular points per shell, with angular pruning disabled in Behemoth, PySCF and Psi4. Psi4 calls its unpruned grid “flat”. Each code can eliminate negligible weights or pad batches. The number of evaluated or stored points therefore differs even with the same nominal grid.
+The cross-program timing runs set 75 radial points per atom and 302 angular points per shell, with angular pruning disabled in Behemoth, PySCF and Psi4. Psi4 calls its unpruned grid “flat”. Each code can eliminate negligible weights or pad batches. The number of evaluated or stored points therefore differs even with the same nominal grid.
 
 The tables report one copy of each grid as printed by the program. Multiplying those numbers by the number of cycles would not measure the actual work. The [gradient file](data/gradients.csv) contains all signed Cartesian components in Eₕ/bohr.
 
@@ -92,6 +92,16 @@ For Psi4 versus Behemoth the largest component difference falls from 12.196 to 0
 | Behemoth | 150 × 590 | 353,234 | 12 | ref. | ref. | ref. | ref. | 261.995 |
 | PySCF | 150 × 590 | 354,000 | 12 | +0.007 | +0.007 | 0.173 | 0.172 | 261.999 |
 | Psi4 | 150 × 590 | 337,255 | 10 | +0.425 | -0.409 | 346.391 | 13.952 | 106.843 |
+
+## B2PLYP analytical gradients
+
+The separate [Behemoth PT2 tests](pt2-gradients.md) use the default AMG angular pruning with 75 Treutler–Ahlrichs M4 radial points per atom, 26 to 302 Lebedev points per shell and Becke partitioning with Bragg–Slater radii. The angular tolerance is 10⁻¹¹ and the grid tolerance is 10⁻¹⁰. The program fixes the angular orders during the calculation. The table gives the number of XC points per grid. Each molecule uses the same point count for fitted and conventional PT2.
+
+| Molecule | Spherical basis | XC points |
+| :--- | :--- | ---: |
+| Formaldehyde | cc-pVDZ | 47,705 |
+| Acetone | cc-pVDZ | 117,435 |
+| Phenylalanine | cc-pVDZ | 271,142 |
 
 ## Excited-state calculations
 

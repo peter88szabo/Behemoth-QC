@@ -6,7 +6,7 @@ Neutral phenylalanine is the main timing system. It has 23 atoms, 88 electrons a
 
 [Cartesian coordinates](../../validation/cc_pvdz_20270102/geometries/phenylalanine.xyz) · [Integral and Fock timings](timers.md#phenylalanine) · [Grid checks](grids.md) · [SCF scaling](scaling.md)
 
-**Reading the tables.** Each completed calculation starts in a fresh directory. SCF, correlation and gradient times are in seconds. **Wall** is the independently measured time from launch to exit, including the reference calculation. Cycles count iterations reported by the SCF solver. The [timing definitions](protocol.md#timers) explain why individual counters can overlap.
+**Reading the tables.** Each completed calculation starts from a fresh SCF guess. SCF, correlation and gradient times are in seconds. **Wall** is the independently measured time from launch to exit, including the reference calculation. Cycles count iterations reported by the SCF solver. The [timing definitions](protocol.md#timers) explain why individual counters can overlap.
 
 ΔE is the program’s total energy minus Behemoth’s in µEₕ. Max Δg and RMS Δg are the largest absolute and root-mean-square differences over all 69 Cartesian gradient components in µEₕ/bohr. “ref.” identifies the value used for subtraction. A dash means no quantity was measured.
 
@@ -83,6 +83,17 @@ Separating the SCF and correlation terms shows where the total energy difference
 | Behemoth | -551.4484413557 | -1.7277780942 | ref. | ref. |
 | PySCF | -551.4484413240 | -1.7277781497 | +0.0317 | -0.0555 |
 | Psi4 | -551.4484413200 | -1.7277781595 | +0.0357 | -0.0653 |
+
+## Behemoth analytical gradients with fitted references
+
+The [ground-state PT2 tests](pt2-gradients.md) cover MP2, RI-MP2 and B2PLYP on this same geometry. Each total includes its own reference SCF and gradient. The derivative check uses two independent energies displaced along the x coordinate of oxygen atom 2. The maximum over these four checks is 0.0652 µEₕ/bohr. The [core scaling test](scaling.md#behemoth-single-points-and-analytical-gradients) also checks all 69 components across core counts.
+
+| Method | SCF cycles | SCF (s) | Wall (s) | Peak RSS (GiB) |
+| :--- | ---: | ---: | ---: | ---: |
+| MP2 | 21 | 2.827 | 101.40 | 3.87 |
+| RI-MP2 | 21 | 2.859 | 25.07 | 1.55 |
+| B2PLYP with RI-PT2 | 16 | 6.241 | 57.19 | 3.58 |
+| B2PLYP with four-centre PT2 | 16 | 6.220 | 132.58 | 5.89 |
 
 ## RI-CCSD(T) on RHF
 

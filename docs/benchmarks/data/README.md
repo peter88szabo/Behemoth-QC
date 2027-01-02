@@ -12,9 +12,10 @@ Entries in separate files can refer to the same job. The counts include componen
 | [ground.csv](ground.csv) | 77 | SCF counts, total and reference energies, timings, spin diagnostics, gradient differences and sampled memory |
 | [timers.csv](timers.csv) | 77 | One- and two-electron integrals, Fock build, XC, SCF and gradient phase timers |
 | [gradients.csv](gradients.csv) | 1659 | Cartesian nuclear gradients for the timed DFT runs |
-| [scaling.csv](scaling.csv) | 15 | Behemoth energy and analytical gradient timings with RI-JK at 1, 4 and 8 cores |
-| [scaling_gradients.csv](scaling_gradients.csv) | 414 | All calculated components in the Behemoth scaling series |
-| [scaling_exclusions.csv](scaling_exclusions.csv) | 3 | Conventional MP2 gradient rejection and the two corresponding skips |
+| [scaling.csv](scaling.csv) | 18 | Behemoth energy and analytical gradient timings with RI-JK at 1, 4 and 8 cores |
+| [scaling_gradients.csv](scaling_gradients.csv) | 621 | All Cartesian gradient components in the Behemoth scaling series |
+| [PT2 measurements](../../../validation/pt2_gradients/measurements.csv) | 19 | Energy and gradient runs, including six scaling rows, two 8 GiB checks and the energies for four independent finite differences |
+| [PT2 gradients](../../../validation/pt2_gradients/gradients.csv) | 328 | One row per atom with three Cartesian components in Eₕ/bohr |
 | [grids.csv](grids.csv) | 78 | Quadrature settings and reported point counts for SCF and response |
 | [grid_controls.csv](grid_controls.csv) | 21 | Independent gradient calculations with finer quadrature |
 | [control_gradients.csv](control_gradients.csv) | 693 | Cartesian components of the refined-grid controls |

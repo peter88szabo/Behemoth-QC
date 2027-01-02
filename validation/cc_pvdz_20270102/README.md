@@ -2,7 +2,9 @@
 
 [Validation and speed tests](../../docs/benchmarks/README.md) · [Settings](../../docs/benchmarks/protocol.md) · [Job catalog](jobs.csv)
 
-The catalog contains 149 input cases, including refinement and solver controls. The <code>limit</code> group preserves the exact inputs of interrupted or rejected jobs. Those files are provided to diagnose the limits. They have no final energy or completion time in the benchmark. An identifier in a results table selects the exact job. The same geometry is reused within each system. Each input file has its own SHA-256 digest.
+The catalog contains 151 input cases, including refinement and solver controls. The <code>limit</code> group preserves the exact inputs of interrupted or rejected jobs. Those files are provided to diagnose the limits. They have no final energy or completion time in the benchmark. An identifier in a results table selects the exact job. The same geometry is reused within each system. Each input file has its own SHA-256 digest.
+
+The [MP2 and B2PLYP analytical gradient inputs](../pt2_gradients/README.md) include the displaced-energy checks and the separate 8 GiB runs. The six MP2 gradient scaling jobs reuse the entries in this catalog.
 
 ## Prepare one input
 
