@@ -15,7 +15,7 @@ xyz = [
 ]
 
 @casci
-  integrals = exact
+  ri_aux = false
   solver = dense
   roots = 2
   leading_determinants = 6

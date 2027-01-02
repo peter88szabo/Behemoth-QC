@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[UCCSD](../../examples/coupled_cluster/oh_radical_uccsd.inp)** · **[UCCSD(T) with UHF](../../examples/coupled_cluster/oh_radical_uccsd_t.inp)** ([XYZ](../../examples/coupled_cluster/oh_radical.xyz)) · **[UCCSD(T) with ROHF](../../examples/coupled_cluster/oh_rohf_uccsd_t.inp)** · **[RI-UCCSD](../../examples/coupled_cluster/oh_rohf_ri_ccsd.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@ccsd`. With RI disabled, UCCSD and UCCSD(T) use Cholesky factors.
+
 **[Controls and defaults](#controls-in-ccsd)** · [Choosing the reference](#choosing-the-reference) · [Closed-shell methods](ccsd-t.md) · [External electric field](../electric-field.md)
 
 UCCSD solves the open-shell singles and doubles equations. UCCSD(T) adds a perturbative triples correction. Both provide single-point energies only. Analytical gradients and Hessians are unavailable.

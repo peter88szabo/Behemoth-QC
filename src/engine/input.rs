@@ -124,6 +124,16 @@ impl Calculation {
             input.value("functional"),
             input.value("todo").unwrap_or("energy"),
         )?;
+        // Resolve the correlation method before assigning auxbasis. A JK fit
+        // changes the orbitals, while the independent pair fit changes PT2/CC.
+        if let Some((block, on)) = input.correlation_fitting()? {
+            let fitted = match (block, &mut job.method) {
+                ("mp2", Method::Mp2 { fitted }) | ("ccsd", Method::Ccsd { fitted, .. }) => fitted,
+                _ => bail!("@{block} ri_aux is inconsistent with {}", job.method.name()),
+            };
+            ensure!(on || !*fitted, "@{block} ri_aux = false conflicts with a method named RI. Remove the RI prefix");
+            *fitted = on;
+        }
         let elements = &input.geometry.elements;
         job.xyz = input.geometry.xyz_angstrom.clone();
         if !input.basis.is_empty() {
@@ -216,6 +226,7 @@ impl Calculation {
                         f,
                         "@scf",
                         &[
+                            "ri_aux",
                             "direct_scf",
                             "rijk",
                             "norijk",
@@ -396,7 +407,7 @@ impl Calculation {
                             c.correlation_basis = Some(value.clone());
                         }
                     } else {
-                        allow(f, section, &["frozen_core"])?;
+                        allow(f, section, &["frozen_core", "ri_aux"])?;
                     }
                     if let Some(value) = f.get("frozen_core") {
                         ensure!(frozen.is_none(), "duplicate frozen-core setting");

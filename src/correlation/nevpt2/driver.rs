@@ -281,10 +281,13 @@ pub(super) fn evaluate_root(
     if options.verbosity > 0 {
         println!();
         println!(
-            "{}  root {}  ({} Cholesky vectors)",
+            "{}  root {}  ({} {})",
             options.variant.label(),
             result.root,
-            result.factor_rank
+            result.factor_rank,
+            // Both providers store B[AO pair,Q]. Only an RI build has
+            // an auxiliary basis. This also covers reused CASSCF factors.
+            if cholesky.auxiliary_basis.is_some() { "RI factors" } else { "Cholesky vectors" }
         );
         for c in &result.classes {
             println!("  {:<6} {:<6} {:18.10}   {:8.3} s", c.label, c.class, c.energy, c.seconds);

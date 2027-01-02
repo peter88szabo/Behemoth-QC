@@ -51,10 +51,22 @@ fn split_method_backend(value: &str) -> (&str, Option<&'static str>) {
     (value, None)
 }
 
+#[cfg(test)]
 fn parse_input_method_declaration(
     method_text: &str,
     explicit_functional: Option<&str>,
     fit: Option<bool>,
+) -> Result<InputMethodDeclaration> {
+    parse_fitted_method_declaration(method_text, explicit_functional, fit, None)
+}
+
+/// Resolve the reference and the correlated Hamiltonian independently before
+/// the driver checks which combinations it can differentiate.
+fn parse_fitted_method_declaration(
+    method_text: &str,
+    explicit_functional: Option<&str>,
+    fit: Option<bool>,
+    pair_fit: Option<(&str, bool)>,
 ) -> Result<InputMethodDeclaration> {
     let scf_backend = fit.map(|enabled| if enabled { "rijk" } else { "exact" });
     let fields = super::method_tasks::split_task_list(method_text, "method")?;
@@ -88,6 +100,7 @@ fn parse_input_method_declaration(
         if mp2 {
             method_arguments.push("--bse-mp2-reference".into());
         }
+        ensure!(pair_fit.is_none(), "a correlation ri_aux setting requires the corresponding method on the method line");
         return Ok(InputMethodDeclaration {
             method: MethodChoice::Hf,
             cli_method: "hf".into(),
@@ -179,6 +192,11 @@ fn parse_input_method_declaration(
     // MP2 and coupled cluster are driver methods of their own: `HF RI-MP2`
     // runs RI-MP2, `UHF`/`ROHF CCSD(T)` UCCSD(T) on that determinant.
     let mut method = method;
+    if let Some((block, enabled)) = pair_fit {
+        let task = driver_correlation.as_mut()
+            .with_context(|| format!("@{block} ri_aux requires that correlation method"))?;
+        task.select_ri(block, enabled)?;
+    }
     if let Some(correlation) = driver_correlation {
         ensure!(
             method_arguments.is_empty(),
@@ -189,6 +207,7 @@ fn parse_input_method_declaration(
             base_token,
             reference_two_electron == Some("rijk"),
             correlation,
+            pair_fit == Some(("ccsd", false)),
         )?;
         method = driver;
         cli_method = name.to_string();
@@ -552,7 +571,7 @@ fn append_scf_section(input: &BehemothInput, arguments: &mut Vec<String>) -> Res
         }
         let flag = match key.as_str() {
             // The reference fit has already been resolved with the method.
-            "two_electron" | "twoelectron" | "rijk" | "norijk" | "jk_basis" | "jkfit" => continue,
+            "two_electron" | "twoelectron" | "rijk" | "norijk" | "ri_aux" | "jk_basis" | "jkfit" => continue,
             "direct_scf" => "--direct-scf",
             "eri_engine" => "--eri-engine",
             "ecp_backend" => "--ecp-backend",
@@ -1430,6 +1449,11 @@ impl Cli {
 
     /// Apply the regular file parser and the method-specific checks once.
     fn from_native_input(path: &str, mut input: BehemothInput) -> Result<Self> {
+        let pair_fit = input.correlation_fitting()?;
+        if let Some((block, _)) = pair_fit {
+            // The typed driver selector consumes this one block setting.
+            input.sections.get_mut(block).expect("checked correlation block").entries.remove("ri_aux");
+        }
         super::method_blocks::expand_method_blocks(&mut input)?;
         validate_input_keywords(&input)?;
 
@@ -1449,10 +1473,11 @@ impl Cli {
         };
         let explicit_functional = input.value("functional");
         let (fit, jk_basis) = input.scf_fitting()?;
-        let method_declaration = parse_input_method_declaration(
+        let method_declaration = parse_fitted_method_declaration(
             method_text,
             explicit_functional,
             fit.or(jk_basis.map(|_| true)),
+            pair_fit,
         )?;
         let method = method_declaration.method;
         let functional = method_declaration.functional.as_deref();
@@ -2023,6 +2048,20 @@ impl Cli {
         // Resolve automatic RI-JK only after the structured SCF overrides,
         // methods and all atom-specific basis choices are available.
         let mut cli = Self::parse_fields(arguments)?;
+        ensure!(
+            input.value("gw_integrals").is_none() || cli.gw.any_requested(),
+            "a screening ri_aux setting requires GW, BSE or RPA"
+        );
+        // ACFD trace-log, ring moments and some self-energy algorithms
+        // require three-index factors. Never silently undo an explicit opt-out.
+        if let Some(request) = input.value("gw_integrals") {
+            if matches!(request.trim().to_ascii_lowercase().as_str(), "exact" | "conventional") {
+                ensure!(
+                    !cli.gw.rpa_energy_fitted(),
+                    "ri_aux = false cannot supply this GW/RPA route, which requires fitted integrals"
+                );
+            }
+        }
         super::solvation::SolvationCli::apply_section(&input, &mut cli)?;
         cli.xyz_inline = endpoint_reactant
             .is_none()

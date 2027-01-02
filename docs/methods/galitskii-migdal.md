@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Direct screening](../../examples/gw/water_galmig_g0wc.inp)** · **[Static-exchange screening](../../examples/gw/water_galmig_phrpax.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@rpa`.
+
 **[Controls and defaults](#controls-in-gw)**
 
 The one-shot Galitskii–Migdal calculation contracts a Green function with a correlation self-energy to estimate a ground-state energy. It is useful for comparing two models of screening at a common reference.
@@ -65,7 +67,7 @@ Control the frozen space in `@gw` and keep the orbitals, basis and integral repr
 |---|---|---|
 | `frozen_core` | `auto` | With a valence basis, freeze the chemical core. A number keeps that many pairs frozen. `none` includes all explicit electrons. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
 | `frozen_virtual` | `0` | Number of highest virtual orbitals excluded. Restore them in stages to check the effect of truncation. |
-| `integrals` | `exact` | Use four-centre integrals or select `fitted` for density fitting. This choice is independent of the SCF fit. |
+| `ri_aux` | `false` | Set `true` for density fitting or `false` for conventional integrals. This choice is independent of the SCF fit. |
 | `aux` | Matched to the orbital basis | Override the auxiliary basis for fitted integrals. Check availability with `behemoth --list aux`. |
 | `screening` | `rpa` | Coupled response. `tda` is an alternative for the direct trace only. `GalMig-phRPAx` requires coupling between excitations and de-excitations. |
 | `eta` | `0` hartree | Nonnegative broadening of the self-energy denominators. A positive value changes the energy trace. Keep it fixed across comparisons. |

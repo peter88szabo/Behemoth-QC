@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[H₂ with RI-JK](../../examples/multireference/h2_rijk_reference_jkfit_casci.inp)** · **[Open-shell OH](../../examples/multireference/oh_rohf_casci_exact.inp)** · **[Minimal H₂](../../examples/multireference/h2_rhf_casci_minimal.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@casci`.
+
 **[Controls and defaults](#active-space-and-spin-in-casci)** · [CI convergence](#ci-controls-in-casci)
 
 CASCI diagonalizes the electronic Hamiltonian for a chosen set of active electrons and **fixed** active orbitals. It includes all configurations in the selected active space and spin sector. [CASSCF](casscf.md) also varies the orbitals. A CASCI energy is therefore sensitive to the reference and the active orbital selection.
@@ -10,7 +12,7 @@ CASCI diagonalizes the electronic Hamiltonian for a chosen set of active electro
 |---|---|
 | Reference | RHF, common-orbital ROHF, RKS or UKS. UHF-CASCI is unavailable. |
 | Active space | `CASCI[2e,4o]` specifies two electrons in four spatial orbitals. Alternatively use `electron` and `orbital` in `@casci`. |
-| Active Hamiltonian | `integrals = exact`, `ri` or `rijk`. This choice is independent of the SCF backend. |
+| Active Hamiltonian | `ri_aux = false` for conventional integrals or `ri_aux = true` for a correlation fit. The SCF setting is independent. |
 | Eigensolver | `dense` for a small CI space or `davidson` for selected low roots. |
 
 ## Three roots from a fitted reference
@@ -62,7 +64,7 @@ xyz = [
 @casci
   electron = 7
   orbital = 5
-  integrals = exact
+  ri_aux = false
   solver = davidson
   roots = 3
   davidson_tolerance = 1.0e-9
@@ -85,7 +87,7 @@ end
 | `electron`, `orbital` | Counts from `CASCI[Ne,Mo]` | Supply the two counts together if the method line omits them. When both forms are present their counts must agree. |
 | `active_orbitals` | Frontier space for the given counts | List one-based MO numbers to select particular orbitals. Check that the selected occupations give the intended number of active electrons. |
 | `spin_sector` | Inherited from the reference and the active space | Set the numbers of active alpha and beta electrons as a pair, for example `4,3`. Alternatively provide both `n_alpha` and `n_beta`. A fixed spin projection can contain several total spins. |
-| `integrals` | `exact` | Use four-centre integrals. `ri` uses a correlation fit and `rijk` uses a Coulomb/exchange fit for the active Hamiltonian. |
+| `ri_aux` | `false` | Set `true` for the correlation fit. To use a JK fitting domain for the active Hamiltonian instead, select `integrals = rijk` in place of this switch. |
 
 Set `auxbasis` **outside** the block to override automatic fitting. With `ri` the default follows the orbital basis. With `rijk` it follows `jk_basis` in `@scf`. A minimal basis such as STO-3G has no automatic RI correlation fit. Use a basis with a matching auxiliary set such as cc-pVDZ, or supply a suitable set explicitly.
 

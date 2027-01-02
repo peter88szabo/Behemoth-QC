@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[LiH singlet](../../examples/excited_states/lih_td_b2plyp.inp)** · **[LiH triplet](../../examples/excited_states/lih_tda_b2plyp_triplet.inp)**
 
+**[RI fitting switches and examples](../ri-fitting.md)** · Set `ri_aux = true` or `ri_aux = false` in the block for the step you want to change.
+
 **[Controls and defaults](#controls-and-interpretation)** · [Spin weights](double-hybrids.md#default-spin-weights)
 
 A [double hybrid](double-hybrids.md) first supplies a hybrid response problem. Behemoth-QC then applies the direct and indirect CIS(D) contributions to each selected parent excitation energy. This route supplies **vertical energies only**. Ground-state double-hybrid gradients and Hessians do not provide derivatives of these corrected excited states.
@@ -72,14 +74,15 @@ The response uses a closed-shell hybrid parent. The root index follows that spec
 | `root` | `1` | One-based state within the chosen parent spin channel. Choose a value from 1 through `roots`. |
 | `spin` | `singlet` | Select `singlet` or `triplet`. Keep the RKS reference at `multi = 1`. |
 | `solver` | `auto` | Both `auto` and `dense` use the dense parent solver. Iterative solver tolerances do not control the doubles correction. |
-| `integrals` | Inherit the reference | Use `fitted` with RI-JK or `exact` with a conventional reference. |
+| `ri_aux` | Inherit the reference | Use `true` with RI-JK or `false` with a conventional reference. |
 | `aux` | Reference JK basis | The fitted response must use the same basis as the reference. The pair fit below is independent. |
 
 | `@double_hybrid` keyword | Default | Values and purpose |
 |---|---|---|
 | `frozen_core` | `auto` | With a valence basis freeze the chemical core for ground-state PT2 and both CIS(D) terms. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
 | `freeze_parent` | `off` | Set `on` to exclude the frozen core holes from the parent excitation space too. This can change the parent roots. |
-| `aux` | `auto` | Fit PT2 and both CIS(D) terms with the matching correlation basis. Specify a basis name or use `none` for conventional pair integrals. |
+| `ri_aux` | `true` | Fit PT2 and both CIS(D) terms. Use `false` for conventional pairs. |
+| `ri_basis` | Matching correlation basis | Optionally name the fitting set. |
 | `amplitudes` | `raw` | `raw` uses $X$, `unit` normalizes $X$ and `x+y` uses $X+Y$. TDA has $Y=0$. |
 | `direct_os` | PT2 OS | Weight of the opposite-spin direct doubles term. |
 | `direct_ss` | PT2 SS | Weight of the same-spin direct doubles term. |

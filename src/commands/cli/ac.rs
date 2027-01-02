@@ -31,7 +31,7 @@ use behemoth::correlation::ac::pair_space::PairScreening;
 use behemoth::correlation::frozen_core::FrozenCorePolicy;
 
 /// `(input keyword, flag)` pairs; each keyword takes one value.
-pub(crate) const INPUT_KEYWORDS: [(&str, &str); 12] = [
+pub(crate) const INPUT_KEYWORDS: [(&str, &str); 13] = [
     ("ac_order", "--ac-order"),
     ("ac_order_tolerance", "--ac-order-tolerance"),
     ("ac_frequency_points", "--ac-frequency-points"),
@@ -40,6 +40,7 @@ pub(crate) const INPUT_KEYWORDS: [(&str, &str); 12] = [
     ("ac_thr_q_inact", "--ac-thr-q-inact"),
     ("ac_thr_q_virt", "--ac-thr-q-virt"),
     ("ac_metric_threshold", "--ac-metric-threshold"),
+    ("ac_auxiliary_basis", "--ac-auxiliary-basis"),
     ("ac_cholesky_threshold", "--ac-cholesky-threshold"),
     ("ac_verbosity", "--ac-verbosity"),
     ("ac_roots", "--ac-roots"),
@@ -76,6 +77,9 @@ pub(crate) struct AcCli {
     /// `None`: reuse the CASSCF Cholesky/RI factors (or decompose the exact
     /// integrals to 1e-6 when the CASSCF ran on them).
     pub(crate) cholesky_threshold: Option<f64>,
+    /// Optional RI-C basis for the AC contractions only. Its factors leave
+    /// the CASSCF Hamiltonian and stationary orbitals unchanged.
+    pub(crate) auxiliary_basis: Option<String>,
     pub(crate) verbosity: u8,
     /// AC on this many of the lowest CASSCF roots (state-specific AC on each).
     pub(crate) roots: usize,
@@ -100,6 +104,7 @@ impl Default for AcCli {
             thr_q_virt: 1.0e-7,
             metric_threshold: 1.0e-6,
             cholesky_threshold: None,
+            auxiliary_basis: None,
             verbosity: 1,
             roots: 1,
             frozen_core: FrozenCorePolicy::ChemicalCore,
@@ -153,6 +158,7 @@ impl AcCli {
             "--ac-thr-q-inact" => self.thr_q_inact = number(value)?,
             "--ac-thr-q-virt" => self.thr_q_virt = number(value)?,
             "--ac-metric-threshold" => self.metric_threshold = number(value)?,
+            "--ac-auxiliary-basis" => self.auxiliary_basis = Some(value.to_owned()),
             "--ac-cholesky-threshold" => self.cholesky_threshold = Some(number(value)?),
             "--ac-verbosity" => self.verbosity = value.parse().with_context(|| format!("`@ac verbosity` expects 0, 1 or 2, not `{value}`"))?,
             "--ac-frozen-core" => self.frozen_core = FrozenCorePolicy::parse(value)?,
@@ -164,6 +170,10 @@ impl AcCli {
 
     /// Input checks that need no reference.
     pub(crate) fn validate(&self, casscf_enabled: bool) -> Result<()> {
+        ensure!(self.auxiliary_basis.is_none() || self.requested(),
+            "@ac auxiliary_basis requires an AC method");
+        ensure!(self.auxiliary_basis.is_none() || self.cholesky_threshold.is_none(),
+            "choose RI or Cholesky for the AC integrals");
         if !self.requested() {
             return Ok(());
         }

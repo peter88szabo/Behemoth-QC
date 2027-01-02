@@ -17,7 +17,8 @@ xyz = [
 ]
 
 @scf
-  direct_scf = plain
+  direct_scf = true
+  ri_aux = false
 end
 
 @eom

@@ -24,7 +24,7 @@ result = bh.run(
         "roots": 3,
         "root": 1,
         "spin": "singlet",
-        "integrals": "exact",
+        "ri_aux": False,
     },
 
     workdir="runs/formaldehyde_tddft_s1_hessian",

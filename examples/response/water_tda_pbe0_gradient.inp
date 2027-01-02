@@ -15,5 +15,5 @@ xyzfile = water.xyz
 @tddft
   roots = 3
   root = 1
-  integrals = fitted
+  ri_aux = true
 end

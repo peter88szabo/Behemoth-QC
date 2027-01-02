@@ -300,7 +300,7 @@ impl ExactResponseCli {
         if !self.spin_flip && cli.two_electron != TwoElectronChoice::Exact && !self.fitted {
             bail!(
                 "full TDDFT/TDHF with --two-electron {} requires fitted response integrals; \
-                 add `integrals = fitted` to @tddft (optionally `aux = BASIS`; --tddft-ri / --tddft-aux on the command line), or run the reference on exact integrals (no -RIJK)",
+                 add `ri_aux = true` to @tddft (optionally `aux = BASIS`; --tddft-ri-aux true / --tddft-aux on the command line), or run the reference on exact integrals (no -RIJK)",
                 cli.two_electron
             );
         }

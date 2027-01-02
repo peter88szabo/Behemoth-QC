@@ -16,5 +16,5 @@ xyz = [
 ]
 
 @double_hybrid
-  aux = none
+  ri_aux = false
 end

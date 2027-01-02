@@ -19,6 +19,6 @@ result = bh.run(
     """,
 
     double_hybrid={
-        "aux": "none",
+        "ri_aux": False,
     },
 )

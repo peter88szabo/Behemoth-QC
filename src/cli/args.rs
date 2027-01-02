@@ -28,7 +28,11 @@ const HELP: &str = r#"Behemoth-QC   Molecular electronic structure
                                  CCSD, CCSD(T), RI-CCSD, RI-CCSD(T), dRPA, GFN1-xTB
     --functional NAME            Functional for RKS/UKS, including double hybrids
     --dispersion NAME            D3BJ, D3zero or D4
-    --rijk | --norijk            Enable or disable the JK fit
+    --scf-ri-aux true|false      Fit the SCF Coulomb and exchange matrices
+    --mp2-ri-aux true|false      Fit MP2 pair integrals
+    --double-hybrid-ri-aux true|false
+                                  Fit the perturbative doubles (default true)
+    --tddft-ri-aux true|false    Select fitted response integrals
     --jk-basis NAME              JK fitting basis
     --auxbasis NAME              Fitting basis for the correlation energy
     --direct-scf                 Recompute integrals in the Fock build
@@ -181,6 +185,16 @@ pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Com
             }
             "roots" | "root" | "solver" => writeln!(td, "{key} = {}", value()?)?,
             "triplet" => writeln!(td, "triplet = true")?,
+            "scfriaux" => writeln!(scf, "  ri_aux = {}", value()?)?,
+            "tddftriaux" | "tdhfriaux" => writeln!(td, "  ri_aux = {}", value()?)?,
+            "doublehybridriaux" | "mp2riaux" | "ccsdriaux" => {
+                let block = match key.as_str() {
+                    "mp2riaux" => "mp2",
+                    "ccsdriaux" => "ccsd",
+                    _ => "double_hybrid",
+                };
+                writeln!(raw, "@{block}\n  ri_aux = {}\nend", value()?)?;
+            }
             "rijk" | "norijk" => writeln!(scf, "  {key} = true")?,
             "directscf" => writeln!(scf, "  direct_scf = true")?,
             "d3atm" => writeln!(raw, "d3_atm = true")?,

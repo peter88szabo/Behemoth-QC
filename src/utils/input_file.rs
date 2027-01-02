@@ -1,5 +1,8 @@
 //! Order-independent reader for Behemoth's human-oriented input format.
 
+mod ri;
+pub use ri::ri_enabled;
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -361,7 +364,7 @@ impl BehemothInput {
         } else {
             bail!("input requires either an inline `xyz = [...]` block or `xyzfile = path.xyz`");
         };
-        Ok(Self {
+        let mut input = Self {
             source_path,
             values,
             value_lines,
@@ -369,7 +372,9 @@ impl BehemothInput {
             auxbasis,
             sections,
             geometry,
-        })
+        };
+        input.resolve_ri_switches()?;
+        Ok(input)
     }
 
     /// Resolve the reference fit consistently for the library and native drivers.
@@ -388,6 +393,7 @@ impl BehemothInput {
                     }
                     continue;
                 }
+                "ri_aux" => ri_enabled(value, "scf")?,
                 "rijk" | "norijk" => {
                     let on = match value.trim().to_ascii_lowercase().as_str() {
                         "on" | "yes" | "true" | "1" => true,
@@ -407,7 +413,7 @@ impl BehemothInput {
             };
             if fit.replace(enabled).is_some() {
                 bail!(
-                    "choose the reference fit only once in @scf using rijk, norijk or two_electron"
+                    "choose the reference fit only once in @scf using ri_aux = true or false"
                 );
             }
         }

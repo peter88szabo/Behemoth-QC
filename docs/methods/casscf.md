@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Two singlets](../../examples/multireference/water_sa_casscf.inp)** ([XYZ](../../examples/multireference/water_casscf.xyz)) · **[Automatic selection](../../examples/multireference/water_casscf_auto.inp)** · **[Multiple spin sectors](../../examples/multireference/water_sa_singlet_triplet_casscf.inp)** · **[Stability restart](../../examples/multireference/water_casscf_stability_restart.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@casscf`.
+
 **[Controls and defaults](#starting-orbitals-and-active-space-in-casscf)** · [State averaging](#state-averaging-and-ci-convergence-in-casscf) · [Optimization and stability](#orbital-optimization-and-stability-in-casscf) · [Integral accuracy](#integral-accuracy-in-casscf)
 
 CASSCF optimizes both the configuration coefficients and the molecular orbitals. The optimized active space can describe several important configurations. Choose active orbitals that contain the bonds, lone pairs or other orbitals involved in the states being compared.
@@ -128,9 +130,9 @@ The Hessian settings in this block concern orbital rotations at a fixed nuclear 
 
 | Key | Default | What it controls |
 |---|---|---|
-| `integrals` | `exact` | Conventional four-centre integrals. `cholesky` factors the integral matrix and `ri` uses a fitting basis. Both reduce storage. |
+| `ri_aux` | `false` | Set `true` to use a fitting basis. For a Cholesky decomposition, give `integrals = cholesky` in place of this switch. |
 | `cholesky_threshold` | `1e-8` | Positive tolerance for the decomposition. A smaller value keeps more vectors and approaches the exact-integral result. |
-| `auxiliary_basis` | `def2-universal-jkfit` | Fitting basis for `integrals = ri`. A subsequent perturbation calculation can use its own correlation fit. |
+| `auxiliary_basis` | `def2-universal-jkfit` | Fitting basis for `ri_aux = true`. A subsequent perturbation calculation can use its own correlation fit. |
 
 ## References
 

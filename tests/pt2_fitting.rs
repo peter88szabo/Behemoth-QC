@@ -28,7 +28,7 @@ fn independent_scf_and_pt2_fits() -> Result<()> {
         let text = if jk {
             input.to_string()
         } else {
-            input.replace("method = RKS B2PLYP", "method = RKS B2PLYP NoRIJK")
+            format!("{input}\n@scf\n  ri_aux = false\nend\n")
         };
         let job = Calculation::from_text(&text, "water.inp")?;
         job.validate()?;
@@ -118,9 +118,9 @@ fn both_input_routes_give_the_same_water_gradient() -> Result<()> {
 #[test]
 fn automatic_and_explicit_correlation_basis_selection() -> Result<()> {
     let run = |input: &str| Calculation::from_text(input, "water.inp")?.run();
-    let explicit = BARE.replace("aux = none", "aux = cc-pvdz-rifit");
+    let explicit = BARE.replace("ri_aux = false", "ri_basis = cc-pvdz-rifit");
     let named = run(&explicit)?;
-    let automatic = run(&BARE.replace("aux = none", "aux = auto"))?;
+    let automatic = run(&BARE.replace("ri_aux = false", "ri_aux = true"))?;
     assert_eq!(named.correlation_basis.as_deref(), Some(AUX));
     ensure!((named.energy_hartree - automatic.energy_hartree).abs() < 1e-10);
     let custom = run(&format!(
@@ -147,7 +147,7 @@ basis[H] = def2-SVP",
         .warnings
         .iter()
         .any(|w| w.contains("conventional pair integrals")));
-    let invalid = BARE.replace("aux = none", "aux = missing-test-rifit");
+    let invalid = BARE.replace("ri_aux = false", "ri_basis = missing-test-rifit");
     assert!(Calculation::from_text(&invalid, "water.inp")
         .and_then(|job| job.validate())
         .is_err());

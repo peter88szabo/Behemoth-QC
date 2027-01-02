@@ -18,7 +18,7 @@ xyz = [
 ]
 
 @gw
-  integrals = exact
+  ri_aux = false
   qp_window = 3:2
 end
 

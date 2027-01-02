@@ -71,7 +71,7 @@ The [method tables](../README.md#methods) link to worked inputs and controls for
 | `method = RKS B2PLYP TDDFT` | Vertical excitation energies with a perturbative doubles correction |
 | `method = HF CASSCF[2e,2o] ACn` | Active-space optimization with AC0, ACn and AC1n energies |
 | `method = HF G0W0 BSE-full` | Coupled singlet or triplet response on one-shot GW |
-| `method = RKS PBE0 NoRIJK qsGW cBSE-full` | Coupled correlation-augmented BSE, using `integrals = fitted` in `@gw` |
+| `method = RKS PBE0 NoRIJK qsGW cBSE-full` | Coupled correlation-augmented BSE, using `ri_aux = true` in `@gw` |
 | `method = HF CC2`, `HF ADC(2)`, `HF EOM-CCSD` or `HF RI-EOM-CCSD` | Correlated excited states with method-specific controls |
 | `method = RKS PBEh-3c` or `HF-3c` | Composite recipe with its own orbital basis and corrections |
 | `method = GFN1-xTB` | Energies, analytical gradients and numerical frequencies with the built-in valence basis |
@@ -82,7 +82,9 @@ See [correlation and response methods](methods.md) for CASSCF and NEVPT2, dRPA, 
 
 For GFN1-xTB, omit the orbital basis. Singlets default to the restricted model. Open shells use the restricted open-shell model unless `spinpol = uhf` selects spin-separated atomic charges. For example, an NH₂ radical requires `charge = 0` and `multi = 2`. Use `spinpol = total-charge-uhf` for the unrestricted variant with a single set of atomic charges. The xTB-only `spinpol` keyword also accepts `rhf` and `rohf`. The same spin model is used at displaced geometries.
 
-**SCF fitting.** DFT uses RI-JK by default where supported. Add `NoRIJK` to the method line for conventional Coulomb and exchange. HF uses conventional integrals unless `RIJK` is requested. Set `jk_basis = def2-universal-jkfit` in `@scf` to select that fitting basis explicitly. The auxiliary functions must cover every required element.
+**[RI fitting switches and complete examples](ri-fitting.md)**
+
+**SCF fitting.** Use `ri_aux = true` or `ri_aux = false` in `@scf` for fitted or conventional Coulomb and exchange matrices. DFT uses RI-JK by default where supported. HF defaults to conventional integrals. Set `jk_basis = def2-universal-jkfit` in `@scf` to select that fitting basis explicitly. The auxiliary functions must cover every required element.
 
 **SCF memory.** For conventional HF or DFT, packed four-centre integrals can exhaust RAM even for a medium-sized molecule with a large basis. For supported HF, pure DFT and global hybrids, omit explicit RI-JK and put the following setting in `@scf`. If a block already exists, add the setting to that block.
 
@@ -92,9 +94,9 @@ For GFN1-xTB, omit the orbital basis. Singlets default to the restricted model. 
 end
 ```
 
-See the [direct HF input](../examples/hf/water_hf_direct_scf.inp), [PBE0 input](scf.md#comparing-stored-direct-and-fitted-integrals) and [memory estimates by molecule](scf.md#when-the-integrals-do-not-fit). Use `direct_scf = plain` to skip the fitted start as well. A subsequent property or correlation calculation can still require a stored integral representation.
+See the [direct HF input](../examples/hf/water_hf_direct_scf.inp), [PBE0 input](scf.md#comparing-stored-direct-and-fitted-integrals) and [memory estimates by molecule](scf.md#when-the-integrals-do-not-fit). Use `direct_scf = true` and `ri_aux = false` on separate lines to skip the fitted start as well. A subsequent property or correlation calculation can still require a stored integral representation.
 
-**Correlation fitting.** The `RI-` prefix of MP2 and coupled cluster controls the post-SCF approximation. It is independent of `RIJK`. Double hybrids normally use a correlation fit. `auxbasis` selects the correlation basis. For a valence basis, keep the default `frozen_core = auto`. The [frozen-core guide](frozen-core.md) explains the basis rules. A bare integer counts **pairs kept frozen**. To correlate additional electrons, use [`unfreeze(Ne)` in the appropriate method block](frozen-core.md#unfreeze-outer-core-electrons).
+**Correlation fitting.** Set `ri_aux` independently in `@mp2`, `@ccsd` or `@double_hybrid`. Double hybrids default to `true`. For an explicit correlation basis use `auxbasis` for MP2 and CCSD, or `ri_basis` in `@double_hybrid`. For a valence basis, keep the default `frozen_core = auto`. The [frozen-core guide](frozen-core.md) explains the basis rules. A bare integer counts **pairs kept frozen**. To correlate additional electrons, use [`unfreeze(Ne)` in the appropriate method block](frozen-core.md#unfreeze-outer-core-electrons).
 
 **Direct-ring series.** Use `method = HF dRPA-ring-series` or `method = RKS PBE dRPA-ring-series`. In `@rpa`, `orders` sets the highest printed coefficient, while `map_order` controls a resummed energy estimate. See the [worked 500-order example](methods/drpa.md#ring-series-controls-in-rpa).
 
@@ -191,13 +193,13 @@ todo = Energy
 @tddft
   roots = 3
   spin = singlet
-  integrals = fitted
+  ri_aux = true
 end
 ```
 
 Use `TDDFT-TDA` for the Tamm–Dancoff approximation. For a closed shell, `spin = triplet` selects the triplet channel. UKS uses the unrestricted response without assigning a pure spin multiplicity to the excitation. `CIS` and `TDHF` require a closed-shell HF reference.
 
-Range-separated TDDFT and TDA automatically use exact integrals for the SCF and response. `NoRIJK` and `integrals = exact` select this explicitly. Requesting a fit for a range-separated response raises an input error. Global hybrids support the fitted response. Ground-state calculations keep their usual SCF fitting policy.
+Range-separated TDDFT and TDA automatically use exact integrals for the SCF and response. `NoRIJK` and `ri_aux = false` select this explicitly. Requesting a fit for a range-separated response raises an input error. Global hybrids support the fitted response. Ground-state calculations keep their usual SCF fitting policy.
 
 When `root` is absent, a vertical job returns the ground-state total and the list of excitations. Selecting a root changes the reported total to the reference energy plus that state's excitation energy. In JSON, `reference_energy_hartree` retains the ground-state energy. Excitation energies are available separately in hartree and eV.
 

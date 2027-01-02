@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Excited-state gradient](../../examples/excited_states/water_eom_ccsd_gradient.inp)** · **[RI triplet gradient with direct SCF](../../examples/excited_states/water_ri_eom_ccsd_gradient.inp)** · **[Optimization and frequencies](../../examples/excited_states/lih_ri_eom_ccsd_opt_freq.inp)** · **[Triples correction](../../examples/excited_states/water_eom_ccsd_star.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@eom`.
+
 **[Controls and defaults](#controls-in-eom)** · [Validation](../../validation/response/eom_ccsd/README.md) · [Wall time and peak memory](../../validation/response/eom_ccsd/README.md#cost-of-a-selected-singlet)
 
 Equation-of-motion CCSD for electronic excitation (EOM-EE-CCSD) first solves the closed-shell [CCSD](ccsd-t.md) equations. It then finds neutral excitation energies in the space of single and double substitutions. A selected excited-state total is the CCSD ground-state energy plus its excitation energy.
@@ -27,7 +29,7 @@ RI changes the integrals and can shift the excitation energies. It retains all s
 
 Set `auxbasis` alongside `basis`. The default `auto` selects the matching correlation fit, for example `cc-pvdz-rifit` for `cc-pvdz`. Give the fit explicitly if the orbital basis has no automatic match. Use a correlation fitting basis here. RI-JK fits the SCF step and is a different approximation. These methods require exact RHF.
 
-For a large job, set `direct_scf = plain` inside `@scf` with RI-EOM-CCSD. This builds the exact HF matrix as needed and avoids the stored four-centre AO array. The correlation step forms small blocks of the four-virtual interaction as needed. Doubles amplitudes, trial vectors and response intermediates still require memory. See the [direct SCF input](../../examples/excited_states/water_ri_eom_ccsd_gradient.inp).
+For a large job, set `direct_scf = true` and `ri_aux = false` on separate lines inside `@scf` with RI-EOM-CCSD. This builds the exact HF matrix as needed and avoids the stored four-centre AO array. The correlation step forms small blocks of the four-virtual interaction as needed. Doubles amplitudes, trial vectors and response intermediates still require memory. See the [direct SCF input](../../examples/excited_states/water_ri_eom_ccsd_gradient.inp).
 
 Choose RI when memory limits the calculation. In the [formaldehyde S₁ benchmark](../../validation/response/eom_ccsd/README.md#analytical-gradients), RI with direct HF reduced the cc-pVTZ gradient peak from 1,568 to 934 MiB. Wall time increased from 48 to 138 s. With cc-pVDZ the same two calculations each needed about 106 MiB. The benefit depends on the basis size and the numbers of active occupied and virtual orbitals.
 
@@ -100,7 +102,8 @@ xyz = [
 ]
 
 @scf
-  direct_scf = plain
+  direct_scf = true
+  ri_aux = false
 end
 
 @eom

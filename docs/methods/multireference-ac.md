@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[AC0](../../examples/multireference/n2_casscf_ac.inp)** ([XYZ](../../examples/multireference/n2_ac.xyz)) · **[ACn](../../examples/multireference/lih_casscf_acn.inp)** · **[AC1n](../../examples/multireference/lih_casscf_ac1n.inp)** · **[ffAC0](../../examples/multireference/n2_casscf_ffac0.inp)** ([XYZ](../../examples/multireference/n2_208_ac.xyz)) · **[Triplet comparison](../../examples/multireference/ch2_triplet_casscf_ac.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@ac`.
+
 **[Controls and defaults](#series-and-state-controls-in-ac)** · [Pair screening](#screening-of-response-pairs-in-ac)
 
 Multireference adiabatic connection estimates the dynamic correlation missing from a [CASSCF](casscf.md) reference. It uses the reference one- and two-particle density matrices, an extended RPA response and a Dyall zeroth-order Hamiltonian. The density matrices stay fixed along the coupling path. This differs from [single-reference direct RPA](drpa-acfd.md).

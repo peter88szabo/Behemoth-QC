@@ -91,7 +91,7 @@ end
 
 The default quadrature has 21 Gauss–Legendre nodes. Both contractions include exchange in the response. The default `kernel = coulomb` gives the restricted triplet zero weight in the final trace. With `kernel = antisymmetrized`, the singlet and triplet traces have weights 1/2 and 3/2. For an unrestricted determinant the antisymmetrized trace includes both spin-conserving and spin-flip contributions. These weights give distinct energies for the two phRPAx-ACFD choices and the plasmon sum.
 
-The code checks the response at both endpoints and at the quadrature nodes. An unstable channel with nonzero weight prevents reporting a physical energy. An unstable triplet with zero Coulomb weight is still flagged. For Kohn–Sham references the correlation energy is added to the exchange-only energy evaluated with those orbitals. Use `integrals = fitted` in `@rpa` to request density fitting with a suitable auxiliary basis.
+The code checks the response at both endpoints and at the quadrature nodes. An unstable channel with nonzero weight prevents reporting a physical energy. An unstable triplet with zero Coulomb weight is still flagged. For Kohn–Sham references the correlation energy is added to the exchange-only energy evaluated with those orbitals. Use `ri_aux = true` in `@rpa` to request density fitting with a suitable auxiliary basis.
 
 For a separate vertical spectrum choose `dRPA-spectrum` or `phRPAx-spectrum`. Their Tamm–Dancoff variants are `dRPA-TDA` and `phRPAx-TDA`. On restricted references, `spin = both` in `@rpa` requests singlets and triplets. The default is singlets. An unrestricted reference gives one spin-conserving spectrum.
 

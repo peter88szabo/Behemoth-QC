@@ -20,7 +20,7 @@ result = bh.run(
     """,
 
     rpa={
-        "integrals": "fitted",
+        "ri_aux": True,
         "frozen_core": "auto",
     },
 )

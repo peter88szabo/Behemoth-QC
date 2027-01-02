@@ -21,7 +21,7 @@ result = bh.run(
     """,
 
     gw={
-        "integrals": "exact",
+        "ri_aux": False,
     },
 
     bse={

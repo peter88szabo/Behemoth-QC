@@ -15,7 +15,7 @@ verbosity = 1
 
 @tddft
   roots = 5
-  integrals = fitted
+  ri_aux = true
 end
 
 @grid

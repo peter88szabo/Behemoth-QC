@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Water CIS](../../examples/response/water_cis.inp)** ([XYZ](../../examples/response/water.xyz)) · **[Water TDHF](../../examples/response/water_tdhf.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@tddft`.
+
 **[Controls and defaults](#controls-in-tdhf)**
 
 Configuration interaction singles (CIS) and time-dependent Hartree–Fock (TDHF) start from the same closed-shell HF orbitals and occupied-to-virtual transitions. Both jobs report vertical excitation energies at a fixed geometry.
@@ -74,7 +76,7 @@ Both inputs use `@tdhf`. Increase `roots` to extend the calculated energy range.
 | `spin` | `singlet` | Choose `singlet` or `triplet` on closed-shell RHF. Keep `multi = 1`. |
 | `solver` | `auto` | Dense through 4,000 configurations, matrix-free above that. `dense` and `davidson` force a solver. `lowmem` uses a smaller recurrence on supported CIS jobs. |
 | `tolerance` | `1e-5` | Positive iterative residual threshold. Tighten it to check a close pair of transitions. |
-| `integrals` | `exact` for conventional HF | Choose `fitted` for density fitting. Use a matching HF reference. |
+| `ri_aux` | `false` for conventional HF | Set `true` for density fitting. Use a matching HF reference. |
 | `aux` | Reference JK basis for a fit | Specify a fitting basis by name to request fitted response integrals. |
 
 For a comparison, keep the same [HF convergence](hf.md#scf-convergence), spin and integral settings. Change only `CIS` to `TDHF`.

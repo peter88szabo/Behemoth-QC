@@ -2,9 +2,23 @@
 
 use super::*;
 
+#[path = "ri_flags.rs"]
+mod ri_flags;
+
 impl Cli {
     pub(crate) fn parse(args: Vec<String>) -> Result<Self> {
-        let mut cli = Self::parse_fields(args)?;
+        let unfitted_screening = args.windows(2).any(|w| {
+            matches!(w[0].as_str(), "--gw-ri-aux" | "--rpa-ri-aux" | "--bse-ri-aux")
+                && w[1].eq_ignore_ascii_case("false")
+        });
+        let mut cli = Self::parse_fields(ri_flags::expand(args)?)?;
+        if unfitted_screening && cli.gw.rpa_energy_fitted() {
+            bail!("this GW/RPA route requires fitted integrals, remove the false RI switch");
+        }
+        if matches!(cli.casci_integrals, CasciIntegralChoice::Ri) {
+            let basis = cli.basis.as_deref().ok_or_else(|| anyhow::anyhow!("RI-CASCI requires --basis"))?;
+            cli.casci_auxiliary_basis = Some(crate::advanced::auxiliary_basis_for(basis)?);
+        }
         cli.resolve_cli_jk_basis()?;
         cli.resolve_reference_fitting()?;
         Ok(cli)
@@ -1130,6 +1144,7 @@ impl Cli {
                 "--wf2molden" => cli.wf2molden = true,
                 "--electric_properties" => cli.electric_properties = true,
                 "--casci" => cli.casci = true,
+                "--casci-ri" => cli.casci_integrals = CasciIntegralChoice::Ri,
                 "--casci-electrons" => {
                     i += 1;
                     cli.casci_electrons = Some(value(&args, i, "--casci-electrons")?.parse()?);
@@ -1621,9 +1636,9 @@ impl Cli {
         let request = cli.calculation_request();
         if cli.two_electron == TwoElectronChoice::Rijk
             && cli.ccsd.integrals == Some(super::CcsdIntegralChoice::Exact)
-            && (cli.method != MethodChoice::Ccsd || cli.multiplicity != 1 || !cli.is_energy_only())
+            && !cli.is_energy_only()
         {
-            bail!("RI-JK with conventional CC integrals supports closed-shell CCSD single-point energies only");
+            bail!("RI-JK with conventional CC integrals supports single-point energies only");
         }
         let resolved = cli.resolved_capabilities();
         if let Some(error) = resolved.backend_error.as_deref() {

@@ -2,6 +2,20 @@
 
 > **Example inputs** &nbsp; **[Water frequencies](../../examples/pt2/water_ri_mp2_freq.inp)** · **[Open-shell optimization](../../examples/pt2/nh2_ri_ump2_opt_freq.inp)** · **[Conventional UMP2](../../examples/pt2/nh2_ump2_gradient.inp)**
 
+**[RI fitting switches and examples](../ri-fitting.md)** · Set `ri_aux = true` or `ri_aux = false` in the block for the step you want to change.
+
+Use `method = HF MP2` or `method = UHF MP2` with the following blocks. The first fits the reference and the second fits the MP2 pair integrals. Omit both to use conventional integrals on this method line. Existing names such as `HF-RIJK RI-MP2` still work.
+
+```text
+@scf
+  ri_aux = true
+end
+
+@mp2
+  ri_aux = true
+end
+```
+
 **[Fitted UHF on a radical](../benchmarks/ri-response.md#isoprene-oh)** · **[RI-MP2 scaling on phenylalanine](../benchmarks/ri-response.md#phenylalanine)**
 
 **[Controls and defaults](#correlation-and-accuracy-controls)** · [Automatic core selection](#how-automatic-core-selection-works) · [Frozen core versus all-electron correlation](../frozen-core.md)

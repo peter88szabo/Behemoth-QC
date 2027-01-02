@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Strong contraction](../../examples/multireference/n2_casscf_nevpt2.inp)** ([XYZ](../../examples/multireference/n2_casscf.xyz)) · **[Partial contraction](../../examples/multireference/n2_casscf_pc_nevpt2.inp)** · **[Quasi-degenerate states](../../examples/multireference/formaldehyde_sa_casscf_qd_nevpt2.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@nevpt2`.
+
 **[Controls and defaults](#controls-in-nevpt2)**
 
 N-electron valence state second-order perturbation theory (NEVPT2) adds dynamic correlation outside a [CASSCF](casscf.md) active space. The contraction determines how many perturber functions represent a given class of external excitations. A separate setting controls mixing between near-degenerate reference states.

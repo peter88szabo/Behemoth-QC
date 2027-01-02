@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Frequency integral](../../examples/gw/water_drpa_acfd.inp)** · **[Analytical gradient](../../examples/gw/water_drpa_acfd_gradient.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · This route requires `ri_aux = true` in `@rpa` when you specify a switch. It uses RI by default.
+
 **[Controls and defaults](#integration-controls-in-gw)**
 
 The adiabatic-connection fluctuation–dissipation (ACFD) formula expresses the correlation energy in terms of the response along an interaction-strength path. In direct RPA the coupling integration gives a trace logarithm. Behemoth-QC integrates the remaining imaginary-frequency dependence using fitted Coulomb integrals.
@@ -70,7 +72,7 @@ The geometry driver evaluates the analytical gradient through the equivalent pla
 | `quadrature_scale` | `1.0` hartree | Positive energy scale for mapping the frequency axis. A smaller scale concentrates points near zero. |
 | `frozen_core` | `auto` | With a valence basis, freeze the chemical core. A number keeps that many pairs frozen. `none` includes all explicit electrons. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
 | `frozen_virtual` | `0` | Number of highest virtual orbitals to exclude. Check convergence with the active space before refining the integral. |
-| `aux` | Matched to the orbital basis | Override the fitting basis. This direct ACFD route always uses a fit, including when `integrals` is omitted. |
+| `aux` | Matched to the orbital basis | Override the fitting basis. This direct ACFD route always uses a fit, including when `ri_aux` is omitted. |
 | `screening` | `rpa` | The imaginary-frequency expression requires the coupled response. There is no TDA option for this energy. |
 
 If increasing the grid order makes no difference but the plasmon result still disagrees, compare the fitting bases and the frozen orbitals first. The ring-series controls `frequency_points` and `frequency_scale` belong to the separate [order-by-order diagnostic](drpa.md#ring-series-controls-in-rpa).

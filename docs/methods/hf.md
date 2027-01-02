@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Direct HF](../../examples/hf/water_hf_direct_scf.inp)** · **[ROHF cation guess](../../examples/extended/nh2_rohf_cation_guess.inp)** · **[Water gradient](../../examples/hf/water_hf_rijk_gradient.inp)** ([XYZ](../../examples/hf/water.xyz)) · **[OH frequencies](../../examples/hf/oh_radical_uhf_freq_thermo.inp)** ([XYZ](../../examples/hf/oh_radical.xyz)) · **[Low-spin example](../../examples/extended/h2_lowspin_rohf.inp)**
 
+**[RI fitting switches and examples](../ri-fitting.md)** · Set `ri_aux = true` or `ri_aux = false` in the block for the step you want to change.
+
 **[Controls and defaults](#scf-convergence)** · [Memory and direct SCF](#integral-storage-and-direct-scf) · [Initial guesses](#initial-guesses-for-hf) · [UHF spin contamination](#uhf-spin-contamination) · [Convergence presets](#convergence-presets) · [Difficult SCF cases](../scf.md) · [External electric field](../electric-field.md)
 
 Hartree–Fock (HF) optimizes a single determinant. Start with the charge and multiplicity, then choose how much freedom to give the α and β orbitals. The choice carries over to subsequent correlation calculations.
@@ -62,7 +64,7 @@ Direct SCF evaluates screened integrals as needed and updates the Fock matrix fr
 |---|---|---|
 | `direct_scf = false` (default) | Reuses the packed four-centre integrals when they fit. | Start here if RAM permits. You can omit this line. |
 | `direct_scf = true` | Builds conventional J and K directly. Fitted iterations can accelerate convergence. | Keep four-centre accuracy with less memory. [Example input](../../examples/hf/water_hf_direct_scf.inp) |
-| `direct_scf = plain` | Uses only direct four-centre builds. | Skip the fitted start if its workspace also exceeds the budget. |
+| `direct_scf = true` and `ri_aux = false` on separate lines | Uses only direct four-centre builds. | Skip the fitted start if its workspace also exceeds the budget. |
 
 The same storage choices apply to UHF and high-spin ROHF. In a direct calculation, RHF can use fitted iterations with exact corrections. UHF and ROHF can use RI-JK to obtain the initial density. Both direct settings target the conventional four-centre result.
 
@@ -184,7 +186,7 @@ Set `memory` with `nproc` at the top of the input. The default planning target i
 
 | Keyword in `@scf` | Default | Purpose |
 |---|---|---|
-| `direct_scf` | `false` | Use the [direct HF input](#running-hf-with-less-memory) when the integrals exceed RAM. Use `plain` to skip the fitted start. |
+| `direct_scf` | `false` | Use the [direct HF input](#running-hf-with-less-memory) when the integrals exceed RAM. Add `ri_aux = false` to skip the fitted start. |
 | `rijk` | `false` for HF | Set `true` to fit the Coulomb and exchange matrices. The method name `HF-RIJK` makes the same choice. Use one selector. |
 | `jk_basis` | Automatic for RI-JK | Select a fitting basis by name. A named basis requests RI-JK. Omit it for direct SCF. |
 | `ecp_backend` | `auto` | Choose the effective core potential evaluator. Automatic selection uses `libecpint` if built in, otherwise `native`. An explicit `libecpint` request requires that feature. |

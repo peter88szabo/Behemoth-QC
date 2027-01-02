@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[B3LYP gradient](../../examples/dft/water_rks_b3lyp_gradient.inp)** ([XYZ](../../examples/dft/water.xyz)) · **[CAM-B3LYP frequencies](../../examples/dft/force_constants/water_rijk_cam_b3lyp_freq.inp)** · **[Low-spin ROKS](../../examples/extended/h2_lowspin_roks.inp)**
 
+**[RI fitting switches and examples](../ri-fitting.md)** · Set `ri_aux = true` or `ri_aux = false` in the block for the step you want to change.
+
 **[Controls and defaults](#scf-and-integration-controls)** · [RI-JK and direct SCF](#ri-jk-integral-storage-and-direct-scf) · [Initial guesses](#initial-guesses-for-dft) · [Difficult SCF cases](../scf.md) · [External electric field](../electric-field.md)
 
 **[Functional catalogue](#functional-catalogue)** · [Grid settings](#quadrature-in-grid) · [Low-spin solvers](#low-spin-orbital-optimization) · [Double hybrids](double-hybrids.md) · [TDDFT and TDA](tddft.md)
@@ -12,18 +14,20 @@ The first part of the method line selects the orbitals. Use `RKS` for a closed s
 
 **Molecular DFT uses RI-JK by default where supported.** Behemoth-QC uses an auxiliary basis to fit the Coulomb matrix J and, for hybrids, the exact exchange contribution K. Pure functionals need only J. The numerical integration grid for exchange and correlation is a separate choice.
 
-**For medium-sized and large molecules, keep RI-JK as the first choice.** It usually reduces time and storage. For a small molecule, preparing the fit can take longer than building conventional integrals. To compare, run the same input with `NoRIJK` added to the method line. Keep the basis, grid, SCF thresholds and thread count fixed. The fit is an approximation, so compare energies as well as timings.
+**For medium-sized and large molecules, keep RI-JK as the first choice.** It usually reduces time and storage. For a small molecule, preparing the fit can take longer than building conventional integrals. To compare, run the same input with `ri_aux = false` in `@scf`. Keep the basis, grid, SCF thresholds and thread count fixed. The fit is an approximation, so compare energies as well as timings.
 
 **Conventional DFT normally stores the four-centre integrals in memory.** Reuse is fast when the array fits, but storage grows roughly as the fourth power of the number of basis functions. Even a medium-sized system with a large basis can exhaust RAM. For acetone with cc-pVQZ, the 400 basis functions require about 24 GiB for the packed array alone, before allocating the grid or solver workspace. See [memory estimates by molecule and basis](../scf.md#when-the-integrals-do-not-fit).
 
-| Method line | `direct_scf` in `@scf` | Result |
-|---|---|---|
-| `method = RKS PBE0` | `false` (default) | RI-JK with an automatically selected fitting basis on supported jobs. |
-| `method = RKS PBE0 NoRIJK` | `false` | Conventional J and K, normally stored and reused. |
-| `method = RKS PBE0` | `true` | Conventional J and K without storing the full four-centre array. Fitted iterations can accelerate convergence with direct corrections. |
-| `method = RKS PBE0` | `plain` | Conventional integral-direct SCF without any fitted iterations. |
+With `method = RKS PBE0`, both settings in this table belong in `@scf`. Give each setting on its own line.
 
-**If conventional J and K will not fit, set `direct_scf = true` inside `@scf`.** See the [complete direct PBE0 input](../scf.md#comparing-stored-direct-and-fitted-integrals). Omit an explicit `RIJK` request and `jk_basis`. Direct SCF evaluates screened integrals as needed, trading computation time for lower memory use. For a run with no fitting at any step, use `direct_scf = plain`.
+| `ri_aux` | `direct_scf` | Result |
+|---|---|---|
+| Omitted or `true` | Omitted or `false` | RI-JK with an automatically selected fitting basis on supported jobs. |
+| `false` | `false` | Conventional J and K, normally stored and reused. |
+| Omitted | `true` | Conventional J and K without storing the full four-centre array. Fitted iterations can accelerate convergence. |
+| `false` | `true` | Conventional integral-direct SCF without any fitted iterations. |
+
+**If conventional J and K will not fit, set `direct_scf = true` inside `@scf`.** See the [complete direct PBE0 input](../scf.md#comparing-stored-direct-and-fitted-integrals). Omit an explicit `RIJK` request and `jk_basis`. Direct SCF evaluates screened integrals as needed, trading computation time for lower memory use. For a run with no fitting at any step, use `direct_scf = true` and `ri_aux = false` on separate lines.
 
 These direct choices apply to pure and global hybrid RKS and UKS calculations. Range-separated hybrids such as CAM-B3LYP require supported fitted or stored integrals. Double hybrids and excited-state jobs have separate integral requirements. For double hybrids, `NoRIJK` leaves the [perturbative correlation fit](double-hybrids.md#fitting-and-convergence-controls) unchanged.
 
@@ -57,7 +61,7 @@ Use an ordinary `guess` for RKS, ROKS or range-separated UKS. See the [complete 
 
 If occupied and virtual orbitals keep swapping, try `level_shift = 0.2` in `@scf`. The default is `0` Eₕ. The positive shift separates the orbital spaces temporarily and is removed near convergence. Check the converged occupations. If the residuals fall steadily but the calculation reaches the cycle limit, raise `max_iterations` instead.
 
-For damping or Broyden density mixing, request `NoRIJK` explicitly. Otherwise the program may switch integral treatment or reject the combination. See [SCF troubleshooting](../scf.md) for a step-by-step comparison.
+For damping or Broyden density mixing, set `ri_aux = false` in `@scf`. Otherwise the program may switch integral treatment or reject the combination. See [SCF troubleshooting](../scf.md) for a step-by-step comparison.
 
 ## Functional catalogue
 
@@ -235,9 +239,9 @@ For derivatives, check the orbital solution and the XC integration grid independ
 | Selection | Default | What it changes |
 |---|---|---|
 | `memory` with `nproc` | `1024` MiB unless overridden | Planning target for integral storage, grid data and work arrays. Leave headroom for other allocations. |
-| `rijk = false` in `@scf` or `NoRIJK` on the method line | RI-JK where supported | Request conventional Coulomb and exchange. Pure functionals fit only the Coulomb term. An unsupported automatic fit falls back to conventional integrals. |
+| `ri_aux = false` in `@scf` | RI-JK where supported | Request conventional Coulomb and exchange. Pure functionals fit only the Coulomb term. An unsupported automatic fit falls back to conventional integrals. |
 | `jk_basis` in `@scf` | Automatic for RI-JK | Select the fitting basis by name to override the automatic JK choice. A matching correlation-consistent set or the def2 universal JK fit is selected where available. |
-| `direct_scf` in `@scf` | `false` | Set `true` when conventional integrals exceed RAM. Use `plain` to skip the fitted start. See [memory and integral choices](#ri-jk-integral-storage-and-direct-scf). |
+| `direct_scf` in `@scf` | `false` | Set `true` when conventional integrals exceed RAM. Add `ri_aux = false` to skip the fitted start. See [memory and integral choices](#ri-jk-integral-storage-and-direct-scf). |
 
 ### Quadrature in `@grid`
 

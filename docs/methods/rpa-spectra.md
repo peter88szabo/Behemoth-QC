@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Direct RPA](../../examples/gw/water_drpa_spectrum.inp)** · **[Particle–hole exchange](../../examples/gw/water_phrpax_spectrum.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@rpa`.
+
 **[Controls and defaults](#spectrum-controls-in-rpa)**
 
 The `-spectrum` suffix requests the poles of a response function. The unsuffixed [dRPA](drpa.md) and [phRPAx](phrpax.md) jobs target ground-state correlation energies.
@@ -66,7 +68,7 @@ In `@rpa` choose `spin = singlet`, `triplet` or `both` for a restricted referenc
 | `spin` | `singlet` | For a restricted reference select `triplet` or `both` to include triplets. The spin of the reference is still set by `multi`. |
 | `frozen_core` | `auto` | With a valence basis, freeze the chemical core. A number keeps that many pairs frozen. `none` includes all explicit electrons. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
 | `frozen_virtual` | `0` | Number of highest virtual orbitals excluded. Restore them in stages to check the effect of truncation. |
-| `integrals` | `exact` | Use four-centre integrals or select `fitted` for density fitting. This choice is independent of the SCF fit. |
+| `ri_aux` | `false` | Set `true` for density fitting or `false` for conventional integrals. This choice is independent of the SCF fit. |
 | `aux` | Matched to the orbital basis | Override the auxiliary basis for fitted integrals. Check availability with `behemoth --list aux`. |
 | `virtual_cutoff` | No cutoff | Remove orbitals above the specified orbital energy in eV. If `frozen_virtual` is also set, the stricter restriction wins. |
 

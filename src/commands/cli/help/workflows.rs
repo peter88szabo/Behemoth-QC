@@ -617,7 +617,7 @@ Equilibrium excited states
   @tddft
     roots = 3
     root = 2
-    integrals = fitted
+    ri_aux = true
   end
 
   TDDFT and TDDFT-TDA support gradients, engrad, minimum optimization,
@@ -684,7 +684,7 @@ Integral storage
   HF normally stores four-centre integrals. DFT defaults to RI-JK where
   supported. NoRIJK requests conventional J/K. If the four-centre array
   is too large, set direct_scf = true inside @scf for HF, pure DFT or
-  global hybrids. The final J/K is conventional. Use direct_scf = plain
+  global hybrids. The final J/K is conventional. With direct_scf = true, set ri_aux = false
   to avoid fitted iterations entirely. Omit explicit RIJK and jk_basis.
 
 Input @scf keywords
@@ -771,7 +771,7 @@ Usage: behemoth --help casci
 Input-file controls
   method = HF CASCI[4e,6o]     Four active electrons in six spatial orbitals
   @casci
-    integrals = exact         exact | ri | rijk (active Hamiltonian only)
+    ri_aux = false           true for RI-C, active Hamiltonian only
     solver = davidson          davidson | dense
     roots = 3
     leading_determinants = 5

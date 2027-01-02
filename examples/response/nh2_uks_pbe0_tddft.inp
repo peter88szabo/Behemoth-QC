@@ -16,6 +16,6 @@ xyzfile = nh2_radical.xyz
 end
 
 @tddft
-  integrals = fitted
+  ri_aux = true
   roots = 8
 end

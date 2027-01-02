@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Plasmon energy](../../examples/gw/water_phrpax.inp)** · **[Stability and ring coefficients](../../examples/gw/water_drpa_ring_series.inp)** · **[Neutral spectrum](../../examples/gw/water_phrpax_spectrum.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@rpa`.
+
 **[Controls and defaults](#controls-in-rpa)** · [Stability and ring expansion](#stability-and-the-ring-expansion)
 
 Particle–hole RPA with static exchange is also called **RPAx** in the literature. Use `phRPAx` in Behemoth-QC. Exchange enters the electron–hole response, so a closed-shell calculation has distinct singlet and triplet contributions.
@@ -34,12 +36,12 @@ xyz = [
 ]
 
 @rpa
-  integrals = fitted
+  ri_aux = true
   frozen_core = auto
 end
 ```
 
-Use `@rpa` to set `integrals = exact` for conventional four-centre integrals or `fitted` for density fitting. Match the frozen core and integral representation before comparing two energy formulas.
+Use `@rpa` to set `ri_aux = false` for conventional four-centre integrals or `ri_aux = true` for density fitting. Match the frozen core and integral representation before comparing two energy formulas.
 
 ## Stability and the ring expansion
 
@@ -71,7 +73,7 @@ The second-order exchange ring-CCD coefficient should agree with [RI-MP2](mp2.md
 |---|---|---|
 | `frozen_core` | `auto` | With a valence basis, freeze the chemical core. A number keeps that many pairs frozen. `none` includes all explicit electrons. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
 | `frozen_virtual` | `0` | Number of highest virtual orbitals excluded. Restore them in stages to check the effect of truncation. |
-| `integrals` | `exact` | Use four-centre integrals or select `fitted` for density fitting. This choice is independent of the SCF fit. |
+| `ri_aux` | `false` | Set `true` for density fitting or `false` for conventional integrals. This choice is independent of the SCF fit. |
 | `aux` | Matched to the orbital basis | Override the auxiliary basis for fitted integrals. Check availability with `behemoth --list aux`. |
 | `screening` | `rpa` | The plasmon energy requires coupled response. The method name `phRPAx` supplies the exchange terms. For vertical TDA roots choose `phRPAx-TDA`. |
 

@@ -141,6 +141,7 @@ pub(super) fn driver_correlation_method(
     reference: &str,
     rijk: bool,
     correlation: DriverCorrelation,
+    explicitly_unfitted_cc: bool,
 ) -> Result<(MethodChoice, &'static str, Vec<String>)> {
     let name = correlation.name();
     let determinant = match reference.to_ascii_lowercase().as_str() {
@@ -228,7 +229,12 @@ pub(super) fn driver_correlation_method(
     match correlation.integrals {
         // The method line explicitly names the correlation integrals.
         // Preserve the bare CLI default (RI correlation on a fitted HF).
-        CorrelationIntegrals::Exact if rijk && determinant.is_none() && correlation.level == CorrelationLevel::Ccsd => {
+        // An explicit choice of conventional CC on fitted orbitals must
+        // override the fitted-reference CLI default. Restricted CC rebuilds
+        // the packed integrals under its memory guard. Open-shell CC obtains
+        // its usual tight (1e-10 Eh) Cholesky factors directly from the AOs.
+        CorrelationIntegrals::Exact if rijk && (explicitly_unfitted_cc
+            || (determinant.is_none() && correlation.level == CorrelationLevel::Ccsd)) => {
             flags.extend(["--ccsd-integrals".to_string(), "exact".to_string()]);
         }
         CorrelationIntegrals::Exact if rijk => bail!(
@@ -281,4 +287,32 @@ pub(super) fn driver_correlation_as_reference(base: &str, backend: Option<&str>)
     };
     let backend = if backend.is_some() { "-RIJK" } else { "" };
     Some(format!("{reference}{backend} {}", correlation.name()))
+}
+
+impl DriverCorrelation {
+    /// Select only the post-SCF pair integrals. Preserve the spin reference,
+    /// triples suffix and ADC spin scaling. Explicit method prefixes are
+    /// assertions, so a contradictory boolean is an input error.
+    pub(super) fn select_ri(&mut self, block: &str, enabled: bool) -> Result<()> {
+        use CorrelationLevel::*;
+        let family = match self.level {
+            Mp2 => "mp2",
+            Cc2 => "cc2",
+            Adc2(_) => "adc2",
+            EomCcsd | EomCcsdStar => "eom",
+            Ccsd | CcsdT => "ccsd",
+            _ => bail!("@{block} ri_aux does not apply to {}", self.name()),
+        };
+        if family != block {
+            bail!("@{block} ri_aux does not apply to {}. Use @{family}", self.name());
+        }
+        match (self.integrals, enabled) {
+            (CorrelationIntegrals::Exact, true) => self.integrals = CorrelationIntegrals::Ri,
+            (CorrelationIntegrals::Ri, false) | (CorrelationIntegrals::Cholesky, true) => {
+                bail!("@{block} ri_aux = {enabled} conflicts with {}. Remove the integral prefix from the method line", self.name())
+            }
+            _ => {}
+        }
+        Ok(())
+    }
 }

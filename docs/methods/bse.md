@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[evGW singlets and triplets](../../examples/gw/water_evgw_bse.inp)** · **[HF and TDA](../../examples/gw/lih_g0w0_bse_tda_gradient.inp)** · **[Triplet gradient](../../examples/gw/water_g0w0_bse_gradient.inp)** · **[Local-fit MP2](../../examples/gw/lih_evgw_mp2.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@bse`.
+
 **[Controls and defaults](#state-selection-in-bse)** · [Dipole response](#ground-state-dipole-response-in-bse) · [GW accuracy](gw.md#orbital-spaces-and-integral-accuracy)
 
 The Bethe–Salpeter equation (BSE) combines [GW quasiparticle gaps](gw.md) with an interacting electron–hole kernel. The standard kernel uses static screening $W(0)$. Its eigenvalues are neutral excitation energies. They can differ substantially from the quasiparticle gap.
@@ -73,7 +75,7 @@ xyz = [
 ]
 
 @gw
-  integrals = fitted
+  ri_aux = true
 end
 
 @bse
@@ -97,7 +99,7 @@ For a gradient choose **one** spin and a one-based `root` within that channel. S
 | `mp2_fit_lambda` | `1e-3` | Positive regularization for the local potential fitted to the relaxed MP2 density in `@MP2` spectra. A larger value suppresses poorly determined potential components. Check the sensitivity of the virtual spectrum. |
 | `dynamical` | `false` | Add the [frequency-dependent correction](dynamical-bse.md) to a vertical spectrum. Alias `dynamic`. |
 
-For numerical convergence, use [the GW settings](gw.md#orbital-spaces-and-integral-accuracy). The defaults are `frozen_core = auto`, `frozen_virtual = 0`, `integrals = exact` and `screening = rpa`. Converge the quasiparticle energies and the virtual space before comparing kernels. Raising `roots` alone leaves the screening space unchanged. See [`@gw` core selection and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) for the occupied window.
+For numerical convergence, use [the GW settings](gw.md#orbital-spaces-and-integral-accuracy). The defaults are `frozen_core = auto`, `frozen_virtual = 0`, `ri_aux = false` and `screening = rpa`. Converge the quasiparticle energies and the virtual space before comparing kernels. Raising `roots` alone leaves the screening space unchanged. See [`@gw` core selection and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) for the occupied window.
 
 ## Ground-state dipole response in `@bse`
 

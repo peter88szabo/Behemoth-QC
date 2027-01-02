@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Water frequencies](../../examples/excited_states/water_cc2_freq.inp)** · **[LiH with RI](../../examples/excited_states/lih_ri_cc2_gradient.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@cc2`.
+
 **[Controls and defaults](#controls-in-cc2)**
 
 CC2 is an approximate coupled-cluster singles and doubles model. It retains an iterative singles treatment with an approximate doubles contribution. Both variants start from a conventional closed-shell RHF reference.

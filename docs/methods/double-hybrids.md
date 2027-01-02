@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[B2PLYP water](../../examples/pt2/water_b2plyp_hessian_freq.inp)** · **[Open-shell revDSD](../../examples/pt2/nh2_revdsd_pbep86_d4_hessian_freq.inp)** · **[DSD with D3(BJ)](../../examples/dft/double_hybrid/dsdblypd3bj_water.inp)**
 
+**[RI fitting switches and examples](../ri-fitting.md)** · Set `ri_aux = true` or `ri_aux = false` in the block for the step you want to change.
+
 **[Analytical Hessian memory and accuracy](../benchmarks/ri-response.md#analytical-hessians)** · **[B2PLYP scaling and independent gradient checks](../benchmarks/ri-response.md)**
 
 **[Default RI and how to switch it off](#using-ri-for-double-hybrids)** · [Controls and defaults](#fitting-and-convergence-controls) · [Spin weights](#default-spin-weights)
@@ -26,28 +28,32 @@ off only the PT2 fit, add this block to the input.
 
 ```text
 @double_hybrid
-  aux = none
+  ri_aux = false
 end
 ```
 
-`NoRIJK` on the method line controls the SCF Coulomb and exchange build.
-It leaves the PT2 fit enabled. To turn off both fits, use
-`method = RKS B2PLYP NoRIJK` together with the block above.
+To disable the SCF fit too, add the following block. The two switches are independent. The older `NoRIJK` method-line spelling also disables the SCF fit.
+
+```text
+@scf
+  ri_aux = false
+end
+```
 
 **Water gradient inputs** · [Default RI-PT2](../../examples/dft/double_hybrid/water_b2plyp_gradient_ri.inp) · [Conventional PT2](../../examples/dft/double_hybrid/water_b2plyp_gradient_conventional.inp) · [Python with RI-PT2](../../python_examples/water_b2plyp_gradient_ri.py) · [Python with conventional PT2](../../python_examples/water_b2plyp_gradient_conventional.py)
 
-The following energies use the geometry in the linked water gradient inputs,
+The following `method = RKS B2PLYP` energies use the geometry in the linked water gradient inputs,
 cc-pVDZ and the default frozen oxygen 1s pair. With automatic RI-JK the
 reference uses `cc-pvdz-ri-jk_mrcc`. The fitted PT2 term uses `cc-pvdz-rifit`.
 
-| Ground-state method line | `aux` inside `@double_hybrid` | SCF | PT2 | Total energy (Eₕ) |
+| `ri_aux` in `@scf` | `ri_aux` in `@double_hybrid` | SCF | PT2 | Total energy (Eₕ) |
 |---|---|---|---|---:|
-| `method = RKS B2PLYP` | omitted or `auto` | RI-JK | RI | −76.353102228336 |
-| `method = RKS B2PLYP` | `none` | RI-JK | Conventional | −76.353106422571 |
-| `method = RKS B2PLYP NoRIJK` | omitted or `auto` | Conventional | RI | −76.353103304452 |
-| `method = RKS B2PLYP NoRIJK` | `none` | Conventional | Conventional | −76.353107496259 |
+| omitted or `true` | omitted or `true` | RI-JK | RI | −76.353102228336 |
+| omitted or `true` | `false` | RI-JK | Conventional | −76.353106422571 |
+| `false` | omitted or `true` | Conventional | RI | −76.353103304452 |
+| `false` | `false` | Conventional | Conventional | −76.353107496259 |
 
-An explicit `aux = cc-pvdz-rifit` gives the same energy and gradient as the
+An explicit `ri_basis = cc-pvdz-rifit` gives the same energy and gradient as the
 automatic fit here. To require a particular fit, specify its name. An
 unavailable named basis is an error. In automatic mode Behemoth looks for
 a matching `<orbital-basis>-rifit` on each atom, including when orbital
@@ -63,7 +69,7 @@ core, spin weights and exchange range parameter unchanged.
 
 For an open shell, the ground-state double hybrid uses conventional UKS
 Coulomb and exchange. RI-PT2 is still automatic. To disable it, use the
-same `aux = none` block.
+same `ri_aux = false` block.
 
 See the [B2PLYP gradient timings and finite-difference checks](../benchmarks/pt2-gradients.md) for the numerical effect of fitting at fixed geometry and basis.
 
@@ -137,7 +143,9 @@ end
 | Location | Keyword | Default | Values and purpose |
 |---|---|---|---|
 | `@double_hybrid` | `frozen_core` | `auto` | Freeze the chemical core in PT2 on a valence basis. The SCF retains the core. An integer freezes the lowest N orbitals per spin. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
-| `@double_hybrid` | `aux` | `auto` | Fit PT2 with the matching correlation basis. If the automatic fit is unavailable, the program warns and uses conventional PT2. Use a basis name to specify the fit or `none` to request conventional PT2. |
+| `@double_hybrid` | `ri_aux` | `true` | Fit PT2 automatically. Set `false` for conventional PT2. If a match is unavailable, the program warns and uses conventional pairs. |
+| `@double_hybrid` | `ri_basis` | Matching correlation fit | Optional basis name for RI-PT2. Remove this line when disabling RI. |
+| `@scf` | `ri_aux` | RKS fitted where supported, UKS conventional for double hybrids | Set `false` for conventional J/K. |
 | `@scf` | `jk_basis` | Automatic for RI-JK | Set the SCF Coulomb and exchange fitting basis. Supported RKS jobs default to RI-JK. UKS double hybrids use conventional J/K. `NoRIJK` on the method line disables the SCF fit. |
 | `@scf` | `energy_threshold`, `density_threshold`, `gradient_threshold` | `1e-10` Eₕ, `1e-8`, `1e-9` | Tighten the reference solution before judging a small change in PT2 or a force constant. The perturbative correction has no amplitude iterations. |
 | `@grid` | `level`, `pruning` | `standard`, `amg` | Check XC quadrature independently of the two fitting choices. See [DFT quadrature](dft.md#quadrature-in-grid) and [SCF controls](hf.md#scf-convergence). |

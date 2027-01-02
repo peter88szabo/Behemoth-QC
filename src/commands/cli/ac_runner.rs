@@ -39,8 +39,13 @@ pub(crate) fn run(
     let built;
     let factors = match reuse {
         Some(factors) => {
+            let source = if settings.auxiliary_basis.is_some() {
+                "requested factors"
+            } else {
+                "the CASSCF factors"
+            };
             println!(
-                "  AC integrals: the CASSCF factors ({} vectors{})",
+                "  AC integrals: {source} ({} vectors{})",
                 factors.rank(),
                 factors.auxiliary_basis.as_deref().map(|basis| format!(", RI {basis}")).unwrap_or_default()
             );

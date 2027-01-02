@@ -1033,11 +1033,21 @@ fn run_on_reference(
         // Frozen core: the chemical core by default for every correlation
         // method (the basis sets are not built to correlate the core).
         let ac_frozen = settings.ac.frozen_core.frozen_occupied(molecule, reference.occupied_orbitals)?;
+        // The fit used for the pair fluctuations may differ from that
+        // used to optimize the reference. Reuse an identical RI metric.
+        let own_ac_factors = match &settings.ac.auxiliary_basis {
+            Some(name) if !factors.as_ref().and_then(|f| f.auxiliary_basis.as_deref())
+                .is_some_and(|basis| basis.eq_ignore_ascii_case(name)) =>
+                Some(behemoth::integrals::cholesky_eri::from_ri::ri_factors(
+                    molecule, name, reference.basis_representation,
+                )?),
+            _ => None,
+        };
         ac_spectra = super::ac_runner::run(
             &settings.ac,
             reference,
             &result,
-            factors.as_ref(),
+            own_ac_factors.as_ref().or(factors.as_ref()),
             eris,
             options.max_memory_mb,
             options.frozen_core,

@@ -17,7 +17,7 @@ xyz = [
 ]
 
 @gw
-  integrals = exact
+  ri_aux = false
 end
 
 @bse

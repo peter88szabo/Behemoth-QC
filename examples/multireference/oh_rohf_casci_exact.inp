@@ -17,7 +17,7 @@ xyz = [
 @casci
   electron = 7
   orbital = 5
-  integrals = exact
+  ri_aux = false
   solver = davidson
   roots = 3
   davidson_tolerance = 1.0e-9

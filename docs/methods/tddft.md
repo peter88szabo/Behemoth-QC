@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[CAM-B3LYP spectrum](../../examples/response/cam_b3lyp_tddft.inp)** · **[TDA gradient](../../examples/response/water_tda_pbe0_gradient.inp)** ([XYZ](../../examples/response/water.xyz)) · **[Triplet spectrum](../../examples/response/water_tda_pbe0_triplet.inp)** · **[Open-shell response](../../examples/response/nh2_uks_pbe0_tddft.inp)** ([XYZ](../../examples/response/nh2_radical.xyz))
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@tddft`.
+
 **[Controls and defaults](#controls-in-tddft)** · [Solvers and tolerances](#solvers-and-tolerances) · [State tracking](#state-tracking)
 
 Time-dependent density functional theory (TDDFT) obtains neutral excitations from the linear response of a [Kohn–Sham reference](dft.md). Choose the functional, decide whether to retain excitation–de-excitation coupling and select a state within the desired spin channel.
@@ -37,7 +39,7 @@ xyz = [
 @tddft
   roots = 3
   solver = davidson
-  integrals = exact
+  ri_aux = false
 end
 
 @grid
@@ -53,7 +55,7 @@ end
 end
 ```
 
-For this calculation `NoRIJK` selects conventional SCF integrals and `integrals = exact` in `@tddft` selects conventional response integrals. The Davidson solver targets the requested low roots. Inspect the excitation energies, oscillator strengths and dominant orbital transitions together.
+For this calculation `NoRIJK` selects conventional SCF integrals and `ri_aux = false` in `@tddft` selects conventional response integrals. The Davidson solver targets the requested low roots. Inspect the excitation energies, oscillator strengths and dominant orbital transitions together.
 
 ## Selected excited-state gradient
 
@@ -78,7 +80,7 @@ xyz = [
 @tddft
   roots = 3
   root = 1
-  integrals = fitted
+  ri_aux = true
 end
 ```
 
@@ -91,8 +93,8 @@ end
 | `roots` | `5` | Number of roots in one spin channel. Include nearby states when assigning a band or following a state. |
 | `root` | Unset for a spectrum | Select a state from 1 through `roots` for derivatives. Specify it explicitly. An adiabatic calculation defaults to the first excited state. |
 | `spin` | `singlet` on RKS, `unrestricted` on UKS | On RKS choose `singlet` or `triplet` with `multi = 1`. UKS uses the spin-conserving unrestricted response. |
-| `integrals` | Follows the reference where supported | Use `fitted` for a fitted response or `exact` for four-centre integrals. Pair `exact` with `NoRIJK` for conventional integrals throughout. |
-| `aux` | Reference JK basis for fitted response | Giving a basis name requests fitted response integrals. Avoid a conflicting `jk_basis` in `@scf` or `integrals = exact` in the response block. |
+| `ri_aux` | Follows the reference where supported | Set `true` for fitted response or `false` for four-centre integrals. Put `ri_aux = false` in both `@scf` and `@tddft` for conventional integrals throughout. |
+| `aux` | Reference JK basis for fitted response | Giving a basis name requests fitted response integrals. Avoid a conflicting `jk_basis` in `@scf` or `ri_aux = false` in the response block. |
 
 ### Solvers and tolerances
 

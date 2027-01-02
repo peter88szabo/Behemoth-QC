@@ -16,7 +16,7 @@ xyz = [
 ]
 
 @gw
-  integrals = fitted
+  ri_aux = true
 end
 
 @bse

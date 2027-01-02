@@ -17,6 +17,6 @@ xyz = [
 ]
 
 @rpa
-  integrals = fitted
+  ri_aux = true
   frozen_core = auto
 end

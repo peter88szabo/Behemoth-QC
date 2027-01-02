@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Neutral water](../../examples/gw/water_g0w0.inp)** · **[Cation gradient](../../examples/gw/water_g0w0_cation_gradient.inp)** · **[evGW and BSE](../../examples/gw/water_evgw_bse.inp)** · **[qsGW and BSE](../../examples/gw/water_qsgw_bse.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@gw`.
+
 **[Controls and defaults](#orbital-spaces-and-integral-accuracy)** · [Self-energy](#screening-and-self-energy-in-gw) · [Self-consistency](#self-consistency-in-gw) · [Ion and geometry controls](#ion-and-geometry-controls-in-gw)
 
 A GW calculation can start from a **neutral molecule**. The quasiparticle energies describe removal or addition of an electron. Their frontier difference is the fundamental gap. For a neutral optical excitation, the electron and hole interact and the appropriate next step is [BSE](bse.md).
@@ -77,7 +79,7 @@ Place the following keys inside `@gw`. For a convergence study, first check the 
 | `screening_frozen_virtual` | Inherit `frozen_virtual` | Override the number of high virtuals omitted from $W$. |
 | `screening_virtual_cutoff` | Inherit `virtual_cutoff` | Upper orbital energy in eV for virtuals in $W$. Test the screening space separately if you truncate it. |
 | `frontier_orbitals` | `10` | Orbitals printed on each side of the frontier. Changing this value affects only the report. Alias `orbital_window`. |
-| `integrals` | `exact` | Use four-centre integrals. Choose `fitted` for resolution of the identity (RI), or `cholesky` for supported spectral gradient and geometry jobs. The reference SCF has its own integral choice. |
+| `ri_aux` | `false` | Set `true` for fitted integrals. For supported spectral gradient and geometry jobs, `integrals = cholesky` can replace this switch. The reference SCF has its own integral choice. |
 | `aux` | Selected from the orbital basis | Auxiliary basis for fitted GW. Name a compatible fitting set explicitly when no match is available or to test auxiliary-basis convergence. |
 | `cholesky_threshold` | `1e-6` | Residual tolerance for pivoted Cholesky integrals. Lower values retain more factors. This control also selects Cholesky and is unavailable for a standalone spectrum. |
 

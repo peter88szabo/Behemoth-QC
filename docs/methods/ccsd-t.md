@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[CCSD](../../examples/coupled_cluster/water_ccsd.inp)** · **[CCSD(T)](../../examples/coupled_cluster/water_ccsd_t.inp)** ([XYZ](../../examples/coupled_cluster/water.xyz)) · **[CD-CCSD(T)](../../examples/extended/water_cd_ccsd_t.inp)** · **[RI-CCSD(T)](../../examples/coupled_cluster/water_ri_ccsd_t.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@ccsd`.
+
 **[Controls and defaults](#controls-in-ccsd)** · [Reference SCF](hf.md#scf-convergence) · [Open-shell methods](uccsd-t.md) · [External electric field](../electric-field.md)
 
 CCSD solves the coupled-cluster singles and doubles equations. CCSD(T) adds a perturbative triples correction. Both provide single-point energies only. Analytical gradients and Hessians are unavailable.

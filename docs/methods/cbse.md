@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[evGW triplet gradient](../../examples/gw/water_evgw_cbse_triplet.inp)** · **[qsGW spectrum](../../examples/gw/water_qsgw_cbse.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@bse`.
+
 **[Controls and defaults](#controls-and-accuracy)**
 
 Static cBSE combines quasiparticle energies with static screening built from the Kohn–Sham reference and a PBE correlation kernel. Compared with [ordinary BSE](bse.md), **two things change**. The electron–hole attraction uses a different screening convention, and the kernel has an additional correlation term. A difference between the two spectra cannot be assigned to that term alone.
@@ -34,7 +36,7 @@ xyz = [
 ]
 
 @gw
-  integrals = exact
+  ri_aux = false
 end
 
 @bse
@@ -66,7 +68,7 @@ xyz = [
 ]
 
 @gw
-  integrals = fitted
+  ri_aux = true
 end
 
 @bse
@@ -77,7 +79,7 @@ end
 
 In this example the GW output flags quasiparticle weights below 0.5 for orbital 2 and orbitals 18–24. Inspect the dominant transitions of each state before relying on its energy. The warning concerns the single-particle poles, independently of convergence of the BSE eigenproblem.
 
-`integrals = fitted` in `@gw` is required here even though the ground-state reference uses `NoRIJK`. The controls apply to different stages. qsGW supports vertical cBSE spectra only. To compare cBSE with BSE, repeat with `BSE-full` or `BSE-TDA` at fixed reference, orbital window, basis, geometry and spin channel.
+`ri_aux = true` in `@gw` is required here even though the ground-state reference uses `NoRIJK`. The controls apply to different stages. qsGW supports vertical cBSE spectra only. To compare cBSE with BSE, repeat with `BSE-full` or `BSE-TDA` at fixed reference, orbital window, basis, geometry and spin channel.
 
 ## Controls and accuracy
 
@@ -88,7 +90,7 @@ In this example the GW output flags quasiparticle weights below 0.5 for orbital 
 | `@bse` | `root` | `1` | One-based target for the selected-state gradient. |
 | `@bse` | `follow` | `overlap` | Select the state of largest transition-density overlap. `off` keeps the energy-order index. |
 | `@bse` | `chemical_labels` | `false` | Add orbital-character labels to the spectrum. |
-| `@gw` | `integrals` | `exact` | Choose `fitted` for RI, required for qsGW here. `aux` defaults to the fitting basis associated with the orbital basis. |
+| `@gw` | `ri_aux` | `false` | Set `true` for RI, required for qsGW here. `aux` defaults to the fitting basis associated with the orbital basis. |
 | `@gw` | `frozen_core` / `frozen_virtual` | `auto` / `0` | Use the valence occupied space for a valence basis and retain all virtuals. Increase `frozen_virtual` to remove high orbitals, then check against a larger space. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
 | `@gw` | `screening` | `rpa` | Coupled screening is required. `cBSE-TDA` changes only the final excitation problem. |
 

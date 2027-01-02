@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[LiH with optimized orbitals](../../examples/multireference/lih_pccd.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@pccd`. The RHF and pCCD steps share this choice.
+
 **[Controls and defaults](#controls-in-pccd)**
 
 Pair coupled-cluster doubles (pCCD) transfers electron pairs between doubly occupied and empty spatial orbitals. It can describe rearrangement of pairs with many fewer amplitudes than [CCSD](ccsd-t.md). It omits broken-pair doubles and requires a closed-shell RHF reference.

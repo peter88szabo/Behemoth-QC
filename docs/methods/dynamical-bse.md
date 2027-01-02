@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Water with dynamical shifts](../../examples/gw/water_bse_dynamical.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@gw`.
+
 **[Controls and defaults](#controls-for-a-dynamical-calculation)**
 
 Ordinary [BSE](bse.md) uses the screened interaction at zero frequency. With `dynamical = true` Behemoth-QC starts from the static roots and estimates a first-order correction from the frequency dependence of the kernel. The calculation provides corrected **vertical** energies.

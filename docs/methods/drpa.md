@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Water energy](../../examples/pt2/water_drpa.inp)** ([XYZ](../../examples/pt2/water.xyz)) · **[Ring expansion](../../examples/gw/water_drpa_ring_series.inp)** · **[Gradient](../../examples/gw/water_drpa_acfd_gradient.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@rpa`.
+
 **[Controls and defaults](#plasmon-controls-in-rpa)** · [Ring series](#ring-series-controls-in-rpa)
 
 Direct random-phase approximation (dRPA) sums Coulomb ring diagrams. The plasmon route obtains the correlation energy from the difference between collective-mode frequencies and a reference trace. The input spelling `dRPA-plasmon` selects the same energy as `dRPA`.
@@ -36,12 +38,12 @@ xyz = [
 ]
 
 @rpa
-  integrals = fitted
+  ri_aux = true
   frozen_core = auto
 end
 ```
 
-For this water geometry the fitted plasmon and [64-point ACFD example](drpa-acfd.md#converge-the-frequency-integral) both give a correlation energy of −0.227087292 Eₕ and a total of −76.187843298 Eₕ. The linked standalone energy input leaves the integral choice at its default. This worked example requests a fit to match ACFD. For a comparison with the frequency integral, match the orbitals, frozen core and integral representation. Use `integrals = fitted` and `frozen_core = auto` in `@rpa` to request fitted integrals and freeze the chemical core.
+For this water geometry the fitted plasmon and [64-point ACFD example](drpa-acfd.md#converge-the-frequency-integral) both give a correlation energy of −0.227087292 Eₕ and a total of −76.187843298 Eₕ. The linked standalone energy input leaves the integral choice at its default. This worked example requests a fit to match ACFD. For a comparison with the frequency integral, match the orbitals, frozen core and integral representation. Use `ri_aux = true` and `frozen_core = auto` in `@rpa` to request fitted integrals and freeze the chemical core.
 
 ## Is the ring expansion converging?
 
@@ -79,7 +81,7 @@ An RHF reference also produces the [phRPAx stability analysis](phrpax.md#stabili
 |---|---|---|
 | `frozen_core` | `auto` | With a valence basis, freeze the chemical core. A number keeps that many pairs frozen. `none` includes all explicit electrons. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
 | `frozen_virtual` | `0` | Number of highest virtual orbitals excluded. Restore them in stages to check the effect of truncation. |
-| `integrals` | `exact` | Use four-centre integrals or select `fitted` for density fitting. This choice is independent of the SCF fit. |
+| `ri_aux` | `false` | Set `true` for density fitting or `false` for conventional integrals. This choice is independent of the SCF fit. |
 | `aux` | Matched to the orbital basis | Override the auxiliary basis for fitted integrals. Check availability with `behemoth --list aux`. |
 | `screening` | `rpa` | Keep the coupled response for the plasmon energy. `tda` changes the response approximation. Use [dRPA-TDA](rpa-spectra.md) for a TDA excitation spectrum. |
 | `cholesky_threshold` | `1e-6` when `integrals = cholesky` | Decomposition threshold for supported plasmon gradients and geometry calculations. A smaller threshold retains more factors. Single-point calculations use exact or fitted integrals. |

@@ -6,7 +6,7 @@
 
 | What you see | First change to try | What to check next |
 |---|---|---|
-| The job runs out of RAM building integrals | [Check the integral storage](#when-the-integrals-do-not-fit). For conventional HF or supported DFT, try `direct_scf = true`. | If the fitted start also exceeds RAM, use `plain`. |
+| The job runs out of RAM building integrals | [Check the integral storage](#when-the-integrals-do-not-fit). For conventional HF or supported DFT, try `direct_scf = true`. | If the fitted start also exceeds RAM, add `ri_aux = false` in the same block. |
 | The energy decreases steadily until the iteration limit | [Raise `max_iterations`](#when-progress-is-steady-but-slow) from 100 to 150 or 200. | The density change and orbital residual should also decrease. |
 | The energy alternates between two values or orbital occupations swap | [Try `level_shift = 0.2`](#when-occupations-oscillate). | Confirm the intended occupations again without the shift. |
 | The first steps are erratic or DIIS stalls | [Change the guess](#choosing-an-initial-guess), then try a shorter DIIS history or modest density damping. | Check whether the integral treatment also changed. |
@@ -221,7 +221,7 @@ These figures exclude matrices, numerical grids, derivative workspaces and other
 |---|---|
 | Fast conventional calculation when storage fits | Use ordinary `HF` or `RKS PBE0 NoRIJK`. Leave `direct_scf` at its default, `false`. |
 | Lower storage while keeping conventional integrals | Set `direct_scf = true` in `@scf`. Omit explicit `RIJK` and `jk_basis`. |
-| Avoid even the preliminary fitted workspace | Set `direct_scf = plain`. This can require more four-centre builds. |
+| Avoid even the preliminary fitted workspace | Set `direct_scf = true` and `ri_aux = false` on separate lines. This can require more four-centre builds. |
 | Speed up medium or large DFT calculations | Keep the default RI-JK approximation when supported. On small molecules, compare against `NoRIJK` because fitting has a setup cost. |
 | Use fitted integrals for HF | Select `HF-RIJK`, `UHF-RIJK` or `ROHF-RIJK`. Leave direct SCF off. |
 
@@ -263,10 +263,10 @@ end
 |---|---|---|---:|
 | `HF` | `false` | Stored | −75.960975170739 |
 | `HF` | `true` | Direct | −75.960975170739 |
-| `HF` | `plain` | Direct without fitted steps | −75.960975170739 |
+| `HF` | `true` with `ri_aux = false` | Direct without fitted steps | −75.960975170739 |
 | `RKS PBE0 NoRIJK` | `false` | Stored | −76.276270302463 |
 | `RKS PBE0` | `true` | Direct | −76.276270302463 |
-| `RKS PBE0` | `plain` | Direct without fitted steps | −76.276270302463 |
+| `RKS PBE0` | `true` with `ri_aux = false` | Direct without fitted steps | −76.276270302463 |
 | `RKS PBE0` | `false` | Default RI-JK | −76.276276101497 |
 
 Both direct variants reproduced the respective stored result to the displayed precision. With the default `def2-universal-jkfit` auxiliary basis, fitted PBE0 differed from conventional PBE0 by −5.80 µEₕ in this example. The difference depends on the system and bases. A fitted step inside direct SCF only accelerates the search for the conventional solution.

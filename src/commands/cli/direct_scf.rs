@@ -1,5 +1,5 @@
 //! `direct_scf = true` in `@scf` or `--direct-scf on` requests integral-direct Fock builds.
-//! `direct_scf = plain` omits the RI-JK iterations that otherwise replace most
+//! `direct_scf = true` with `ri_aux = false` omits the RI-JK iterations that otherwise replace most
 //! of the direct builds; both converge to the same exact four-centre solution.
 //! UHF and ROHF use RI-JK for the initial density only.
 //!

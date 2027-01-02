@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Coulomb contraction](../../examples/gw/water_phrpax_acfd.inp)** · **[Antisymmetrized contraction](../../examples/gw/water_phrpax_acfd_antisymmetrized.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@rpa`.
+
 **[Controls and defaults](#controls-in-rpa)**
 
 `phRPAx-ACFD` integrates the interacting particle–hole response from zero to unit coupling at fixed orbital gaps. Exchange enters the response in **both** variants. The `kernel` option changes how the response is contracted to form the energy.
@@ -63,7 +65,7 @@ xyz = [
 end
 ```
 
-`nodes` selects the Gauss–Legendre quadrature along the coupling path. The default is 21. Increase it to check convergence. `integrals = fitted` in `@rpa` requests density fitting. With Kohn–Sham orbitals the correlation energy is added to the exchange-only energy evaluated with those orbitals.
+`nodes` selects the Gauss–Legendre quadrature along the coupling path. The default is 21. Increase it to check convergence. `ri_aux = true` in `@rpa` requests density fitting. With Kohn–Sham orbitals the correlation energy is added to the exchange-only energy evaluated with those orbitals.
 
 The solver checks both endpoints and the integration nodes. An unstable channel with nonzero weight prevents a physical energy from being reported. A zero-weight triplet instability is still flagged. This method supplies single-point energies only. See [water and stretched hydrogen](../validation.md#particlehole-exchange-and-galitskiimigdal) for examples of the stability checks.
 
@@ -75,7 +77,7 @@ The solver checks both endpoints and the integration nodes. An unstable channel 
 | `nodes` | `21` | Positive number of Gauss–Legendre points between zero and unit coupling. Increase for a more accurate coupling integral. |
 | `frozen_core` | `auto` | With a valence basis, freeze the chemical core. A number keeps that many pairs frozen. `none` includes all explicit electrons. [Counts and `unfreeze(Ne)`](../frozen-core.md#unfreeze-outer-core-electrons) |
 | `frozen_virtual` | `0` | Number of highest virtual orbitals excluded. Restore them in stages to check the effect of truncation. |
-| `integrals` | `exact` | Use four-centre integrals or select `fitted` for density fitting. This choice is independent of the SCF fit. |
+| `ri_aux` | `false` | Set `true` for density fitting or `false` for conventional integrals. This choice is independent of the SCF fit. |
 | `aux` | Matched to the orbital basis | Override the auxiliary basis for fitted integrals. Check availability with `behemoth --list aux`. |
 | `screening` | `rpa` | Coupled equations are required for both contractions. |
 

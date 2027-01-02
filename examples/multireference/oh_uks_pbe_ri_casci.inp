@@ -16,7 +16,7 @@ xyz = [
 ]
 
 @casci
-  integrals = ri
+  ri_aux = true
   spin_sector = 4,3
   solver = davidson
   roots = 2

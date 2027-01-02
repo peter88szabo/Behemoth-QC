@@ -1,11 +1,11 @@
 # Fit Coulomb and exchange in UHF and the electron pairs in RI-UMP2.
 # For conventional UMP2 on the same UHF orbitals, remove auxbasis
-# and change the method line to UHF-RIJK MP2.
+# and set ri_aux = false in @mp2.
 
 nproc = 4
 memory = 4096
 
-method = UHF-RIJK RI-MP2
+method = UHF MP2
 basis = cc-pVDZ
 auxbasis = cc-pvdz-rifit
 todo = Gradient
@@ -19,9 +19,14 @@ xyz = [
 ]
 
 @scf
+  ri_aux = true
   jk_basis = def2-universal-jkfit
   max_iterations = 180
   energy_threshold = 1e-11
   density_threshold = 1e-10
   gradient_threshold = 1e-9
+end
+
+@mp2
+  ri_aux = true
 end

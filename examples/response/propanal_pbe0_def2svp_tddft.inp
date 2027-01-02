@@ -14,7 +14,7 @@ xyzfile = propanal.xyz
 verbosity = 1
 
 @tddft
-  integrals = exact
+  ri_aux = false
   roots = 5
 end
 

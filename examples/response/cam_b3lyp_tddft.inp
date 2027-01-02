@@ -19,7 +19,7 @@ xyz = [
 @tddft
   roots = 3
   solver = davidson
-  integrals = exact
+  ri_aux = false
 end
 
 @grid

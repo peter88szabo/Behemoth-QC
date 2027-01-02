@@ -135,7 +135,7 @@ Starting orbitals (in @casscf)
   and Mulliken composition by atom and l.
 
 Integrals (in @casscf)
-  integrals = exact                     exact (default) | cholesky | ri
+  ri_aux = false                        true fits the CASSCF integrals
     cholesky   pivoted Cholesky vectors; computed straight from shell quartets
                (no four-index array) when the reference is HF-RIJK
     ri         RI factors; with method = HF-RIJK nothing four-index is built

@@ -48,7 +48,7 @@ user-specified density functional. Set mp2_fit_lambda in @bse.
 
 For static BSE gradients on G0W0, evGW0 or evGW select one root and
 one spin. Use conventional RHF or supported RKS with NoRIJK. For
-fitted GW specify integrals = fitted in @gw. The qp_window setting
+fitted GW specify ri_aux = true in @gw. The qp_window setting
 can fix an occupied:virtual count around the frontier for a geometry job.
 On qsGW only the fixed-geometry spectrum is available.
 Use todo = MECP with roots in @bse and singlet and triplet in

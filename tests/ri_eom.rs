@@ -46,7 +46,7 @@ impl Sandbox {
 fn ri_eom_input_and_vibrational_route() {
     let dir = Sandbox::new();
     let input = include_str!("../examples/excited_states/water_ri_eom_ccsd_gradient.inp");
-    let stored = input.replace("@scf\n  direct_scf = plain\nend\n", "");
+    let stored = input.replace("@scf\n  direct_scf = true\n  ri_aux = false\nend\n", "");
     assert_ne!(stored, input);
     let energy = |output: &str| {
         let row = output

@@ -82,10 +82,10 @@ Usage: behemoth --help dft
   third derivatives are available. NumHessian and NumFreq force a stencil.
   IR uses the relaxed density. Orbital output uses the SCF reference.
   RKS fits J/K by default for Energy, Gradient, Opt, Hessian and Freq.
-  Use method = RKS B2PLYP NoRIJK for conventional J/K with RI-PT2.
+  Set ri_aux = false in @scf for conventional J/K with RI-PT2.
   UKS double hybrids use conventional J/K and support RI-PT2.
   PT2 uses the matching <basis>-rifit by default (RKS and UKS).
-  In @double_hybrid use aux = auto, a fitting basis or none (conventional).
+  In @double_hybrid use ri_aux = true (default) or false. ri_basis names a fit.
   Without a matching automatic fit the program warns and uses conventional PT2.
 
   method = RKS B2PLYP TDDFT     (or TDDFT-TDA)
@@ -94,20 +94,20 @@ Usage: behemoth --help dft
   Set roots, root, spin = singlet / triplet in @tddft.
   The root index follows the dense hybrid parent spectrum.
   This correction is available for vertical excitations only.
-  Fitted RKS implies integrals = fitted in @tddft. The response and SCF
+  Fitted RKS implies ri_aux = true in @tddft. The response and SCF
   use the same jk_basis in @scf for global and fixed-range double hybrids.
   @double_hybrid frozen_core controls ground PT2 and both CIS(D) terms.
   freeze_parent = on removes those core holes in the parent too (default off).
   amplitudes = raw (default), unit or x+y selects X, X/|X| or X+Y.
-  aux = auto (default) fits ground PT2 and both CIS(D) terms.
-  aux = none forces conventional pair integrals. CLI: --double-hybrid-aux none.
+  ri_aux = true (default) fits ground PT2 and both CIS(D) terms.
+  ri_aux = false selects conventional pairs. CLI: --double-hybrid-ri-aux false.
   direct_os, direct_ss, indirect_os and indirect_ss override the effective
   U and T weights. Defaults copy the named ground PT2 OS and SS coefficients.
   Spin-scaled extensions are model choices. Inspect the printed weights.
 
 2. Single-point capabilities
 E = energy; G = analytical nuclear gradient, including XC grid response.
-RI-JK is the molecular DFT default. NoRIJK uses four-center J/K.
+RI-JK is the molecular DFT default. In @scf use ri_aux = false for four-center J/K.
 For pure functionals only fitted J contributes; there is no exact-exchange K.
 Cells below follow the current driver gate for the representative keyword.
 "#,
@@ -164,6 +164,7 @@ Cells below follow the current driver gate for the representative keyword.
         text.push_str("This binary has NO LibXC: the broad functional table is unavailable.\nUse native legacy LDA/PBE kernels (svwn5-legacy, spw92-legacy, pbe-legacy),\nor rebuild with --features libxc for production LDA/GGA/meta-GGA/hybrids.\n");
     }
     text.push_str(r#"
+  --scf-ri-aux true|false      Fit SCF J/K. Input: ri_aux in @scf.
   --two-electron exact|rijk    Require a particular J/K backend.
   --no-rijk                    Disable the implicit fit (norijk = true in @scf).
   --jk-basis auto|NAME         Select a J/K basis. Automatic DFT choice uses a
@@ -293,7 +294,7 @@ E = energy; G = analytical nuclear gradient. --two-electron exact is default.
   --two-electron exact|rijk    Four-centre J/K (default) or density-fitted J/K
   --jk-basis NAME              RI-JK auxiliary basis (default def2-universal-jkfit)
   HF normally stores four-centre integrals in RAM. Set direct_scf = true
-  inside @scf if they will not fit. Use plain to skip the fitted start.
+  inside @scf if they will not fit. Set ri_aux = false to skip the fitted start.
   See --help scf for initial guesses, level shifts and open-shell options.
   RI-JK supports --gradient / --engrad, --opt, --hessian, --freq and
   --moldyn NVE|NVT. For field-free, unembedded RHF/UHF/high-spin ROHF,
@@ -469,7 +470,8 @@ use finite differences of the relaxed dipole.
   basis = cc-pvdz
   auxbasis = auto
   @scf
-    direct_scf = plain
+    direct_scf = true
+    ri_aux = false
   end
 
 Use the same @eom controls as above. RI fits the correlation integrals in

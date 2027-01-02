@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Triplet spectrum](../../examples/excited_states/water_adc2_triplet.inp)** · **[RI-SCS singlet gradient](../../examples/excited_states/lih_ri_scs_adc2.inp)**
 
+**[RI fitting controls](../ri-fitting.md)** · Use `ri_aux = true` or `ri_aux = false` in `@adc2`.
+
 **[Controls and defaults](#controls-in-adc2)**
 
 Second-order algebraic diagrammatic construction, ADC(2), describes neutral excitations from a closed-shell RHF reference. Its ground-state partner is [MP2](mp2.md). Scaled variants modify both the ground-state correlation and the second-order response terms.

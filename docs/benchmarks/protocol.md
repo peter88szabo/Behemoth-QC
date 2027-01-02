@@ -42,7 +42,7 @@ All restricted ground-state calculations use the same fixed nuclei. RI-JK fits C
 | RHF, UHF | Conventional four-centre | None |
 | Fitted RHF | RI-JK | None |
 | MP2 | Conventional RHF for the cross-program benchmark, RI-JK RHF for core scaling | Conventional MP2 |
-| B2PLYP | RI-JK RKS or conventional RKS | Automatic RI-PT2 or conventional PT2 with `aux = none` |
+| B2PLYP | RI-JK RKS or conventional RKS | Automatic RI-PT2 or conventional PT2 with `ri_aux = false` |
 | RI-MP2, RI-UMP2, RI-CCSD(T) | Conventional RHF or UHF | cc-pVDZ correlation fit |
 | RI-MP2 on fitted RHF | RI-JK | cc-pVDZ correlation fit |
 | PBE0 or ωB97X | Conventional or RI-JK | Analytical gradient with the same choice |

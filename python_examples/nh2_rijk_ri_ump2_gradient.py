@@ -7,7 +7,7 @@ result = bh.run(
     nproc=4,
     memory=4096,
 
-    method="UHF-RIJK RI-MP2",
+    method="UHF MP2",
     basis="cc-pVDZ",
     auxbasis="cc-pvdz-rifit",
     todo="Gradient",
@@ -21,10 +21,15 @@ result = bh.run(
     """,
 
     scf={
+        "ri_aux": True,
         "jk_basis": "def2-universal-jkfit",
         "max_iterations": 180,
         "energy_threshold": 1e-11,
         "density_threshold": 1e-10,
         "gradient_threshold": 1e-9,
+    },
+
+    mp2={
+        "ri_aux": True,
     },
 )
