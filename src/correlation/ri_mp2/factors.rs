@@ -5,7 +5,7 @@ use ndarray::{s, Array2, ArrayView1, Axis};
 use rayon::prelude::*;
 
 use crate::integrals::ri_three_center::PackedThreeCenterIntegrals;
-use crate::numeric::linalg::{Backend, LinAlg};
+use crate::numeric::linalg::LinAlg;
 use crate::numeric::memory::{array_bytes, MemoryBudget};
 
 use super::metric::CoulombMetricFactor;
@@ -65,7 +65,7 @@ pub(crate) fn build_active_ov_factors(
         active_virtual,
         max_memory_mb,
     )?;
-    let whitened = metric.whiten_rows(&raw)?;
+    let whitened = metric.whiten_rows_owned(raw)?;
     Ok(ActiveOvFactors { whitened })
 }
 
@@ -115,50 +115,12 @@ pub(crate) fn transform_three_center_block(
         );
     }
 
-    let left = selected_columns(coefficients, left_orbitals);
-    let right = selected_columns(coefficients, right_orbitals);
-    let linalg = LinAlg::new(Backend::Auto)?;
-    let mut first = Array2::<f64>::zeros((nleft * nao, naux));
-    let mut ao_auxiliary = Array2::<f64>::zeros((nao, naux));
-
-    // For fixed nu, J(mu nu,P) is one nao by naux matrix. Multiplication by
-    // C(mu,i) transforms the first AO index for all auxiliary functions at
-    // once. Repeating by nu gives a contiguous i,nu,P intermediate.
-    for nu in 0..nao {
-        ao_auxiliary
-            .axis_iter_mut(Axis(0))
-            .into_par_iter()
-            .with_min_len(16)
-            .enumerate()
-            .for_each(|(mu, mut target)| {
-                let row = integrals.pair_row(ao_pair_index(mu, nu));
-                target.assign(&ArrayView1::from(&row[..naux]));
-            });
-        let transformed = linalg.matmul_views(left.t(), ao_auxiliary.view());
-        first
-            .axis_chunks_iter_mut(Axis(0), nao)
-            .into_par_iter()
-            .with_min_len(4)
-            .enumerate()
-            .for_each(|(i, mut slab)| slab.row_mut(nu).assign(&transformed.row(i)));
-    }
-
-    // Each occupied-like index now owns an nao by naux slab. A second matrix
-    // product transforms nu to the selected right orbital and leaves P
-    // contiguous in the final composite-pair row.
-    let mut output = Array2::<f64>::zeros((nleft * nright, naux));
-    for i in 0..nleft {
-        let slab = first.slice(s![i * nao..(i + 1) * nao, ..]);
-        let transformed = linalg.matmul_views(right.t(), slab);
-        output
-            .slice_mut(s![i * nright..(i + 1) * nright, ..])
-            .axis_iter_mut(Axis(0))
-            .into_par_iter()
-            .with_min_len(16)
-            .zip(transformed.axis_iter(Axis(0)))
-            .for_each(|(mut target, source)| target.assign(&source));
-    }
-    Ok(output)
+    // Reuse the memory-bounded first-index transform. It partitions
+    // disjoint AO columns and tiles the auxiliary dimension if needed.
+    // The full output is only allocated after the first scratch is gone.
+    let first =
+        transform_three_center_left_to_ao(integrals, coefficients, left_orbitals, max_memory_mb)?;
+    transform_retained_ao_index(first.view(), nleft, coefficients, right_orbitals)
 }
 
 /// Transforms only the first AO index and retains the second AO explicitly.
@@ -220,6 +182,7 @@ pub(crate) fn transform_three_center_left_to_ao(
         .min((room / panel_rows / naux).max(1));
     let batch = nao.div_ceil(tasks);
     let width = naux.min(room / tasks / panel_rows);
+    let _guard = crate::numeric::blas_threads::SingleThreadedBlas::acquire();
     let mut view = output.view_mut().into_shape((nleft, nao, naux))?;
     view.axis_chunks_iter_mut(Axis(1), batch)
         .into_par_iter()
@@ -272,18 +235,25 @@ pub(crate) fn transform_retained_ao_index(
     {
         bail!("RI retained-index transformation has inconsistent dimensions");
     }
-    let right = selected_columns(coefficients, right_orbitals);
-    let linalg = LinAlg::new(Backend::Auto)?;
-    let mut output = Array2::<f64>::zeros((number_of_left_orbitals * right_orbitals.len(), naux));
-    for left in 0..number_of_left_orbitals {
-        let slab = one_index.slice(s![left * nao..(left + 1) * nao, ..]);
-        let transformed = linalg.matmul_views(right.t(), slab);
-        for right_local in 0..right_orbitals.len() {
-            output
-                .slice_mut(s![left * right_orbitals.len() + right_local, ..])
-                .assign(&transformed.slice(s![right_local, ..]));
-        }
+    let nright = right_orbitals.len();
+    let mut output = Array2::<f64>::zeros((number_of_left_orbitals * nright, naux));
+    if output.is_empty() || nao == 0 {
+        return Ok(output);
     }
+    let right = selected_columns(coefficients, right_orbitals);
+    // Each (left,*,Q) slab has one owner. Write into the output view
+    // without materialising a matrix per worker. Strided retained rows
+    // (for example a subset of a spherical transform) remain supported.
+    let _guard = (number_of_left_orbitals > 1)
+        .then(crate::numeric::blas_threads::SingleThreadedBlas::acquire);
+    output
+        .axis_chunks_iter_mut(Axis(0), nright)
+        .into_par_iter()
+        .enumerate()
+        .for_each(|(i, mut slab)| {
+            let input = one_index.slice(s![i * nao..(i + 1) * nao, ..]);
+            ndarray::linalg::general_mat_mul(1., &right.t(), &input, 0., &mut slab);
+        });
     Ok(output)
 }
 

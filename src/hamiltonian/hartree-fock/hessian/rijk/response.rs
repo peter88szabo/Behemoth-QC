@@ -173,6 +173,6 @@ impl Fitted {
 
 /// Expand a unique AO triangle. Coulomb projection, not unpacking, carries
 /// the off-diagonal factor of two.
-fn unpack(n: usize, row: ArrayView1<'_, f64>) -> Array2<f64> {
+pub(super) fn unpack(n: usize, row: ArrayView1<'_, f64>) -> Array2<f64> {
     Array2::from_shape_fn((n, n), |(i, j)| row[pair(i, j)])
 }

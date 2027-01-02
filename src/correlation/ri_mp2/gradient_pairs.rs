@@ -119,31 +119,38 @@ impl RiGradientPairs {
         }
 
         drop(raw_mo_virtual);
-        let linalg = LinAlg::new(Backend::Auto)?;
+        // A virtual row and all occupied partners share the auxiliary
+        // index. Contract each (i,j) slab directly into the final buffer
+        // instead of dispatching one vector dot product per (i,j,a,k).
+        // The same layout exposes a whole (a,jb) block for each frozen
+        // orbital. Keep the actual MO numbers for non-contiguous cores.
         let mut kvo = Array4::<f64>::zeros((nactive, nactive, nvir, nocc));
-        for i in 0..nactive {
-            for j in 0..nactive {
-                for a in 0..nvir {
-                    let left = active_ov_factors.row(i * nvir + a);
-                    for occupied_mo in 0..nocc {
-                        let right = whitened_mo_active_occupied.row(occupied_mo * nactive + j);
-                        kvo[(i, j, a, occupied_mo)] = linalg.cdot(left, right);
-                    }
-                }
-            }
-        }
-
         let mut core_active = Array4::<f64>::zeros((nfrozen, nvir, nactive, nvir));
-        for (core, &core_mo) in spaces.frozen_occupied().iter().enumerate() {
-            for a in 0..nvir {
-                let left = whitened_mo_virtual.row(core_mo * nvir + a);
-                for j in 0..nactive {
-                    for b in 0..nvir {
-                        core_active[(core, a, j, b)] =
-                            linalg.cdot(left, active_ov_factors.row(j * nvir + b));
-                    }
-                }
-            }
+        if nactive != 0 && nvir != 0 {
+            use ndarray::linalg::general_mat_mul;
+            let _guard = crate::numeric::blas_threads::SingleThreadedBlas::acquire();
+            kvo.view_mut()
+                .into_shape((nactive * nactive, nvir, nocc))?
+                .axis_iter_mut(Axis(0))
+                .into_par_iter()
+                .enumerate()
+                .for_each(|(p, mut out)| {
+                    let (i, j) = (p / nactive, p % nactive);
+                    let left = active_ov_factors.slice(s![i * nvir..(i + 1) * nvir, ..]);
+                    let right = whitened_mo_active_occupied.slice(s![j..;nactive,..]);
+                    general_mat_mul(1., &left, &right.t(), 0., &mut out);
+                });
+            core_active
+                .view_mut()
+                .into_shape((nfrozen, nvir, nactive * nvir))?
+                .axis_iter_mut(Axis(0))
+                .into_par_iter()
+                .enumerate()
+                .for_each(|(core, mut out)| {
+                    let i = spaces.frozen_occupied()[core];
+                    let left = whitened_mo_virtual.slice(s![i * nvir..(i + 1) * nvir, ..]);
+                    general_mat_mul(1., &left, &active_ov_factors.t(), 0., &mut out);
+                });
         }
         drop((whitened_mo_virtual, whitened_mo_active_occupied));
         let transformation_seconds = transformation_start.elapsed().as_secs_f64();
@@ -151,49 +158,19 @@ impl RiGradientPairs {
         let amplitude_start = Instant::now();
         let mut amplitudes = Array4::<f64>::zeros((nactive, nactive, nvir, nvir));
         let mut spin_adapted_amplitudes = amplitudes.clone();
-        let mut smallest_denominator = f64::INFINITY;
-        let mut opposite_spin_energy = 0.0;
-        let mut same_spin_energy = 0.0;
-        for (i, &i_mo) in spaces.active_occupied().iter().enumerate() {
-            let left = active_ov_factors.slice(s![i * nvir..(i + 1) * nvir, ..]);
-            for (j, &j_mo) in spaces.active_occupied().iter().enumerate() {
-                // Form one (ia|jb) block and use it immediately. Exchanging
-                // a and b does not change the occupied pair or denominator.
-                let right = active_ov_factors.slice(s![j * nvir..(j + 1) * nvir, ..]);
-                let pair = linalg.matmul_transpose_right_views(left, right);
-                for (a, &a_mo) in spaces.active_virtual().iter().enumerate() {
-                    for (b, &b_mo) in spaces.active_virtual().iter().enumerate() {
-                        let denominator = reference.orbital_energies[i_mo]
-                            + reference.orbital_energies[j_mo]
-                            - reference.orbital_energies[a_mo]
-                            - reference.orbital_energies[b_mo];
-                        let magnitude = denominator.abs();
-                        if magnitude < denominator_tolerance {
-                            bail!(
-                                "RI-MP2 denominator below tolerance for orbitals i={}, j={}, a={}, b={}: {:.6e} Hartree",
-                                i_mo + 1,
-                                j_mo + 1,
-                                a_mo + 1,
-                                b_mo + 1,
-                                denominator
-                            );
-                        }
-                        smallest_denominator = smallest_denominator.min(magnitude);
-                        amplitudes[(i, j, a, b)] = pair[(a, b)] / denominator;
-                    }
-                }
-                for a in 0..nvir {
-                    for b in 0..nvir {
-                        let t = amplitudes[(i, j, a, b)];
-                        let exchanged = amplitudes[(i, j, b, a)];
-                        spin_adapted_amplitudes[(i, j, a, b)] = 2.0 * t - exchanged;
-                        let integral = pair[(a, b)];
-                        opposite_spin_energy += integral * t;
-                        same_spin_energy += integral * (t - exchanged);
-                    }
-                }
-            }
-        }
+        let energy = super::energy::evaluate_pairs(
+            &active_ov_factors,
+            &reference.orbital_energies,
+            spaces,
+            denominator_tolerance,
+            Some((
+                amplitudes.as_slice_mut().unwrap(),
+                spin_adapted_amplitudes.as_slice_mut().unwrap(),
+            )),
+        )?;
+        let smallest_denominator = energy.smallest_denominator;
+        let opposite_spin_energy = energy.opposite_spin;
+        let same_spin_energy = energy.same_spin;
         let amplitude_formation_seconds = amplitude_start.elapsed().as_secs_f64();
 
         Ok(Self {

@@ -12,7 +12,7 @@ use super::super::{
 };
 use super::ks::OrbitalKernel;
 use super::reference::Reference;
-use super::rijk::Fitted;
+use super::rijk::{Fitted, RotationFactors};
 use super::RhfOptions;
 use crate::integrals::{
     ao_to_mo::transform_ao_eri_pairs_with_memory,
@@ -69,6 +69,18 @@ impl<'a> Kernel<'a> {
             zero: Array2::zeros((r.nao(), r.nao())),
             budget,
         })
+    }
+
+    /// Transform the same metric factors into the spin MO representations
+    /// for the repeated orbital products of an iterative PT2 solve. Any
+    /// unavailable workspace leaves the original AO path intact.
+    pub(super) fn projected_pt2(&self, r: &Reference) -> Option<RotationFactors> {
+        match &self.source {
+            Source::Fitted(fit) if self.screened.is_none() => {
+                RotationFactors::new(r, fit, self.budget.remaining_after(self.resident))
+            }
+            _ => None,
+        }
     }
 
     /// Fitted response can construct the electronic Hessian by MO panels.
@@ -313,6 +325,18 @@ fn open_couplings(r: &Reference, mut add: impl FnMut(usize, usize, f64)) {
 /// Apply A to one independent trial vector. The full occupied and virtual
 /// Fock blocks replace canonical energy differences, including in ROHF.
 pub(super) fn action(r: &Reference, kernel: &mut Kernel, x: &[f64]) -> Result<Vec<f64>> {
+    action_with_projection(r, kernel, x, None)
+}
+
+/// Use the same one-body, open-shell and exchange-correlation contributions
+/// with either fitted product. The final unscaled residual always calls
+/// action() with the original AO operator.
+pub(super) fn action_with_projection(
+    r: &Reference,
+    kernel: &mut Kernel,
+    x: &[f64],
+    projected: Option<&RotationFactors>,
+) -> Result<Vec<f64>> {
     let l = &r.l;
     let mut density = Vec::new();
     let mut out = vec![0.; r.nrot];
@@ -322,18 +346,24 @@ pub(super) fn action(r: &Reference, kernel: &mut Kernel, x: &[f64]) -> Result<Ve
             continue;
         }
         let trial = s.amplitudes(x);
-        let half = l.matmul_views(s.virtuals(), trial.view());
-        let half = l.matmul_transpose_right_views(half.view(), s.occupied());
-        density.push((&half + &half.t()) * r.weight());
+        if projected.is_none() {
+            let half = l.matmul_views(s.virtuals(), trial.view());
+            let half = l.matmul_transpose_right_views(half.view(), s.occupied());
+            density.push((&half + &half.t()) * r.weight());
+        }
         let block = l.matmul_views(s.vv(), trial.view()) - l.matmul_views(trial.view(), s.oo());
         s.accumulate(block.view(), &mut out);
     }
-    let g = kernel.response(&density)?;
-    for (s, m) in r.spins.iter().zip(g) {
-        if !s.map.is_empty() {
-            let right = l.matmul_views(m.view(), s.occupied());
-            let v = l.matmul_views(s.virtuals().t(), right.view());
-            s.accumulate(v.view(), &mut out);
+    if let Some(fit) = projected {
+        fit.add(r, x, &mut out);
+    } else {
+        let g = kernel.response(&density)?;
+        for (s, m) in r.spins.iter().zip(g) {
+            if !s.map.is_empty() {
+                let right = l.matmul_views(m.view(), s.occupied());
+                let v = l.matmul_views(s.virtuals().t(), right.view());
+                s.accumulate(v.view(), &mut out);
+            }
         }
     }
     open_couplings(r, |i, j, v| out[i] += v * x[j]);

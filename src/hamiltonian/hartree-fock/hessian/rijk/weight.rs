@@ -142,34 +142,42 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
         }
         let mut out = self.j.t().dot(&Self::hartree_weight(&self.j.dot(z)));
         let n = self.n;
-        for p in 0..z.ncols() {
-            let v = Mat::from_shape_fn((n, n), |(a, b)| z[(pair(a, b), p)]);
-            let mut k = Mat::zeros((n, n));
-            for &[d, rel, q, r] in &self.op {
-                if self.reference {
-                    let a = d.dot(&v);
-                    k += &a.dot(d);
-                    let b = a.dot(rel);
-                    k += &b;
-                    k += &b.t();
-                }
-                if self.transition {
-                    for m in [q, r] {
-                        k += &m.dot(&v).dot(&m.t());
+        // Each metric column contributes to one disjoint output column.
+        // Keep BLAS single threaded inside the worker pool. No worker
+        // stores a full AO-pair by auxiliary copy.
+        use rayon::prelude::*;
+        let _guard = crate::numeric::blas_threads::SingleThreadedBlas::acquire();
+        out.axis_iter_mut(ndarray::Axis(1))
+            .into_par_iter()
+            .enumerate()
+            .for_each(|(p, mut column)| {
+                let v = Mat::from_shape_fn((n, n), |(a, b)| z[(pair(a, b), p)]);
+                let mut k = Mat::zeros((n, n));
+                for &[d, rel, q, r] in &self.op {
+                    if self.reference {
+                        let a = d.dot(&v);
+                        k += &a.dot(d);
+                        let b = a.dot(rel);
+                        k += &b;
+                        k += &b.t();
+                    }
+                    if self.transition {
+                        for m in [q, r] {
+                            k += &m.dot(&v).dot(&m.t());
+                        }
                     }
                 }
-            }
-            for a in 0..n {
-                for b in 0..=a {
-                    out[(pair(a, b), p)] += self.k
-                        * if a == b {
-                            k[(a, b)]
-                        } else {
-                            k[(a, b)] + k[(b, a)]
-                        };
+                for a in 0..n {
+                    for b in 0..=a {
+                        column[pair(a, b)] += self.k
+                            * if a == b {
+                                k[(a, b)]
+                            } else {
+                                k[(a, b)] + k[(b, a)]
+                            };
+                    }
                 }
-            }
-        }
+            });
         out
     }
 
@@ -320,7 +328,9 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
                 + history_rows as u128 * rank as u128 * nc as u128
                 + 16 * m as u128 * m as u128
                 + 2 * nc as u128 * rank as u128 * (m - rank) as u128
-                + (4 * nc as u128 + 30) * S as u128 * n as u128 * n as u128);
+                + ((4 * nc as u128 + 30) * S as u128 + 8 * rayon::current_num_threads() as u128)
+                    * n as u128
+                    * n as u128);
         ensure!(bytes<=available as u128,
            "fitted state integral derivatives need {:.1} MiB in addition to response storage, {:.1} MiB left",
            bytes as f64/1048576.,available as f64/1048576.);

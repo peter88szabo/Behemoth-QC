@@ -187,7 +187,7 @@ pub(super) fn relax(
             rhs[(idx, 0)] = -0.5 * (g[(v, i)] - g[(i, v)]);
         }
     }
-    let (z, _, residual) = solve::solve(r, &mut ops.kernel, &rhs)?;
+    let (z, _, residual) = solve::solve_pt2(r, &mut ops.kernel, &rhs)?;
     for (k, s) in r.spins.iter().enumerate() {
         for ((a, i), &idx) in s.map.indexed_iter() {
             q[k][(a + s.occ, i)] = z[(idx, 0)];
@@ -275,7 +275,7 @@ pub(super) fn displacements(
         }
         rotations.push(us);
     }
-    let (solution, solver, residual) = solve::solve(r, &mut ops.kernel, &rhs)?;
+    let (solution, solver, residual) = solve::solve_pt2(r, &mut ops.kernel, &rhs)?;
     let mut result = Vec::with_capacity(dims);
     for (x, mut u) in rotations.into_iter().enumerate() {
         let mut p = Vec::new();

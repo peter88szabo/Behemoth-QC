@@ -2,7 +2,7 @@
 //! orbital truncation, or empirical damping enters the physical matrix.
 
 use super::{
-    operator::{action, dense, Kernel},
+    operator::{action, action_with_projection, dense, Kernel},
     reference::Reference,
     CphfSolver,
 };
@@ -80,7 +80,13 @@ pub(super) fn factor(
 /// common norm keeps the PCG curvature test away from its absolute
 /// roundoff threshold for small nuclear perturbations. Verify the true
 /// unscaled residual by a fresh product after either PCG or GMRES.
-fn iterative(r: &Reference, k: &mut Kernel, rhs: &Array2<f64>) -> Result<(Array2<f64>, f64)> {
+fn iterative(
+    r: &Reference,
+    k: &mut Kernel,
+    rhs: &Array2<f64>,
+    pt2: bool,
+) -> Result<(Array2<f64>, f64)> {
+    let projected = if pt2 { k.projected_pt2(r) } else { None };
     let mut diagonal = vec![0.; r.nrot];
     for s in &r.spins {
         for ((a, i), &index) in s.map.indexed_iter() {
@@ -107,8 +113,10 @@ fn iterative(r: &Reference, k: &mut Kernel, rhs: &Array2<f64>) -> Result<(Array2
             maximum_tolerance: 1e5 * accuracy,
             gmres_restart: 36,
         };
-        let solution = solve_with_pcg_and_gmres(&b, &diagonal, 1e-5, options, |p| action(r, k, p))
-            .with_context(|| format!("orbital response for Cartesian displacement {q}"))?;
+        let solution = solve_with_pcg_and_gmres(&b, &diagonal, 1e-5, options, |p| {
+            action_with_projection(r, k, p, projected.as_ref())
+        })
+        .with_context(|| format!("orbital response for Cartesian displacement {q}"))?;
         let p = solution
             .vector
             .into_iter()
@@ -137,6 +145,28 @@ pub(crate) fn solve(
     r: &Reference,
     k: &mut Kernel,
     rhs: &Array2<f64>,
+) -> Result<(Array2<f64>, CphfSolver, f64)> {
+    solve_impl(r, k, rhs, false)
+}
+
+/// MP2 and double hybrids can reuse transformed auxiliary factors over
+/// all Krylov products in a Z-vector or nuclear response solve. The
+/// dense algorithm, tolerance and independent AO residual are unchanged.
+pub(crate) fn solve_pt2(
+    r: &Reference,
+    k: &mut Kernel,
+    rhs: &Array2<f64>,
+) -> Result<(Array2<f64>, CphfSolver, f64)> {
+    solve_impl(r, k, rhs, true)
+}
+
+/// Select a direct factorization or a matrix-free solve under the same
+/// total memory limit. A projected kernel only lives in iterative().
+fn solve_impl(
+    r: &Reference,
+    k: &mut Kernel,
+    rhs: &Array2<f64>,
+    pt2: bool,
 ) -> Result<(Array2<f64>, CphfSolver, f64)> {
     let magnitude = maximum(rhs);
     ensure!(
@@ -167,7 +197,7 @@ pub(crate) fn solve(
         );
         return Ok((x, method, err));
     }
-    let (x, err) = iterative(r, k, rhs)?;
+    let (x, err) = iterative(r, k, rhs, pt2)?;
     Ok((
         x,
         if k.is_fitted() {

@@ -17,6 +17,8 @@
 mod blocks;
 mod channels;
 mod response;
+mod rotations;
+pub(super) use rotations::RotationFactors;
 mod weight;
 pub(crate) use weight::{DensityWeight, Domain};
 
