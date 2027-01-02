@@ -9,7 +9,9 @@
 //! code. No occupied-space metric derivative belongs on this grid twice.
 
 use super::super::point::{dot, first, potential, product, second, Jet};
-use super::{action, inner, Change, Cubic, Descriptor, Mat, Pt2Grid, Reference, Third, XcHessian};
+use super::{
+    action, inner, Cubic, CubicFields, Descriptor, Mat, Pt2Grid, Reference, Third, XcHessian,
+};
 use crate::correlation::dft::{ao_grid::AoSpatialDerivatives, partition::BeckeHessianScratch};
 use crate::numeric::{blas_threads::SingleThreadedBlas, linalg::LinAlg};
 use anyhow::{ensure, Result};
@@ -22,7 +24,7 @@ struct Partial {
     h: Mat,
     fock: Vec<Vec<Mat>>,
     kd: Vec<Vec<Mat>>,
-    third: Vec<Vec<Change>>,
+    third: Vec<CubicFields>,
 }
 
 /// Values of sum_j density_ij U_j for U_j=(phi_j, grad phi_j), computed
@@ -151,6 +153,7 @@ impl Pt2Grid {
         let mut up = vec![[0.; 4]; n];
         let mut ud = vec![[0.; 4]; n];
         for b in &self.batches[self.range(worker)] {
+            let b = self.active_batch(b);
             let points = self.grid.batch(b.range());
             let ao = self.basis.spatial_derivatives(points, hess);
             let dir = b.descriptor(&self.l, d);
@@ -165,9 +168,10 @@ impl Pt2Grid {
             if hess {
                 pot = vec![vec![[0.; 10]; b.z.len()]; q];
                 change = pot.clone();
-                out.third.push(self.functional.cubic(&b.z, &dir, ns)?);
+                out.third
+                    .push(CubicFields::new(self.functional.cubic(&b.z, &dir, ns)?, ns));
             }
-            for (p, l) in b.local.iter().enumerate() {
+            for (p, l) in b.local.full().iter().enumerate() {
                 let owner = points.owners[p];
                 let base = self.grid.base_weights()[b.start + p];
                 let weight = points.weights[p];
@@ -240,12 +244,12 @@ impl Pt2Grid {
                 if !hess {
                     continue;
                 }
-                let k = &out.third.last().unwrap()[p];
+                let k = out.third.last().unwrap();
                 for x in 0..q {
                     let wx = base * scratch.gradient[x];
                     let fx = action(&l.f, &zx[x], dim);
                     let gx = action(&l.f, &dx[x], dim);
-                    let kx = action(k, &zx[x], dim);
+                    let kx = k.apply(p, &zx[x], dim);
                     for i in 0..dim {
                         pot[x][p][i] = wx * l.v[i] + weight * fx[i];
                         change[x][p][i] = wx * a[i] + weight * (gx[i] + kx[i]);

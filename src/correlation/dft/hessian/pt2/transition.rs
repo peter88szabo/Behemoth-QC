@@ -57,7 +57,7 @@ impl Lift {
     /// Restricted singlets can use the cached charge kernel directly.
     fn fields<'a>(self, f: &ResponseXc, b: &'a Batch) -> Result<std::borrow::Cow<'a, [Local]>> {
         if self.spins == 1 {
-            Ok(std::borrow::Cow::Borrowed(&b.local))
+            Ok(b.local.full())
         } else {
             Ok(std::borrow::Cow::Owned(
                 f.local(&self.map(&b.z, self.d), 2)?,

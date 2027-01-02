@@ -45,10 +45,10 @@ impl Pt2Grid {
                 let mut field = vec![0.; BLOCK * d * k];
                 for b in &self.batches[self.range(w)] {
                     let mo = Block::new(r, stride, &b.planes);
-                    for p in 0..b.local.len() {
+                    for p in 0..b.z.len() {
                         mo.transitions(r, stride, p, &mut z[p * d * m..(p + 1) * d * m]);
                     }
-                    let rows = b.local.len() * d;
+                    let rows = b.z.len() * d;
                     row_major_gemm(
                         false,
                         false,
@@ -64,7 +64,7 @@ impl Pt2Grid {
                         &mut zx,
                         k,
                     );
-                    for (p, l) in b.local.iter().enumerate() {
+                    for (p, l) in b.local.full().iter().enumerate() {
                         let a = p * d * k..(p + 1) * d * k;
                         apply_local(
                             l,

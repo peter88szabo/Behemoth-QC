@@ -50,7 +50,7 @@ impl Pt2Grid {
             .retained_bytes
             .checked_add(response_bytes)
             .ok_or_else(|| anyhow::anyhow!("UKS Hessian memory overflow"))?;
-        let data = Self::new::<true>(mol, o, &mut r, grid, xc, scf.xc_energy, true, matrix_free)?;
+        let data = Self::new::<true>(mol, o, &mut r, grid, xc, scf.xc_energy, true, matrix_free, false)?;
         Ok((r, data))
     }
 
@@ -121,7 +121,7 @@ impl Pt2Grid {
             .retained_bytes
             .checked_add(response_bytes)
             .ok_or_else(|| anyhow::anyhow!("restricted Hessian memory estimate overflow"))?;
-        let data = Self::new::<true>(mol, o, &mut r, grid, xc, scf.xc_energy, true, matrix_free)?;
+        let data = Self::new::<true>(mol, o, &mut r, grid, xc, scf.xc_energy, true, matrix_free, false)?;
         Ok((r, data))
     }
 }
@@ -342,7 +342,7 @@ impl Pt2Grid {
                 std::array::from_fn(|_| vec![vec![[0.; 10]; b.z.len()]; nc]);
             let mut central = [vec![[0.; 10]; b.z.len()], vec![[0.; 10]; b.z.len()]];
             let mut panels = densities.map(|_| Panels::new::<D>(n, b.z.len()));
-            for (p, l) in b.local.iter().enumerate() {
+            for (p, l) in b.local.full().iter().enumerate() {
                 let owner = points.owners[p];
                 let o = 3 * owner;
                 let base = self.grid.base_weights()[b.start + p];

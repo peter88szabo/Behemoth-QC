@@ -22,6 +22,10 @@ pub(crate) trait Xc {
     fn orbital(&self, r: &Reference) -> Result<Mat>;
     /// Apply f_xc to any symmetric AO density changes at fixed geometry.
     fn response(&self, delta: &[Mat]) -> Result<Vec<Mat>>;
+    /// Apply the identical linear kernel to a set of perturbations.
+    /// The order is displacement, then spin. This lets a numerical grid
+    /// reuse each local AO block for every nuclear and electric column.
+    fn response_columns(&self, delta: &[Vec<Mat>]) -> Result<Vec<Vec<Mat>>>;
     /// Add the fixed-density derivative of E_xc(P) + D : V_xc(P). If
     /// second-order terms are requested, retain k_xc[D] for contractions
     /// with the subsequently determined nuclear and electric responses.
@@ -99,6 +103,33 @@ impl Response<'_, '_> {
             }
         }
         Ok(v)
+    }
+
+    /// Build all fixed-geometry KS (or HF) derivatives in AO space.
+    /// Each spin matrix is a derivative of a one-electron potential
+    /// in Eh with respect to a Cartesian or electric-field coordinate.
+    /// Compute the KS kernel for all columns on one pass of the grid.
+    /// Only the current column needs temporary Coulomb/exchange scratch.
+    fn potential_columns(&mut self, delta: &[Vec<Mat>]) -> Result<Vec<Vec<Mat>>> {
+        let Some(xc) = self.xc else {
+            return delta.iter().map(|d| self.kernel.response(d)).collect();
+        };
+        let mut out = xc.response_columns(delta)?;
+        ensure!(
+            out.len() == delta.len(),
+            "wrong number of XC response columns"
+        );
+        for (d, v) in delta.iter().zip(&mut out) {
+            let fock = self.kernel.response(d)?;
+            ensure!(
+                v.len() == fock.len(),
+                "inconsistent spin dimension in XC columns"
+            );
+            for (p, g) in v.iter_mut().zip(fock) {
+                *p += &g;
+            }
+        }
+        Ok(out)
     }
 }
 
@@ -255,7 +286,8 @@ pub(super) fn displacements(
     let dims = bare.overlap.len();
     let mut rhs = Mat::zeros((r.nrot, dims));
     let mut rotations = Vec::with_capacity(dims);
-    for (x, sx) in bare.overlap.iter().enumerate() {
+    let mut metrics = Vec::with_capacity(dims);
+    for sx in &bare.overlap {
         let mut us = Vec::new();
         let mut metric = Vec::new();
         for (k, s) in r.spins.iter().enumerate() {
@@ -266,18 +298,22 @@ pub(super) fn displacements(
             u.slice_mut(s![o.., ..o]).fill(0.);
             us.push(u);
         }
-        let v = ops.potential(&metric)?;
+        rotations.push(us);
+        metrics.push(metric);
+    }
+    let columns = ops.potential_columns(&metrics)?;
+    drop(metrics);
+    for (x, (us, v)) in rotations.iter().zip(columns).enumerate() {
         for (k, s) in r.spins.iter().enumerate() {
             let bx = moving_fock(r, k, &us[k], &(&bare.fock[k][x] + &v[k]));
             for ((a, i), &idx) in s.map.indexed_iter() {
                 rhs[(idx, x)] = -bx[(a + s.occ, i)];
             }
         }
-        rotations.push(us);
     }
     let (solution, solver, residual) = solve::solve_pt2(r, &mut ops.kernel, &rhs)?;
-    let mut result = Vec::with_capacity(dims);
-    for (x, mut u) in rotations.into_iter().enumerate() {
+    let mut densities = Vec::with_capacity(dims);
+    for (x, u) in rotations.iter_mut().enumerate() {
         let mut p = Vec::new();
         for (k, s) in r.spins.iter().enumerate() {
             for ((a, i), &idx) in s.map.indexed_iter() {
@@ -289,7 +325,16 @@ pub(super) fn displacements(
                 .assign(&u[k].slice(s![.., ..s.occ]));
             p.push(expand(r, k, &sym(&du)) * (2. * r.weight()));
         }
-        let mut f = ops.potential(&p)?;
+        densities.push(p);
+    }
+    let columns = ops.potential_columns(&densities)?;
+    let mut result = Vec::with_capacity(dims);
+    for (x, ((mut u, p), mut f)) in rotations
+        .into_iter()
+        .zip(densities)
+        .zip(columns)
+        .enumerate()
+    {
         let mut fmo = Vec::new();
         for (k, s) in spins.iter().enumerate() {
             f[k] += &bare.fock[k][x];

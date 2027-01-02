@@ -17,8 +17,10 @@
 //! Xu, J. Chem. Theory Comput. 17, 4860 (2021), doi:10.1021/acs.jctc.1c00457.
 //! These methods use their own variational GGA including fixed-range B88.
 
+mod charge_fields;
 mod excited;
 mod nuclear;
+use charge_fields::{CubicFields, Fields};
 mod state_action;
 mod transition;
 
@@ -50,12 +52,15 @@ const BLOCK: usize = 64;
 
 /// Cached values at one consecutive group of quadrature points. The larger
 /// second and third AO derivatives are needed only once, in nuclear.rs.
+#[derive(Clone)]
 struct Batch {
     stride: usize,
     start: usize,
+    // A ground-state PT2 Hessian stores empty planes between passes.
+    // active_batch() materializes them before any AO contraction.
     planes: [Mat; 4],
     z: Vec<Descriptor>,
-    local: Vec<Local>,
+    local: Fields,
 }
 
 /// Quadrature data for the exact SCF functional, in the SCF AO basis.
@@ -281,6 +286,7 @@ impl Pt2Grid {
             scf.xc_energy,
             hessian,
             direct,
+            hessian && single_rhs,
         )?;
         Ok((r, data))
     }
@@ -330,11 +336,12 @@ impl Pt2Grid {
             scf.xc_energy,
             hessian,
             direct,
+            hessian,
         )?;
         Ok((r, data))
     }
 
-    /// Retain the grid, AO values, first derivatives, semilocal e,v,f and
+    /// Retain the grid, semilocal e,v,f, any cached AO planes and
     /// the dense orbital kernel in the same budget as PT2. Account also
     /// for the peak per-worker nuclear panels and contracted k[D].
     /// The singlet variant stores two restricted curvatures, one extra
@@ -348,7 +355,12 @@ impl Pt2Grid {
         expected: f64,
         hessian: bool,
         matrix_free: bool,
+        stream_ao: bool,
     ) -> Result<Self> {
+        // Only the ground-state PT2 Hessian batches its response
+        // columns so it can amortize each AO evaluation. Single-RHS
+        // gradient solves and general kernels retain their caches.
+        debug_assert!(!stream_ao || (hessian && !EXCITED && !matrix_free));
         let basis = PreparedAoBasis::new(mol, o.basis_representation)?;
         let centers = basis.ao_atom_indices();
         let (coords, charges): (Vec<_>, Vec<_>) =
@@ -369,7 +381,9 @@ impl Pt2Grid {
         let m = r.nrot as u128;
         let q = (mol.atom.len() * 3 + 3) as u128;
         let ns = spins as u128;
-        let size = std::mem::size_of::<Local>()
+        // Preserve the full spin/tau ABI on all general kernel paths.
+        let charge_only = !EXCITED && spins == 1 && stride == 4;
+        let size = Fields::item_bytes(charge_only)
             + std::mem::size_of::<Descriptor>()
             + if EXCITED && spins == 2 {
                 2 * (2 * stride).pow(2) * std::mem::size_of::<f64>()
@@ -378,7 +392,7 @@ impl Pt2Grid {
             } else if EXCITED {
                 std::mem::size_of::<super::functional::SingletChange<4>>()
             } else if hessian {
-                std::mem::size_of::<Change>()
+                CubicFields::item_bytes(charge_only)
             } else {
                 0
             };
@@ -390,9 +404,12 @@ impl Pt2Grid {
         } else {
             m * m
         };
+        // In the streamed path one 4*BLOCK*n group lives in each
+        // worker's existing scratch allowance, never 4*n*grid.len().
+        let retained_planes = if stream_ao { 0 } else { 32 * n };
         let fixed = r.retained_bytes as u128
             + grid.storage_bytes()? as u128
-            + grid.len() as u128 * (32 * n + size as u128 + 32)
+            + grid.len() as u128 * (retained_planes + size as u128 + 32)
             + 8 * orbital
             + 2048 * n
             + 64 * q * q;
@@ -456,7 +473,12 @@ impl Pt2Grid {
                         let [x, y, z] = ao.gradient;
                         let planes = [ao.values, x, y, z];
                         let z = Block::new(r, stride, &planes).z;
-                        let local = functional.local(&z, spins)?;
+                        let local = Fields::new(functional.local(&z, spins)?, charge_only);
+                        let planes = if stream_ao {
+                            std::array::from_fn(|_| Mat::zeros((0, 0)))
+                        } else {
+                            planes
+                        };
                         Ok(Batch {
                             stride,
                             start,
@@ -473,6 +495,7 @@ impl Pt2Grid {
             .iter()
             .map(|b| {
                 b.local
+                    .full()
                     .iter()
                     .zip(&grid.weights()[b.range()])
                     .map(|(l, w)| l.energy * w)
@@ -493,6 +516,25 @@ impl Pt2Grid {
             spins,
             workers,
             batches,
+        })
+    }
+
+    /// Rebuild one block of values and Cartesian AO gradients using
+    /// the identical basis, coordinates and quadrature slice. Retain the
+    /// density and all precomputed XC derivatives. A cached calculation
+    /// returns a borrow, without allocating or copying the AO planes.
+    fn active_batch<'b>(&self, b: &'b Batch) -> std::borrow::Cow<'b, Batch> {
+        use std::borrow::Cow;
+        if !b.planes[0].is_empty() {
+            return Cow::Borrowed(b);
+        }
+        let ao = self
+            .basis
+            .evaluate_batch_with_gradient(self.grid.batch(b.range()));
+        let [x, y, z] = ao.gradient;
+        Cow::Owned(Batch {
+            planes: [ao.values, x, y, z],
+            ..b.clone()
         })
     }
 
@@ -520,8 +562,9 @@ impl Xc for Pt2Grid {
                 let mut z = vec![0.; BLOCK * d * m];
                 let mut kz = vec![0.; z.len()];
                 for b in &self.batches[self.range(w)] {
+                    let b = self.active_batch(b);
                     let mo = Block::new(r, stride, &b.planes);
-                    for (p, l) in b.local.iter().enumerate() {
+                    for (p, l) in b.local.full().iter().enumerate() {
                         let span = p * d * m..(p + 1) * d * m;
                         mo.transitions(r, stride, p, &mut z[span.clone()]);
                         apply_local(
@@ -559,6 +602,11 @@ impl Xc for Pt2Grid {
         self.response_refs(delta)
     }
 
+    /// Nuclear and field columns share the same grid and SCF density.
+    fn response_columns(&self, delta: &[Vec<Mat>]) -> Result<Vec<Vec<Mat>>> {
+        self.response_panels(&delta.iter().map(Vec::as_slice).collect::<Vec<_>>())
+    }
+
     /// Integrate the fixed-AO Lagrangian before orbital response.
     fn explicit(
         &self,
@@ -575,7 +623,7 @@ impl Xc for Pt2Grid {
 /// indefinite. Never evaluate a density functional on D itself.
 struct Third<'a> {
     data: &'a Pt2Grid,
-    change: Vec<Vec<Change>>,
+    change: Vec<CubicFields>,
 }
 
 impl Cubic for Third<'_> {
@@ -595,12 +643,12 @@ impl Cubic for Third<'_> {
             .map(|w| {
                 let mut out = Mat::zeros((q, q));
                 for i in g.range(w) {
-                    let b = &g.batches[i];
+                    let b = g.active_batch(&g.batches[i]);
                     let z: Vec<_> = p.iter().map(|x| b.descriptor(&g.l, x)).collect();
-                    for (j, c) in self.change[i].iter().enumerate() {
+                    for j in 0..b.z.len() {
                         let weight = g.grid.weights()[b.start + j];
                         for x in 0..q {
-                            let a = action(c, &z[x][j], n);
+                            let a = self.change[i].apply(j, &z[x][j], n);
                             for y in 0..=x {
                                 let v = weight * inner(&a, &z[y][j], n);
                                 out[[x, y]] += v;
@@ -628,35 +676,56 @@ impl Pt2Grid {
         &self,
         delta: &[D],
     ) -> Result<Vec<Mat>> {
+        let mut v = self.response_panels(&[delta])?;
+        Ok(v.pop().expect("single XC response column"))
+    }
+
+    /// AO action in Eh per perturbation. Process all displacement
+    /// densities for a point block while its four AO planes are live.
+    /// The output and reduction order within a column are those of the
+    /// scalar application. The per-worker spin matrices fit within
+    /// the two nuclear derivative panels reserved in new().
+    fn response_panels<D: std::borrow::Borrow<Mat> + Sync>(
+        &self,
+        delta: &[&[D]],
+    ) -> Result<Vec<Vec<Mat>>> {
         let n = self.centers.len();
         ensure!(
-            delta.len() == self.spins && delta.iter().all(|m| m.borrow().dim() == (n, n)),
+            delta
+                .iter()
+                .all(|d| d.len() == self.spins && d.iter().all(|m| m.borrow().dim() == (n, n))),
             "response density has inconsistent spin or AO dimensions"
         );
         let _guard = SingleThreadedBlas::acquire();
+        let zero = || vec![vec![Mat::zeros((n, n)); self.spins]; delta.len()];
         let parts: Vec<_> = (0..self.workers)
             .into_par_iter()
             .map(|w| {
-                let mut out = vec![Mat::zeros((n, n)); self.spins];
+                let mut out = zero();
                 for b in &self.batches[self.range(w)] {
-                    let mut z = b.descriptor(&self.l, delta);
-                    for (p, a) in z.iter_mut().enumerate() {
-                        *a = action(&b.local[p].f, a, b.stride * self.spins);
-                        for v in a.iter_mut() {
-                            *v *= self.grid.weights()[b.start + p];
+                    let b = self.active_batch(b);
+                    for (&column, dest) in delta.iter().zip(&mut out) {
+                        let mut z = b.descriptor(&self.l, column);
+                        for (p, a) in z.iter_mut().enumerate() {
+                            *a = b.local.apply(p, a, b.stride * self.spins);
+                            for v in a.iter_mut() {
+                                *v *= self.grid.weights()[b.start + p];
+                            }
                         }
-                    }
-                    for (s, v) in out.iter_mut().enumerate() {
-                        b.project(&self.l, &z, s, v);
+                        for (s, v) in dest.iter_mut().enumerate() {
+                            b.project(&self.l, &z, s, v);
+                        }
                     }
                 }
                 out
             })
             .collect();
-        let mut total = vec![Mat::zeros((n, n)); self.spins];
+        let mut total = zero();
         for part in parts {
-            for (v, x) in total.iter_mut().zip(part) {
-                *v += &x;
+            for (dst, col) in total.iter_mut().zip(part) {
+                for (v, x) in dst.iter_mut().zip(col) {
+                    *v += &x;
+                }
             }
         }
         Ok(total)

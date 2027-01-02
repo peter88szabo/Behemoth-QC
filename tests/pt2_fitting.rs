@@ -153,3 +153,56 @@ basis[H] = def2-SVP",
         .is_err());
     Ok(())
 }
+
+/// Ground-state analytical B2PLYP force constants in hartree/bohr².
+/// The reference values come from the full Cartesian AO-panel/ordered-pair
+/// implementation at this fixed (unoptimised) geometry. A small input
+/// budget exercises the lifetime accounting for integral and PT2 histories.
+/// It is a solver budget, not an operating-system limit on process RSS.
+#[test]
+fn fitted_b2plyp_force_constants_with_a_small_workspace() -> Result<()> {
+    let source = r#"
+nproc = 4
+memory = 163
+
+method = RKS B2PLYP
+basis = cc-pVDZ
+todo = Hessian
+
+charge = 0
+multi = 1
+xyz = [
+  C    0.00000000    0.00000000   -0.60298508
+  O    0.00000000    0.00000000    0.60539399
+  H    0.00000000    0.93467313   -1.18217476
+  H    0.00000000   -0.93467313   -1.18217476
+]
+
+@scf
+  max_iterations = 150
+  energy_threshold = 1e-10
+  density_threshold = 1e-8
+end
+"#;
+    let out = Calculation::from_text(source, "formaldehyde.inp")?.run()?;
+    ensure!(out.hessian_kind.as_deref() == Some("analytical"));
+    ensure!(out.jk_basis.as_deref() == Some(JK));
+    ensure!(out.correlation_basis.as_deref() == Some(AUX));
+    ensure!(out.frozen_occupied_orbitals == Some(2));
+    ensure!((out.energy_hartree + 114.40023514934).abs() < 1e-8);
+    let h = out.hessian_hartree_per_bohr2.context("missing Hessian")?;
+    ensure!(h.len() == 12 && h.iter().all(|row| row.len() == 12));
+    let norm = h.iter().flatten().map(|x| x * x).sum::<f64>().sqrt();
+    ensure!((norm - 2.03498809669743).abs() < 2e-7);
+    ensure!((h[0][0] - 0.16619543003533).abs() < 2e-7);
+    ensure!((h[2][5] + 0.78738895953897).abs() < 2e-7);
+    for (i, row) in h.iter().enumerate() {
+        for (j, v) in row.iter().enumerate() {
+            ensure!((v - h[j][i]).abs() < 1e-10);
+        }
+        for axis in 0..3 {
+            ensure!(row.iter().skip(axis).step_by(3).sum::<f64>().abs() < 1e-8);
+        }
+    }
+    Ok(())
+}
