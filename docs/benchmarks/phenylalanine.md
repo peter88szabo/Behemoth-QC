@@ -4,7 +4,7 @@
 
 Neutral phenylalanine is the main timing system. It has 23 atoms, 88 electrons and 223 spherical basis functions. All calculations use the same fixed geometry.
 
-[Cartesian coordinates](../../validation/cc_pvdz_20270102/geometries/phenylalanine.xyz) · [Integral and Fock timings](timers.md#phenylalanine) · [Grid checks](grids.md) · [SCF scaling](scaling.md)
+[Cartesian coordinates](../../validation/cc_pvdz_20270102/geometries/phenylalanine.xyz) · [Integral and Fock timings](timers.md#phenylalanine) · [Grid checks](grids.md) · [SCF scaling](scaling.md) · [B2PLYP energies and gradient timings with each code’s default grid](README.md#b2plyp-on-phenylalanine)
 
 **Reading the tables.** Each completed calculation starts from a fresh SCF guess. SCF, correlation and gradient times are in seconds. **Wall** is the independently measured time from launch to exit, including the reference calculation. Cycles count iterations reported by the SCF solver. The [timing definitions](protocol.md#timers) explain why individual counters can overlap.
 
@@ -86,7 +86,7 @@ Separating the SCF and correlation terms shows where the total energy difference
 
 ## Behemoth analytical gradients with fitted references
 
-The [ground-state PT2 tests](pt2-gradients.md) cover MP2, RI-MP2 and B2PLYP on this same geometry. Each total includes its own reference SCF and gradient. The derivative check uses two independent energies displaced along the x coordinate of oxygen atom 2. The maximum over these four checks is 0.0652 µEₕ/bohr. The [core scaling test](scaling.md#behemoth-single-points-and-analytical-gradients) also checks all 69 components across core counts.
+The [cross-program B2PLYP comparison](README.md#b2plyp-on-phenylalanine) uses each code’s default grid. The separate [ground-state PT2 tests](pt2-gradients.md) cover MP2, RI-MP2 and B2PLYP on this same geometry. Each total includes its own reference SCF and gradient. The derivative check uses two independent energies displaced along the x coordinate of oxygen atom 2. The maximum over these four checks is 0.0652 µEₕ/bohr. The [core scaling test](scaling.md#behemoth-single-points-and-analytical-gradients) also checks all 69 components across core counts.
 
 | Method | SCF cycles | SCF (s) | Wall (s) | Peak RSS (GiB) |
 | :--- | ---: | ---: | ---: | ---: |

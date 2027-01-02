@@ -1,6 +1,6 @@
 # Validation and speed tests
 
-**Phenylalanine is the main benchmark.** The same neutral, 23-atom molecule and cc-pVDZ basis were used in Behemoth, PySCF and Psi4. The main runs use eight physical cores. The scaling and GW–BSE tables give their own core counts. The open-shell test uses isoprene–OH. Excitation energies are checked separately on formaldehyde and water.
+**Phenylalanine is the main benchmark.** The same neutral, 23-atom molecule and cc-pVDZ basis were used in Behemoth, PySCF and Psi4. The [B2PLYP comparison](#b2plyp-on-phenylalanine) also includes MRCC. The main runs use eight physical cores. The scaling and GW–BSE tables give their own core counts. The open-shell test uses isoprene–OH. Excitation energies are checked separately on formaldehyde and water.
 
 **[RI-MP2 and B2PLYP scaling, fitted UHF, analytical Hessian memory and independent derivative checks](ri-response.md)**
 
@@ -29,9 +29,39 @@ The [RI-CCSD(T) run log](phenylalanine.md#ri-ccsdt-run-limits) separates interru
 
 On this geometry Behemoth needed **13.09 s** for PBE0 with a fitted reference and an analytical gradient, compared with 43.23 s for conventional PBE0. For MP2, fitting only the correlation step changed the total time from 19.32 to 9.46 s. Fitting the reference too took 4.25 s.
 
+## B2PLYP on phenylalanine
+
+**cc-pVDZ · 8 physical cores · default grids**
+
+**Each code used its own default DFT integration grid.** No grid settings were overridden. All four codes used RI-JK for the DFT reference. The calculations used the same [neutral phenylalanine geometry](../../validation/cc_pvdz_20270102/geometries/phenylalanine.xyz) and froze 12 core orbitals in the perturbative correlation step (PT2).
+
+### RI-PT2 energies and SCF convergence
+
+These energy-only runs use RI for PT2. The table gives the SCF iteration count, the number of exchange–correlation (XC) grid points reported by each code, wall time and total B2PLYP energy. Codes differ in how they screen and count grid points.
+
+| Code | SCF cycles | XC points | Wall time | Energy (Eₕ) |
+| :--- | ---: | ---: | ---: | ---: |
+| Behemoth | 16 | 271,142 | 9.48 s | −554.258205964 |
+| Psi4 | 13 | 478,824 | 18.37 s | −554.258222746 |
+| PySCF | 16 | 231,608 | 35.00 s | −554.258223206 |
+| MRCC | 26 | 178,636 | 70.37 s | −554.258226477 |
+
+### Energy and analytical gradient timings
+
+All times are wall seconds for one complete run, including the reference SCF. The gradient columns include the energy. The RI and conventional columns differ only in how the PT2 integrals are evaluated within each code.
+
+| Code | RI-PT2 energy | RI-PT2 energy + gradient | Conventional PT2 energy | Conventional PT2 energy + gradient |
+| :--- | ---: | ---: | ---: | ---: |
+| Behemoth | 9.48 | 38.10 | 26.11 | 137.37 |
+| Psi4 | 18.37 | — | — | — |
+| PySCF | 35.00 | — | 56.79 | — |
+| MRCC | 70.37 | 102.89 | — | — |
+
+A dash marks a combination unavailable through the tested driver. PySCF used its RKS and MP2 modules to assemble the B2PLYP energy. Psi4 required RI-PT2, and MRCC automatically enabled correlation fitting for B2PLYP. Neither the PySCF nor the Psi4 route provided a complete analytical B2PLYP gradient.
+
 ## Behemoth analytical gradients on phenylalanine
 
-These eight-core cc-pVDZ jobs use an RI-JK reference. Each wall time includes the SCF energy, correlation and analytical gradient. MP2 and RI-MP2 use the same fitted HF reference. B2PLYP uses its default correlation fit and a pruned XC grid with 271,142 points. Peak RSS is the maximum resident memory for the run.
+These separate [gradient validation runs](pt2-gradients.md) used an RI-JK reference, cc-pVDZ and eight cores. Each wall time includes the SCF energy, correlation and analytical gradient. MP2 and RI-MP2 use the same fitted HF reference. B2PLYP uses its default correlation fit and a pruned XC grid with 271,142 points. Peak RSS is the maximum resident memory for the run.
 
 | Method | SCF cycles | SCF (s) | Wall (s) | Peak RSS (GiB) |
 | :--- | ---: | ---: | ---: | ---: |
