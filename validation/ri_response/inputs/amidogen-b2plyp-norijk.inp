@@ -1,0 +1,30 @@
+# Ground-state B2PLYP energy and relaxed analytical nuclear gradient.
+# Perturbative correlation uses cc-pVDZ-RI with the chemical core frozen.
+
+nproc = 4
+memory = 8000
+
+method = UKS B2PLYP NoRIJK
+basis = cc-pVDZ
+todo = Gradient
+
+charge = 0
+multi = 2
+xyzfile = amidogen.xyz
+
+@scf
+  max_iterations = 160
+  energy_threshold = 1e-12
+  density_threshold = 1e-10
+  gradient_threshold = 1e-9
+end
+
+@grid
+  radial_points = 99
+  angular_points = 590
+  pruning = none
+end
+
+@double_hybrid
+  aux = cc-pvdz-rifit
+end

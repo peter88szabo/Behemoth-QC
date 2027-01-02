@@ -98,7 +98,7 @@ systems.
 ### Choosing a derivative
 
 - `Hessian` and `Freq` use analytical force constants where available. `NumHessian` and `NumFreq` explicitly request gradient differences. A method needs a supported gradient to use this option.
-- For MP2 and RI-MP2 derivatives, keep the conventional HF reference. [RI for correlation and RI-JK for the reference](docs/input.md#methods-and-integral-choices) are independent choices.
+- [MP2 and RI-MP2 gradients](docs/methods/mp2.md#using-an-ri-jk-reference) support conventional and RI-JK references. [Fitted UHF](docs/methods/mp2.md#open-shell-mp2-with-an-ri-jk-reference) also supports UMP2 and RI-UMP2 analytical Hessians and frequencies.
 - For TDDFT and [TDA](examples/response/water_tda_pbe0_gradient.inp), the functional, spin, integral treatment and available LibXC derivatives determine [which jobs are supported](docs/validation.md#functional-coverage-for-excitation-energies-and-state-gradients). Double hybrids support [vertical excitations](examples/excited_states/lih_tda_b2plyp_triplet.inp) only.
 - Static BSE derivatives require G₀W₀, evGW₀ or evGW on a [supported closed-shell reference](docs/methods.md#surfaces-and-nuclear-derivatives). Select one spin channel and one root with `BSE-full`, `BSE-TDA`, `cBSE-full` or `cBSE-TDA`.
 - For vertical BSE on G₀W₀, evGW or qsGW, `@MP2` selects starting orbitals from a local potential fitted to the relaxed MP2 density. See the [BSE reference options](docs/methods.md#bse-and-cbse).

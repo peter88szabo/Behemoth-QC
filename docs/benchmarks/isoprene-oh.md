@@ -2,6 +2,8 @@
 
 [Validation and speed tests](README.md) · [Calculation settings](protocol.md) · [Reproduce a calculation](../../validation/cc_pvdz_20270102/README.md)
 
+**[UMP2 and RI-UMP2 on an RI-JK UHF reference](ri-response.md#isoprene-oh)**
+
 The neutral isoprene–OH radical has 15 atoms, 47 electrons, 24 α and 23 β electrons, and 129 spherical basis functions. Each calculation starts from the same doublet geometry.
 
 [Cartesian coordinates](../../validation/cc_pvdz_20270102/geometries/isoprene-oh.xyz) · [Integral and Fock timings](timers.md#isoprene-oh) · [Grid checks](grids.md) · [SCF scaling](scaling.md)

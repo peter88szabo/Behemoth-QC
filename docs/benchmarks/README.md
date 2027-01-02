@@ -2,6 +2,8 @@
 
 **Phenylalanine is the main benchmark.** The same neutral, 23-atom molecule and cc-pVDZ basis were used in Behemoth, PySCF and Psi4. The main runs use eight physical cores. The scaling and GW–BSE tables give their own core counts. The open-shell test uses isoprene–OH. Excitation energies are checked separately on formaldehyde and water.
 
+**[RI-MP2 and B2PLYP scaling, fitted UHF, analytical Hessian memory and independent derivative checks](ri-response.md)**
+
 1–2 January 2027 · Behemoth 0.1.0 · AMD Ryzen 7 PRO 7735U · single measurements
 
 **[Run settings and limits](protocol.md) · [Exact inputs and geometries](../../validation/cc_pvdz_20270102/README.md) · [All measured data](data/README.md)**

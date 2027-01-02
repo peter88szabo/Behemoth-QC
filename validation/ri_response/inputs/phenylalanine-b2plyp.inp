@@ -1,0 +1,20 @@
+# Phenylalanine with an RI-JK reference and RI correlation. Freeze the 12 heavy-atom 1s pairs.
+
+nproc = 8
+memory = 12288
+
+method = RKS B2PLYP
+basis = cc-pVDZ
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = phenylalanine.xyz
+
+verbosity = 1
+
+@scf
+  max_iterations = 150
+  energy_threshold = 1e-10
+  density_threshold = 1e-8
+end

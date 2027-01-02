@@ -1,0 +1,20 @@
+# Evaluate conventional UMP2 on RI-JK UHF orbitals.
+
+nproc = 4
+memory = 4096
+
+method = UHF-RIJK MP2
+basis = cc-pVDZ
+todo = Gradient
+
+charge = 0
+multi = 2
+xyzfile = amidogen.xyz
+
+@scf
+  jk_basis = def2-universal-jkfit
+  max_iterations = 180
+  energy_threshold = 1e-11
+  density_threshold = 1e-10
+  gradient_threshold = 1e-9
+end

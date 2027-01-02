@@ -1,0 +1,5 @@
+case,cores,input_MiB,energy_Eh,frozen_pairs,grid,cycles,wall_s,peak_rss_KiB
+formaldehyde-h,8,17500,-114.4002351493399,2,47705,12,2.56,95936
+formaldehyde-fitcap,8,163,-114.4002351493399,2,47705,12,2.57,96132
+acetone-h,8,17500,-192.95903250279412,4,117435,13,43.92,568524
+acetone-fitcap,8,1100,-192.95903250279412,4,117435,13,43.53,589592

@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[Water frequencies](../../examples/pt2/water_ri_mp2_freq.inp)** · **[Open-shell optimization](../../examples/pt2/nh2_ri_ump2_opt_freq.inp)** · **[Conventional UMP2](../../examples/pt2/nh2_ump2_gradient.inp)**
 
+**[Fitted UHF on a radical](../benchmarks/ri-response.md#isoprene-oh)** · **[RI-MP2 scaling on phenylalanine](../benchmarks/ri-response.md#phenylalanine)**
+
 **[Controls and defaults](#correlation-and-accuracy-controls)** · [Automatic core selection](#how-automatic-core-selection-works) · [Frozen core versus all-electron correlation](../frozen-core.md)
 
 Second-order Møller–Plesset perturbation theory adds a correlation energy to a converged HF reference. A small occupied–virtual gap or a poor single determinant can make the perturbation correction unreliable.

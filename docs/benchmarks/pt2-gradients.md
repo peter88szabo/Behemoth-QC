@@ -2,6 +2,8 @@
 
 **[Validation and speed tests](README.md)** · **[Inputs and reproduction](../../validation/pt2_gradients/README.md)** · **[Energies and timings](../../validation/pt2_gradients/measurements.csv)** · **[Cartesian gradients](../../validation/pt2_gradients/gradients.csv)**
 
+**[RI-MP2 and B2PLYP on 1, 4 and 8 cores](ri-response.md#phenylalanine)** · **[Independent checks against PySCF and Psi4](ri-response.md#independent-energy-and-gradient-checks)**
+
 These Behemoth calculations measure ground-state total energies and analytical nuclear gradients at fixed geometries. The main test is neutral phenylalanine with 23 atoms, 223 spherical cc-pVDZ basis functions and 69 Cartesian derivatives. Acetone and formaldehyde test the same options on smaller systems.
 
 ## Eight-core calculations

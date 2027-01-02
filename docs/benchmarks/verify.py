@@ -238,6 +238,11 @@ def main():
     verify_limits(data, cases, jobs)
     verify_scaling(data, jobs)
     verify_spectra(data, jobs)
+    # Check the measured derivatives and the independent energy stencils.
+    # No electronic-structure program is launched in the default mode.
+    for script in ("verify.py", "measure.py", "force_constants.py", "memory_check.py"):
+        subprocess.run([sys.executable, "-B", str(CATALOG.parent / "ri_response" / script)],
+                       check=True)
     print(f"Verified {len(cases)} ground-state records, {len(data['scaling'])} scaling "
           "records, DFT gradient comparisons and all paired excitation energies.")
 

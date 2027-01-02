@@ -1,0 +1,20 @@
+# Frozen-core B2PLYP analytical Hessian with RI-JK and RI-PT2.
+
+nproc = 8
+memory = 163
+
+method = RKS B2PLYP
+basis = cc-pVDZ
+todo = Hessian
+
+charge = 0
+multi = 1
+xyzfile = formaldehyde.xyz
+
+verbosity = 1
+
+@scf
+  max_iterations = 150
+  energy_threshold = 1e-10
+  density_threshold = 1e-8
+end

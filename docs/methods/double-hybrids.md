@@ -2,6 +2,8 @@
 
 > **Example inputs** &nbsp; **[B2PLYP water](../../examples/pt2/water_b2plyp_hessian_freq.inp)** · **[Open-shell revDSD](../../examples/pt2/nh2_revdsd_pbep86_d4_hessian_freq.inp)** · **[DSD with D3(BJ)](../../examples/dft/double_hybrid/dsdblypd3bj_water.inp)**
 
+**[Analytical Hessian memory and accuracy](../benchmarks/ri-response.md#analytical-hessians)** · **[B2PLYP scaling and independent gradient checks](../benchmarks/ri-response.md)**
+
 **[Default RI and how to switch it off](#using-ri-for-double-hybrids)** · [Controls and defaults](#fitting-and-convergence-controls) · [Spin weights](#default-spin-weights)
 
 A double hybrid combines a self-consistent hybrid reference with a second-order perturbative correlation energy (PT2). Some recipes weight same-spin and opposite-spin pairs differently. Choose the [named functional](dft.md#double-hybrids) to set the coefficients consistently.

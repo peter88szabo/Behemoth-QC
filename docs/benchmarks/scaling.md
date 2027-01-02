@@ -2,6 +2,8 @@
 
 [Validation and speed tests](README.md) · [Calculation settings](protocol.md) · [Reproduce a calculation](../../validation/cc_pvdz_20270102/README.md)
 
+**[Native RI-MP2 and B2PLYP energy and gradient scaling](ri-response.md#phenylalanine)**
+
 All runs use cc-pVDZ, the same neutral geometry and a fitted SCF. Times are seconds for one process launch including the reference calculation. The eight-core PBE0 gradient rows also appear in the [main comparison](phenylalanine.md). They are the same observations.
 
 **Speedup** is the one-core wall time divided by the wall time at the indicated core count. Efficiency divides this speedup by the number of cores. Affinity selects one logical CPU per physical core. Small differences across timings should be treated cautiously.

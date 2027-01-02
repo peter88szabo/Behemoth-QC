@@ -1,0 +1,21 @@
+# Isoprene–OH doublet on RI-JK UHF. Check the spin expectation after SCF.
+
+nproc = 8
+memory = 22000
+
+method = UHF-RIJK MP2
+basis = cc-pVDZ
+todo = Gradient
+
+charge = 0
+multi = 2
+xyzfile = isoprene-oh.xyz
+
+verbosity = 1
+
+@scf
+  jk_basis = def2-universal-jkfit
+  max_iterations = 150
+  energy_threshold = 1e-10
+  density_threshold = 1e-8
+end
