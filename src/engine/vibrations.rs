@@ -171,14 +171,10 @@ impl Calculation {
         let nm = normal_modes(&m.mass, h, linear, xyz)?;
         // Projection leaves five or six null vectors. Remove precisely those
         // vectors, retaining genuine negative modes on a saddle point.
-        let mut indices: Vec<_> = (0..xyz.len()).collect();
-        indices.sort_by(|&i, &j| {
-            nm.frequencies_au[i]
-                .abs()
-                .total_cmp(&nm.frequencies_au[j].abs())
-        });
-        indices.drain(..if linear { 5 } else { 6 });
-        indices.sort_unstable();
+        let indices: Vec<_> = crate::normalmode::frequency_display_order(&nm.frequencies_au, linear)
+            .into_iter()
+            .skip(6 - usize::from(linear))
+            .collect();
         let pick = |v: &[f64]| indices.iter().map(|&i| v[i]).collect::<Vec<_>>();
         let all_frequencies = thermofuncs::freqs_au_to_cm1(&nm.frequencies_au);
         let frequencies = pick(&all_frequencies);

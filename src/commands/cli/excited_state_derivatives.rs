@@ -742,27 +742,11 @@ pub(crate) fn root_index(cli: &Cli) -> Result<usize> {
     Ok(root - 1)
 }
 
-/// For a projected state Hessian the five or six rigid modes are the
-/// eigenvalues closest to zero. A signed eigensort puts imaginary
-/// vibrations before them. Keep those vibrations in the internal block
-/// together with their mass and dipole contraction. A soft internal mode
-/// may also fall below the normal-mode zero threshold, so move exactly
-/// the expected number of columns and preserve the original order in
-/// each group. This permutation is strictly for display.
-fn state_mode_order(frequencies: &[f64], linear: bool) -> Vec<usize> {
-    let n_rigid = 6 - usize::from(linear);
-    let mut order: Vec<_> = (0..frequencies.len()).collect();
-    order.sort_by(|&i, &j| frequencies[i].abs().total_cmp(&frequencies[j].abs()));
-    let (rigid, internal) = order.split_at_mut(n_rigid.min(frequencies.len()));
-    rigid.sort_unstable();
-    internal.sort_unstable();
-    order
-}
+#[cfg(test)]
+use behemoth::normalmode::frequency_display_order as state_mode_order;
 
-/// Print the same sorted columns to the console and vibrational data
-/// file for analytical, numerical and centroid spectra. Units are
-/// atomic frequency, amu and km/mol. Preserve the eigensolver arrays
-/// used for thermochemistry, including their original indices.
+/// Present a state or centroid spectrum using the common ground-state
+/// convention. The table keeps each mode paired with its mass and dipole response.
 pub(crate) fn print_state_frequencies(
     name: &str,
     frequencies: &[f64],
@@ -770,27 +754,7 @@ pub(crate) fn print_state_frequencies(
     mass: &[f64],
     ir: Option<&[f64]>,
 ) -> Result<()> {
-    ensure!(
-        mass.len() == frequencies.len() && ir.is_none_or(|v| v.len() == frequencies.len()),
-        "inconsistent dimensions of excited-state vibrational data"
-    );
-    let order = state_mode_order(frequencies, linear);
-    let permute = |x: &[f64]| order.iter().map(|&i| x[i]).collect::<Vec<_>>();
-    if ir.is_some()
-        && order
-            .iter()
-            .skip(6 - usize::from(linear))
-            .any(|&i| frequencies[i] < 0.)
-    {
-        println!("  IR values on imaginary modes are formal dipole derivatives squared. They have no absorption line assignment.");
-    }
-    behemoth::normalmode::print_frequencies(
-        name,
-        &permute(frequencies),
-        linear,
-        Some(&permute(mass)),
-        ir.map(permute).as_deref(),
-    )
+    behemoth::normalmode::print_frequencies(name, frequencies, linear, Some(mass), ir)
 }
 
 /// Describe the choice between energy order and initial-state character.

@@ -19,7 +19,9 @@ pub mod fd_hessian;
 pub mod fd_hessian_coloured;
 pub mod inertia;
 pub mod ir_intensity;
+mod frequency_table;
 mod print;
+pub use frequency_table::{frequency_display_order, print_frequencies};
 pub mod raman_activity;
 #[cfg(test)]
 mod raman_activity_tests;
@@ -198,7 +200,6 @@ pub fn normal_modes_with_projection(
         }
     }
 
-    let nlow = 6 - usize::from(linear);
     let tolerance = (0.01 * C10 / C9 * (std::f64::consts::PI * 2.0)).powi(2);
     let mut negative_indices = Vec::new();
     let mut zero_indices = Vec::new();
@@ -214,18 +215,7 @@ pub fn normal_modes_with_projection(
         }
     }
 
-    let mut low_frequencies_au = Vec::new();
-    if zero_indices.len() == nlow {
-        for i in 0..ncoord {
-            if zero_indices.contains(&i) {
-                low_frequencies_au.push(frequencies_au[i]);
-            }
-        }
-    } else {
-        for i in 0..nlow.min(frequencies_au.len()) {
-            low_frequencies_au.push(frequencies_au[i]);
-        }
-    }
+    let low_frequencies_au = frequency_table::rigid_frequencies(&frequencies_au, linear);
 
     Ok(NormalModeResult {
         frequencies_au,
@@ -342,151 +332,4 @@ pub fn project_hessian_vibrot(
         }
     }
     Ok(out)
-}
-
-/// Print frequencies to stdout and to `vibrational_freq_{name}.dat`.
-pub fn print_frequencies(
-    name: &str,
-    frequencies_au: &[f64],
-    linear: bool,
-    reduced_masses: Option<&[f64]>,
-    ir_intensities: Option<&[f64]>,
-) -> Result<()> {
-    let nlow = 6 - usize::from(linear);
-    if frequencies_au.len() < nlow {
-        bail!("not enough frequencies to print");
-    }
-    if let Some(mu) = reduced_masses {
-        if mu.len() != frequencies_au.len() {
-            bail!("reduced_masses length must match frequencies");
-        }
-    }
-    if let Some(ir) = ir_intensities {
-        if ir.len() != frequencies_au.len() {
-            bail!("ir_intensities length must match frequencies");
-        }
-    }
-
-    let fmt_opt = |v: Option<f64>, width: usize, prec: usize| -> String {
-        match v {
-            Some(val) => format!("{:>width$.prec$}", val, width = width, prec = prec),
-            None => format!("{:>width$}", "n/a", width = width),
-        }
-    };
-
-    println!();
-    println!("---------- Low Frequencies ----------");
-    println!(
-        "{:6} {:6} {:12} {:12} {:12}",
-        "index1", "index2", "freq[cm-1]", "mu_red[amu]", "IR[km/mol]"
-    );
-    for i in 0..nlow {
-        let omega = frequencies_au[i];
-        let freq = freq_to_cm1(omega);
-        let mu = reduced_masses.and_then(|v| v.get(i)).copied();
-        let mu_str = fmt_opt(mu, 12, 4);
-        let ir_str = fmt_opt(None, 12, 4);
-        if omega < 0.0 && omega.abs() > 0.01 * C10 / C9 * (std::f64::consts::PI * 2.0) {
-            println!(
-                "{:6} {:6} {:12.2} {mu_str} {ir_str} {:>10}",
-                i as isize,
-                i as isize - nlow as isize,
-                freq,
-                "<-- Imag"
-            );
-        } else {
-            println!(
-                "{:6} {:6} {:12.2} {mu_str} {ir_str}",
-                i as isize,
-                i as isize - nlow as isize,
-                freq
-            );
-        }
-    }
-    println!("---------- High Frequencies ---------");
-    for i in nlow..frequencies_au.len() {
-        let omega = frequencies_au[i];
-        let freq = freq_to_cm1(omega);
-        let mu = reduced_masses.and_then(|v| v.get(i)).copied();
-        let ir = ir_intensities.and_then(|v| v.get(i)).copied();
-        let mu_str = fmt_opt(mu, 12, 4);
-        let ir_str = fmt_opt(ir, 12, 4);
-        if omega < 0.0 {
-            println!(
-                "{:6} {:6} {:12.2} {mu_str} {ir_str} {:>10}",
-                i as isize,
-                i as isize - nlow as isize,
-                freq,
-                "<-- Imag"
-            );
-        } else {
-            println!(
-                "{:6} {:6} {:12.2} {mu_str} {ir_str}",
-                i as isize,
-                i as isize - nlow as isize,
-                freq
-            );
-        }
-    }
-    println!("-----------------------------------");
-    println!();
-
-    let filename = format!("vibrational_freq_{name}.dat");
-    let mut out = String::new();
-    out.push_str("---------- Low Frequencies ----------\n");
-    out.push_str(&format!(
-        "{:6} {:6} {:12} {:12} {:12}\n",
-        "index1", "index2", "freq[cm-1]", "mu_red[amu]", "IR[km/mol]"
-    ));
-    for i in 0..nlow {
-        let omega = frequencies_au[i];
-        let freq = freq_to_cm1(omega);
-        let mu = reduced_masses.and_then(|v| v.get(i)).copied();
-        let mu_str = fmt_opt(mu, 12, 4);
-        let ir_str = fmt_opt(None, 12, 4);
-        if omega < 0.0 && omega.abs() > 0.01 * C10 / C9 * (std::f64::consts::PI * 2.0) {
-            out.push_str(&format!(
-                "{:6} {:6} {:12.2} {mu_str} {ir_str} {:>10}\n",
-                i as isize,
-                i as isize - nlow as isize,
-                freq,
-                "<-- Imag"
-            ));
-        } else {
-            out.push_str(&format!(
-                "{:6} {:6} {:12.2} {mu_str} {ir_str}\n",
-                i as isize,
-                i as isize - nlow as isize,
-                freq
-            ));
-        }
-    }
-    out.push_str("---------- High Frequencies --------- \n");
-    for i in nlow..frequencies_au.len() {
-        let omega = frequencies_au[i];
-        let freq = freq_to_cm1(omega);
-        let mu = reduced_masses.and_then(|v| v.get(i)).copied();
-        let ir = ir_intensities.and_then(|v| v.get(i)).copied();
-        let mu_str = fmt_opt(mu, 12, 4);
-        let ir_str = fmt_opt(ir, 12, 4);
-        if omega < 0.0 {
-            out.push_str(&format!(
-                "{:6} {:6} {:12.2} {mu_str} {ir_str} {:>10}\n",
-                i as isize,
-                i as isize - nlow as isize,
-                freq,
-                "<-- Imag"
-            ));
-        } else {
-            out.push_str(&format!(
-                "{:6} {:6} {:12.2} {mu_str} {ir_str}\n",
-                i as isize,
-                i as isize - nlow as isize,
-                freq
-            ));
-        }
-    }
-    out.push_str("-----------------------------------\n");
-    std::fs::write(&filename, out)?;
-    Ok(())
 }
