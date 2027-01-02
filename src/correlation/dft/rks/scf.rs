@@ -1575,6 +1575,7 @@ fn build_kohn_sham_mgga<F: MggaFunctional>(
     timings.functional_seconds += xc.timings.functional_seconds;
     timings.xc_matrix_seconds += xc.timings.xc_matrix_seconds;
     timings.tau_matrix_seconds += xc.timings.tau_matrix_seconds;
+    timings.fused_xc_seconds += xc.timings.fused_xc_seconds;
 
     let (two_electron_matrix, two_electron_energy, coulomb) = if let Some(exchange) = range_exchange_integrals {
         let start = Instant::now();

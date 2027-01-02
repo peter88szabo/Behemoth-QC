@@ -227,14 +227,14 @@ impl AmgModel {
         owner: usize,
         neighbours: &[usize],
         radius: f64,
+        (own_density, own_value): (f64, f64),
         rule: &LebedevGrid,
     ) -> f64 {
-        let own_density = self.atoms[owner].density(radius);
         let mut sum = KahanSum::default();
         // One-centre term: spherical, so exactly the rule's weight sum
         // times the kernel; kept so the model is the paper's, not a
         // difference of pair terms.
-        sum.add(rule.weight_sum() * trial_integrand(own_density));
+        sum.add(rule.weight_sum() * own_value);
         for &neighbour in neighbours {
             let neighbour_center = self.centers[neighbour];
             for point in rule.points() {
@@ -243,7 +243,15 @@ impl AmgModel {
                 let pair_fraction =
                     partition.pair_fraction(owner, neighbour, radius, neighbour_distance);
                 let density = own_density + self.atoms[neighbour].density(neighbour_distance);
-                sum.add(point.weight * pair_fraction * trial_integrand(density));
+                // Reuse the one-centre value only for exact equality
+                // in working precision. Keep even a zero term in the
+                // compensated sum, so its roundoff history is preserved.
+                let value = if density == own_density {
+                    own_value
+                } else {
+                    trial_integrand(density)
+                };
+                sum.add(point.weight * pair_fraction * value);
             }
         }
         sum.value()
@@ -263,39 +271,21 @@ impl AmgModel {
         let mut ladder_indices = Vec::with_capacity(radial.len());
         for shell in radial {
             let prefactor = shell_scale * shell.radius.powi(2) * shell.weight;
+            // The spherical owner density and its local model energy
+            // (atomic units) depend on the shell radius alone.
+            let own = self.atoms[owner].density(shell.radius);
+            let one_center = (own, trial_integrand(own));
             let evaluate = |index: usize| -> f64 {
                 let rule = &self.rules[index].1;
-                prefactor * self.shell_model(partition, owner, &neighbours, shell.radius, rule)
+                prefactor
+                    * self.shell_model(partition, owner, &neighbours, shell.radius, one_center, rule)
             };
             let probe = evaluate(probe_index);
-            // Candidate values are evaluated lazily: the search stops at the
-            // first order that passes together with its confirming orders,
-            // so only shells that genuinely need high orders pay for them.
-            let mut values: Vec<Option<f64>> = vec![None; probe_index];
-            let mut selected = probe_index;
-            'candidates: for candidate in 0..probe_index {
-                for offset in 0..=CONFIRMING_ORDERS {
-                    let index = candidate + offset;
-                    // Orders at or above the probe are assumed converged
-                    // (paper Sec. IV C).
-                    if index >= probe_index {
-                        break;
-                    }
-                    let value = match values[index] {
-                        Some(value) => value,
-                        None => {
-                            let value = evaluate(index);
-                            values[index] = Some(value);
-                            value
-                        }
-                    };
-                    if !((value - probe).abs() <= self.angular_threshold) {
-                        continue 'candidates;
-                    }
-                }
-                selected = candidate;
-                break;
-            }
+            // Confirm the candidate interval from the high-order end.
+            // One failed quadrature can exclude a whole interval.
+            let selected = first_confirmed_order(probe_index, |index| {
+                (evaluate(index) - probe).abs() <= self.angular_threshold
+            });
             ladder_indices.push(selected);
         }
 
@@ -383,6 +373,35 @@ fn trial_integrand(density: f64) -> f64 {
     let bounded = LOG_DENSITY_BOUND * (log_density / LOG_DENSITY_BOUND).tanh();
     let sampling_term = 0.15 * (7.0 / 6.0 * log_density + bounded * bounded / 72.0).exp();
     xc_term + sampling_term
+}
+
+/// Find the lowest passing angular rule, including the three confirmation
+/// orders used by AMG. The probe itself and higher orders pass by definition.
+/// A failed trial at j disqualifies *every* candidate i <= k <= j in the
+/// current [i, i+3] window. Inspecting its right edge first can therefore
+/// reject four candidates with just one model integral. This is exact even
+/// when errors oscillate with order. It assumes no monotonicity.
+///
+/// left is the earliest possible candidate. Between left and confirmed_end
+/// all tests already passed. Evaluate the new right edge downwards, stopping
+/// at the first failure. The passing suffix can be reused on the next step.
+/// Every evaluated trial belongs to the original search and is sampled at
+/// most once. No shell integral, grid weight or tolerance changes.
+fn first_confirmed_order(probe: usize, mut passes: impl FnMut(usize) -> bool) -> usize {
+    let mut left = 0;
+    let mut confirmed_end = 0;
+    while left < probe {
+        let end = probe.min(left + CONFIRMING_ORDERS + 1);
+        let failure = (confirmed_end..end).rev().find(|&j| !passes(j));
+        match failure {
+            None => return left,
+            Some(j) => {
+                left = j + 1;
+                confirmed_end = end;
+            }
+        }
+    }
+    probe
 }
 
 /// Paper Sec. IV C: first make the profile convex where a shell sits below
@@ -492,7 +511,15 @@ impl SlaterAtom {
         self.shells
             .iter()
             .map(|shell| {
-                shell.prefactor * radius.powf(shell.radial_power) * (-shell.decay * radius).exp()
+                // Every atom has a 1s shell. Its r^0 factor is unity
+                // even at the nucleus. Keep the general noninteger power
+                // for effective Slater principal quantum numbers.
+                let amplitude = if shell.radial_power == 0.0 {
+                    shell.prefactor
+                } else {
+                    shell.prefactor * radius.powf(shell.radial_power)
+                };
+                amplitude * (-shell.decay * radius).exp()
             })
             .sum()
     }

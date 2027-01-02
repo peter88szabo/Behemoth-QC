@@ -263,3 +263,33 @@ fn valence_floor_raises_only_inner_shells_and_counts_them() {
     assert_eq!(valence_floor_points(14, 0.1 * bragg_slater_radius_bohr(14).unwrap(), 1.0, 590), Some(194));
     assert_eq!(valence_floor_points(6, 5.0, 1.0, 590), None);
 }
+
+/// Exhaustively compare every pattern of passing and failing quadratures
+/// through fourteen candidates, including nonmonotone errors and short
+/// confirmation windows at the probe. No skipped candidate can be valid.
+#[test]
+fn confirmation_search_is_exact_and_never_resamples() {
+    for probe in 0..=14 {
+        for mask in 0..(1usize << probe) {
+            let passes = |j| (mask & (1usize << j)) != 0;
+            let reference = (0..probe)
+                .find(|&i| (i..probe.min(i + CONFIRMING_ORDERS + 1)).all(passes))
+                .unwrap_or(probe);
+            let mut visits = 0_usize;
+            let selected = first_confirmed_order(probe, |j| {
+                assert!(j < probe && visits & (1 << j) == 0);
+                visits |= 1 << j;
+                passes(j)
+            });
+            assert_eq!(selected, reference, "probe={probe} mask={mask:b}");
+            assert!(visits >> probe.min(reference + CONFIRMING_ORDERS + 1) == 0);
+        }
+    }
+    let mut calls = 0;
+    let selected = first_confirmed_order(16, |_| {
+        calls += 1;
+        false
+    });
+    assert_eq!(selected, 16);
+    assert_eq!(calls, 4);
+}

@@ -1,9 +1,9 @@
-//! Restricted kinetic-energy-density meta-GGA grid integration.
+//! Restricted and unrestricted kinetic-energy-density meta-GGA integration.
 //!
-//! This module intentionally leaves the established GGA integrator untouched.
-//! It reuses the same AO-gradient evaluator, batch screening, deterministic
-//! Rayon reduction, and memory-bounded cache policy while adding tau and its
-//! separate symmetric derivative-AO potential matrix.
+//! Each grid task forms its density, evaluates the functional, and contracts
+//! the derivative with the AO values and gradients before releasing its
+//! pointwise storage. The energy, electron count and symmetric potential
+//! are reduced in the original order, independent of the worker count.
 
 use std::time::Instant;
 
@@ -17,7 +17,8 @@ use crate::numeric::blas_threads::SingleThreadedBlas;
 use crate::numeric::linalg::{Backend, LinAlg};
 use crate::numeric::memory::{array_bytes, MemoryBudget};
 
-use super::ao_grid::{AoValuesAndGradient, PreparedAoBasis};
+use super::ao_grid::PreparedAoBasis;
+use super::gga_xc_integrator::ScreenedAoBatch;
 use super::functionals::{MggaFunctional, MggaOutput};
 use super::molecular_grid::MolecularGrid;
 use super::xc_integrator::{SpinXcIntegrationResult, XcIntegrationResult, XcIntegrationTimings};
@@ -34,55 +35,6 @@ const AO_SCREENING_THRESHOLD: f64 = 1.0e-14;
 // descriptor products and the three tau-potential products. Quadrature and
 // the derivative-aware AO screening threshold are unchanged.
 const PREFERRED_BATCH_POINTS: usize = 128;
-
-#[derive(Clone, Debug)]
-struct ScreenedAoBatch {
-    active: Vec<u32>,
-    values: Array2<f64>,
-    gradient: [Array2<f64>; 3],
-}
-
-impl ScreenedAoBatch {
-    fn from_complete(complete: &AoValuesAndGradient, threshold: f64) -> Self {
-        let (number_of_aos, point_count) = complete.values.dim();
-        let mut active = Vec::new();
-        for ao_index in 0..number_of_aos {
-            if (0..point_count).any(|point| {
-                complete.values[(ao_index, point)].abs() > threshold
-                    || complete.gradient[0][(ao_index, point)].abs() > threshold
-                    || complete.gradient[1][(ao_index, point)].abs() > threshold
-                    || complete.gradient[2][(ao_index, point)].abs() > threshold
-            }) {
-                active.push(ao_index as u32);
-            }
-        }
-        let retained = active.len();
-        let mut values = Array2::zeros((retained, point_count));
-        let mut gradient = std::array::from_fn(|_| Array2::zeros((retained, point_count)));
-        for (row, &global) in active.iter().enumerate() {
-            let global = global as usize;
-            for point in 0..point_count {
-                values[(row, point)] = complete.values[(global, point)];
-                for axis in 0..3 {
-                    gradient[axis][(row, point)] = complete.gradient[axis][(global, point)];
-                }
-            }
-        }
-        Self {
-            active,
-            values,
-            gradient,
-        }
-    }
-
-    fn retained_ao_count(&self) -> usize {
-        self.active.len()
-    }
-
-    fn point_count(&self) -> usize {
-        self.values.ncols()
-    }
-}
 
 struct DensityBatch {
     rho: Vec<f64>,
@@ -221,13 +173,32 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
             .checked_mul(batch_size)
             .and_then(|value| value.checked_add(fixed_scratch))
             .context("DFT meta-GGA per-batch scratch size overflow")?;
+        let ao_start = Instant::now();
+        let grid = grid.spatially_ordered(batch_size);
+        // A dense estimate can forbid caching even when most shells are
+        // spatially absent. Recheck the ordered batches with the same
+        // conservative support bound as the evaluator. Preserve the half-
+        // budget cap and room for every active worker, without a trial
+        // allocation or changing how points are grouped.
+        let cache_bytes = if cache_allowed {
+            Some(shared_bytes)
+        } else {
+            let allowance = (budget.max_bytes() / 2)
+                .min(budget.remaining_after(scratch_per_batch.saturating_mul(active_workers)));
+            basis.xc_cache_bytes(&grid, batch_size, AO_SCREENING_THRESHOLD, allowance)
+        };
+        let shared_bytes = cache_bytes.unwrap_or(0);
+        // A completed batch holds a screened square matrix (two for UKS).
+        // Even a generous memory budget need not keep one for every grid
+        // batch until the end of the SCF step. Retain up to 16 batches per
+        // worker to allow load balancing and merge successive waves in the
+        // original order. This ceiling never increases the budgeted size.
         let batches_per_wave = (budget.remaining_after(shared_bytes) / scratch_per_batch.max(1))
+            .min(16 * active_workers.max(1))
             .max(active_workers.max(1))
             .min(batch_count.max(1));
 
-        let ao_start = Instant::now();
-        let grid = grid.spatially_ordered(batch_size);
-        let ao_storage = if cache_allowed {
+        let ao_storage = if cache_bytes.is_some() {
             let ranges = (0..grid.len())
                 .step_by(batch_size)
                 .map(|start| (start, (start + batch_size).min(grid.len())))
@@ -238,8 +209,9 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
                     .map(|&(start, end)| CachedAoGradientBatch {
                         start,
                         end,
-                        values: ScreenedAoBatch::from_complete(
-                            &basis.evaluate_batch_with_gradient(grid.batch(start..end)),
+                        values: ScreenedAoBatch::evaluate(
+                            &basis,
+                            grid.batch(start..end),
                             AO_SCREENING_THRESHOLD,
                         ),
                     })
@@ -428,10 +400,9 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
                     let ao_blocks = wave
                         .par_iter()
                         .map(|&(start, end)| {
-                            ScreenedAoBatch::from_complete(
-                                &self
-                                    .basis
-                                    .evaluate_batch_with_gradient(self.grid.batch(start..end)),
+                            ScreenedAoBatch::evaluate(
+                                &self.basis,
+                                self.grid.batch(start..end),
                                 AO_SCREENING_THRESHOLD,
                             )
                         })
@@ -455,6 +426,9 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
     }
 
     #[allow(clippy::too_many_arguments)]
+    /// One memory-bounded group of UKS batches in grid order. The
+    /// separate alpha and beta AO potentials are in Hartree and use
+    /// one electron per occupied spin orbital.
     fn integrate_unrestricted_wave<'a, I>(
         &self,
         alpha_density: &Array2<f64>,
@@ -472,61 +446,43 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
             .collect::<Vec<_>>();
         let ao_blocks = ranges_and_ao.map(|(_, ao)| ao).collect::<Vec<_>>();
 
-        let density_start = Instant::now();
-        let density_batches = ranges
+        // Consume both spin descriptors immediately. The spin potentials
+        // depend on both densities through sigma_ab, so a worker owns the
+        // two matrices together. Only the matrices and integrated scalars
+        // survive the task, with no wave of pointwise intermediates.
+        let start_xc = Instant::now();
+        let partials = ranges
             .par_iter()
             .zip(ao_blocks.par_iter())
-            .map(|(&(start, end), ao)| {
-                self.evaluate_spin_density(
+            .map(|(&(start, end), ao)| -> Result<_> {
+                let rho = self.evaluate_spin_density(
                     alpha_density,
                     beta_density,
                     orbital_factorization,
                     start,
                     end,
                     ao,
-                )
+                )?;
+                let xc = self.evaluate_spin_functional(start, &rho)?;
+                let matrices = self.evaluate_spin_factorized_matrix(start, ao, &rho, &xc)?;
+                Ok((rho.integrated_alpha_electrons, rho.integrated_beta_electrons,
+                    xc.xc_energy, matrices))
             })
             .collect::<Result<Vec<_>>>()?;
-        for batch in &density_batches {
-            result.integrated_alpha_electrons += batch.integrated_alpha_electrons;
-            result.integrated_beta_electrons += batch.integrated_beta_electrons;
+        let mut matrices = Vec::with_capacity(partials.len());
+        for (na, nb, energy, contribution) in partials {
+            result.integrated_alpha_electrons += na;
+            result.integrated_beta_electrons += nb;
+            result.xc_energy += energy;
+            matrices.push(contribution);
         }
-        result.timings.density_seconds += density_start.elapsed().as_secs_f64();
-
-        let functional_start = Instant::now();
-        let functional_batches = ranges
-            .par_iter()
-            .zip(density_batches.par_iter())
-            .map(|(&(start, _), descriptors)| self.evaluate_spin_functional(start, descriptors))
-            .collect::<Result<Vec<_>>>()?;
-        for batch in &functional_batches {
-            result.xc_energy += batch.xc_energy;
-        }
-        result.timings.functional_seconds += functional_start.elapsed().as_secs_f64();
-
-        let matrix_start = Instant::now();
-        let matrix_partials = ranges
-            .par_iter()
-            .zip(ao_blocks.par_iter())
-            .zip(
-                density_batches
-                    .par_iter()
-                    .zip(functional_batches.par_iter()),
-            )
-            .map(|((&(start, _), ao), (descriptors, functional))| {
-                self.evaluate_spin_factorized_matrix(start, ao, descriptors, functional)
-            })
-            .collect::<Result<Vec<_>>>()?;
         scatter_spin_partials(
-            &matrix_partials,
+            &matrices,
             &ao_blocks,
             &mut result.alpha_xc_matrix,
             &mut result.beta_xc_matrix,
         );
-        // The exact descriptor factorization includes both semilocal and tau
-        // terms. Account the complete contraction and scatter as XC matrix
-        // construction, matching the restricted meta-GGA path.
-        result.timings.xc_matrix_seconds += matrix_start.elapsed().as_secs_f64();
+        result.timings.fused_xc_seconds += start_xc.elapsed().as_secs_f64();
         Ok(())
     }
 
@@ -558,7 +514,7 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
                     let ranges_and_ao = wave
                         .iter()
                         .map(|batch| ((batch.start, batch.end), &batch.values));
-                    self.integrate_wave_phases(
+                    self.integrate_restricted_wave(
                         density,
                         orbital_factorization,
                         ranges_and_ao,
@@ -576,16 +532,15 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
                     let ao_blocks = wave
                         .par_iter()
                         .map(|&(start, end)| {
-                            ScreenedAoBatch::from_complete(
-                                &self
-                                    .basis
-                                    .evaluate_batch_with_gradient(self.grid.batch(start..end)),
+                            ScreenedAoBatch::evaluate(
+                                &self.basis,
+                                self.grid.batch(start..end),
                                 AO_SCREENING_THRESHOLD,
                             )
                         })
                         .collect::<Vec<_>>();
                     result.timings.ao_evaluation_seconds += ao_start.elapsed().as_secs_f64();
-                    self.integrate_wave_phases(
+                    self.integrate_restricted_wave(
                         density,
                         orbital_factorization,
                         wave.iter().copied().zip(ao_blocks.iter()),
@@ -600,7 +555,10 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
         Ok(result)
     }
 
-    fn integrate_wave_phases<'a, I>(
+    /// One memory-bounded group of RKS batches in grid order. Contract
+    /// the spin-summed density and tau convention of the restricted
+    /// functional to its Hartree energy and AO potential.
+    fn integrate_restricted_wave<'a, I>(
         &self,
         density: &Array2<f64>,
         orbital_factorization: Option<(&Array2<f64>, usize)>,
@@ -616,47 +574,29 @@ impl<F: MggaFunctional> PreparedMggaXcIntegrator<F> {
             .collect::<Vec<_>>();
         let ao_blocks = ranges_and_ao.map(|(_, ao)| ao).collect::<Vec<_>>();
 
-        let density_start = Instant::now();
-        let density_batches = ranges
+        // Contract on the worker that just formed rho, grad rho and tau.
+        // Once the lower triangle is formed the pointwise intermediates
+        // are dead. Indexed collection and ordered scatter preserve the
+        // original floating-point sums, including across wave boundaries.
+        let start_xc = Instant::now();
+        let partials = ranges
             .par_iter()
             .zip(ao_blocks.par_iter())
-            .map(|(&(start, end), ao)| {
-                self.evaluate_density(density, orbital_factorization, start, end, ao)
+            .map(|(&(start, end), ao)| -> Result<_> {
+                let rho = self.evaluate_density(density, orbital_factorization, start, end, ao)?;
+                let xc = self.evaluate_functional(start, &rho)?;
+                let matrix = self.evaluate_factorized_matrix(start, ao, &rho, &xc)?;
+                Ok((rho.integrated_electron_count, xc.xc_energy, matrix))
             })
             .collect::<Result<Vec<_>>>()?;
-        for batch in &density_batches {
-            result.integrated_electron_count += batch.integrated_electron_count;
+        let mut matrices = Vec::with_capacity(partials.len());
+        for (electrons, energy, contribution) in partials {
+            result.integrated_electron_count += electrons;
+            result.xc_energy += energy;
+            matrices.push(contribution);
         }
-        result.timings.density_seconds += density_start.elapsed().as_secs_f64();
-
-        let functional_start = Instant::now();
-        let functional_batches = ranges
-            .par_iter()
-            .zip(density_batches.par_iter())
-            .map(|(&(start, _), descriptors)| self.evaluate_functional(start, descriptors))
-            .collect::<Result<Vec<_>>>()?;
-        for batch in &functional_batches {
-            result.xc_energy += batch.xc_energy;
-        }
-        result.timings.functional_seconds += functional_start.elapsed().as_secs_f64();
-
-        let matrix_start = Instant::now();
-        let semilocal_partials = ranges
-            .par_iter()
-            .zip(ao_blocks.par_iter())
-            .zip(
-                density_batches
-                    .par_iter()
-                    .zip(functional_batches.par_iter()),
-            )
-            .map(|((&(start, _), ao), (descriptors, functional))| {
-                self.evaluate_factorized_matrix(start, ao, descriptors, functional)
-            })
-            .collect::<Result<Vec<_>>>()?;
-        scatter_screened_lower_partials(&semilocal_partials, &ao_blocks, &mut result.xc_matrix);
-        // This contraction includes both semilocal and tau terms. Its full
-        // elapsed time, including scattering, belongs to XC construction.
-        result.timings.xc_matrix_seconds += matrix_start.elapsed().as_secs_f64();
+        scatter_screened_lower_partials(&matrices, &ao_blocks, &mut result.xc_matrix);
+        result.timings.fused_xc_seconds += start_xc.elapsed().as_secs_f64();
         Ok(())
     }
 

@@ -12,6 +12,7 @@ mod hessian_df;
 mod hessian_p;
 mod hessian_s;
 mod screening;
+mod xc_batches;
 mod third;
 pub(crate) use third::{hessian_slot, third_slot, AoSpatialDerivatives};
 

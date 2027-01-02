@@ -2,7 +2,7 @@
 use super::{cartesian_to_spherical_transform, PreparedAoShell, RhfBasisRepresentation};
 
 /// Below the batch AO threshold, including normalization and spherical mixing.
-const DERIVATIVE_BOUND: f64 = 1e-18;
+pub(super) const DERIVATIVE_BOUND: f64 = 1e-18;
 
 pub(super) fn derivative_support_squared(
     shell: &PreparedAoShell,

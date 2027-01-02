@@ -105,6 +105,23 @@ pub(super) struct ScreenedAoBatch {
 }
 
 impl ScreenedAoBatch {
+    /// Build the same AO-by-point matrices as the full evaluator followed
+    /// by screening. The first map skips shells below a conservative
+    /// value-and-derivative bound. The second keeps the user threshold
+    /// and maps each surviving row back into the original AO basis.
+    pub(super) fn evaluate(
+        basis: &PreparedAoBasis,
+        batch: super::molecular_grid::MolecularGridBatch<'_>,
+        threshold: f64,
+    ) -> Self {
+        let (rows, candidates) = basis.xc_gradient_candidates(batch, threshold);
+        let mut result = Self::from_complete(&candidates, threshold);
+        for i in &mut result.active {
+            *i = rows[*i as usize] as u32;
+        }
+        result
+    }
+
     /// Discards basis functions that are negligible across a whole batch.
     pub(super) fn from_complete(complete: &AoValuesAndGradient, threshold: f64) -> Self {
         let (number_of_aos, point_count) = complete.values.dim();
@@ -143,7 +160,7 @@ impl ScreenedAoBatch {
     }
 
     /// Number of grid points in this batch.
-    fn point_count(&self) -> usize {
+    pub(super) fn point_count(&self) -> usize {
         self.values.ncols()
     }
 }
@@ -432,6 +449,37 @@ impl<F: GgaFunctional> PreparedGgaXcIntegrator<F> {
             bail!("DFT memory budget cannot hold one GGA XC integration point");
         }
 
+        let batch_count = (grid.len() + batch_size - 1) / batch_size;
+        let scratch_per_batch = bytes_per_point
+            .checked_mul(batch_size)
+            .and_then(|value| value.checked_add(fixed_scratch))
+            .context("DFT GGA per-batch scratch size overflow")?;
+        let ao_start = Instant::now();
+        // Radial-shell order gives diffuse batches unnecessarily broad AO
+        // masks. Group nearby points before preparing the reusable cache,
+        // with leaves aligned to the actual memory-bounded SCF batches.
+        // Move owners and base weights together with the points so the
+        // gradient receives exactly the SCF grid and its full response data.
+        // Charge this one-time permutation to AO-grid preparation, including
+        // the on-demand path, rather than omitting it from stage timings.
+        let grid = if unrestricted {
+            grid.spatially_ordered(batch_size)
+        } else {
+            grid
+        };
+        // A dense estimate can forbid caching even when most shells are
+        // spatially absent. Recheck the ordered batches with the same
+        // conservative support bound as the evaluator. Preserve the half-
+        // budget cap and room for every active worker, without a trial
+        // allocation or changing how points are grouped.
+        let cache_bytes = if cache_allowed {
+            Some(shared_bytes)
+        } else {
+            let allowance = (budget.max_bytes() / 2)
+                .min(budget.remaining_after(scratch_per_batch.saturating_mul(active_workers)));
+            basis.xc_cache_bytes(&grid, batch_size, ao_screening_threshold(), allowance)
+        };
+        let shared_bytes = cache_bytes.unwrap_or(0);
         // How many batches may be in flight at once.
         //
         // Sizing this to the worker count alone would be a mistake once AO
@@ -446,29 +494,11 @@ impl<F: GgaFunctional> PreparedGgaXcIntegrator<F> {
         // batch immediately picks up another rather than idling at a barrier.
         // The count is still bounded by the memory budget, which is what the
         // waves were there to enforce in the first place.
-        let batch_count = (grid.len() + batch_size - 1) / batch_size;
-        let scratch_per_batch = bytes_per_point
-            .checked_mul(batch_size)
-            .and_then(|value| value.checked_add(fixed_scratch))
-            .context("DFT GGA per-batch scratch size overflow")?;
         let batches_per_wave = (budget.remaining_after(shared_bytes) / scratch_per_batch.max(1))
             .max(active_workers.max(1))
             .min(batch_count.max(1));
 
-        let ao_start = Instant::now();
-        // Radial-shell order gives diffuse batches unnecessarily broad AO
-        // masks. Group nearby points before preparing the reusable cache,
-        // with leaves aligned to the actual memory-bounded SCF batches.
-        // Move owners and base weights together with the points so the
-        // gradient receives exactly the SCF grid and its full response data.
-        // Charge this one-time permutation to AO-grid preparation, including
-        // the on-demand path, rather than omitting it from stage timings.
-        let grid = if unrestricted {
-            grid.spatially_ordered(batch_size)
-        } else {
-            grid
-        };
-        let ao_storage = if cache_allowed {
+        let ao_storage = if cache_bytes.is_some() {
             let ranges = (0..grid.len())
                 .step_by(batch_size)
                 .map(|start| (start, (start + batch_size).min(grid.len())))
@@ -483,8 +513,9 @@ impl<F: GgaFunctional> PreparedGgaXcIntegrator<F> {
                 .map(|&(start, end)| CachedAoGradientBatch {
                     start,
                     end,
-                    values: ScreenedAoBatch::from_complete(
-                        &basis.evaluate_batch_with_gradient(grid.batch(start..end)),
+                    values: ScreenedAoBatch::evaluate(
+                        &basis,
+                        grid.batch(start..end),
                         ao_screening_threshold(),
                     ),
                 })
@@ -736,10 +767,9 @@ impl<F: GgaFunctional> PreparedGgaXcIntegrator<F> {
                     let ao_blocks = wave
                         .par_iter()
                         .map(|&(start, end)| {
-                            ScreenedAoBatch::from_complete(
-                                &self
-                                    .basis
-                                    .evaluate_batch_with_gradient(self.grid.batch(start..end)),
+                            ScreenedAoBatch::evaluate(
+                                &self.basis,
+                                self.grid.batch(start..end),
                                 AO_SCREENING_THRESHOLD,
                             )
                         })
@@ -1011,10 +1041,9 @@ impl<F: GgaFunctional> PreparedGgaXcIntegrator<F> {
         let ao_blocks = wave
             .par_iter()
             .map(|&(start, end)| {
-                ScreenedAoBatch::from_complete(
-                    &self
-                        .basis
-                        .evaluate_batch_with_gradient(self.grid.batch(start..end)),
+                ScreenedAoBatch::evaluate(
+                    &self.basis,
+                    self.grid.batch(start..end),
                     AO_SCREENING_THRESHOLD,
                 )
             })
