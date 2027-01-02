@@ -1,0 +1,71 @@
+"""Psi4: one SCF, then either one analytical gradient, correlation or five coupled TDDFT roots."""
+import time,os,json
+start=time.perf_counter()
+import psi4
+from pathlib import Path
+from psi4.driver.procrouting.response.scf_response import tdscf_excitations
+import numpy as np
+nthreads=@@threads@@
+key='@@key@@'
+case=key.removeprefix('td')
+td=case!=key
+dft=case.startswith(('pbe0','wb97x'))
+fitted=case.endswith('jk')
+corr=case in ('mp2','rimp2','ricct')
+assert not corr or not fitted
+method=case.removesuffix('jk') if dft else 'scf'
+psi4.core.set_output_file('psi4.out',False)
+psi4.set_num_threads(nthreads)
+psi4.set_memory(16384*1024**2)
+xyz=Path('mol.xyz').read_text().splitlines()[2:]
+mol=psi4.geometry("0 1\n"+'\n'.join(xyz)+"\nunits angstrom\nsymmetry c1\nno_reorient\nno_com\n")
+opts={'basis':'cc-pvdz','puream':True,'reference':'rks' if dft else 'rhf',
+      'scf_type':'DF' if fitted else 'PK','guess':'sad',
+      'scf__e_convergence':1e-10,'scf__d_convergence':1e-8,'scf__maxiter':150,
+      'freeze_core':corr,'ints_tolerance':1e-12,'scf__print':2,'scf__df_scf_guess':False}
+if fitted:opts['df_basis_scf']='def2-universal-jkfit'
+if dft:
+    opts.update({'dft_radial_points':@@radial@@,'dft_spherical_points':@@angular@@,'dft_radial_scheme':'treutler',
+                 'dft_pruning_scheme':'flat','dft_nuclear_scheme':'becke'})
+if td:opts.update({'save_jk':True})
+if case=='mp2':opts.update({'mp2_type':'conv'})
+if case=='rimp2':opts.update({'mp2_type':'df','df_basis_mp2':'cc-pvdz-ri'})
+if case=='ricct':
+    opts.update({'cc_type':'df','df_basis_scf':'def2-universal-jkfit','df_basis_cc':'cc-pvdz-ri',
+                 'dfocc__e_convergence':1e-8,'dfocc__r_convergence':1e-7})
+psi4.set_options(opts)
+data=dict(software='Psi4',version=psi4.__version__,key=key,input_options=opts,threads=psi4.core.get_num_threads())
+def save():
+    Path('quantities.json').write_text(json.dumps(data,indent=2,allow_nan=False)+'\n')
+    psi4.core.flush_outfile()
+psi4.core.timer_on('benchmark: reference')
+t=time.perf_counter()
+energy,w=psi4.energy(method,molecule=mol,return_wfn=True)
+scf=time.perf_counter()-t
+psi4.core.timer_off('benchmark: reference')
+jk=w.jk()
+data.update(energy=energy,reference=energy,scf_s=scf,nao=w.basisset().nbf(),occ=w.nalpha(),active_frozen=int(w.nfrzc()),
+            scf_type=psi4.core.get_global_option('SCF_TYPE'), scf_iter=int(w.variable('SCF ITERATIONS')) if w.has_variable('SCF ITERATIONS') else None)
+if jk is not None:data.update(builder=jk.name())
+assert ('DF' in data['scf_type'])==fitted
+save()
+if td:
+    t=time.perf_counter()
+    roots=tdscf_excitations(w,states=5,triplets='NONE',tda=False,r_convergence=1.e-6,maxiter=150,verbose=2)
+    data['td_s']=time.perf_counter()-t
+    data['td_eV']=[float(x['EXCITATION ENERGY'])*27.211386245988 for x in roots]
+    data['td_f']=[float(x['OSCILLATOR STRENGTH (LEN)']) for x in roots]
+elif corr:
+    po='ccsd(t)' if case=='ricct' else 'mp2'
+    t=time.perf_counter()
+    total,wc=psi4.energy(po,molecule=mol,ref_wfn=w,return_wfn=True)
+    data.update(post_s=time.perf_counter()-t,energy=total,correlation=total-energy,post_frozen=int(wc.nfrzc()),post_impl=wc.name())
+    data['extra']={k:float(v) for k,v in wc.scalar_variables().items() if any(x in k for x in ('CCSD','MP2','(T)'))}
+elif dft:
+    t=time.perf_counter()
+    gradient=psi4.gradient(method,molecule=mol,ref_wfn=w,dertype=1)
+    data.update(gradient_s=time.perf_counter()-t,gradient=gradient.to_array().tolist())
+data['driver_s']=time.perf_counter()-start
+data['done']=True
+save()
+psi4.core.clean()

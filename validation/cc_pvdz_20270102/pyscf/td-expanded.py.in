@@ -1,0 +1,130 @@
+"""Independent PySCF energies and gradients with elapsed wall-time counters.
+
+The scoped counters only wrap the ordinary PySCF calls. get_veff includes J/K and
+XC. ERIs may be built inside J/K. Timers overlap by design and are never added.
+"""
+import time,os,json,functools
+start=time.perf_counter()
+import numpy as np
+from pathlib import Path
+import pyscf
+from pyscf import gto,scf,dft,mp,cc,tdscf,lib,df
+from pyscf.mp import dfmp2
+from pyscf.cc import dfccsd
+nthreads=@@threads@@
+key='@@key@@'
+case=key.removeprefix('td')
+td=case!=key
+dftcase=case.startswith(('pbe0','wb97x'))
+fitted=case.endswith('jk')
+corr=case in ('mp2','rimp2','ricct')
+lib.num_threads(nthreads)
+atoms=Path('mol.xyz').read_text().splitlines()[2:]
+mol=gto.M(atom='\n'.join(atoms),basis='cc-pvdz',cart=False,unit='Angstrom',symmetry=False,spin=0,charge=0,verbose=5,max_memory=16384)
+mf=dft.RKS(mol) if dftcase else scf.RHF(mol)
+if dftcase:
+    mf.xc=case.removesuffix('jk')
+    mf.grids.atom_grid=(@@radial@@,@@angular@@)
+    mf.grids.radi_method=dft.radi.treutler
+    mf.grids.radii_adjust=dft.radi.becke_atomic_radii_adjust
+    mf.grids.atomic_radii=dft.radi.BRAGG_RADII
+    mf.grids.becke_scheme=dft.gen_grid.original_becke
+    mf.grids.prune=None
+    mf.small_rho_cutoff=0
+if fitted:mf=mf.density_fit(auxbasis='def2-universal-jkfit')
+assert bool(getattr(mf,'with_df',None))==fitted
+assert not (corr and fitted)
+mf.init_guess='atom'
+mf.conv_tol=1.e-10
+mf.conv_tol_grad=1.e-8
+mf.max_cycle=150
+mf.chkfile=None
+nf=sum(sym.split()[0] in ('C','N','O') for sym in atoms if sym.strip()) if corr else 0
+data=dict(software='PySCF',version=pyscf.__version__,key=key,threads=lib.num_threads(),builder=type(mf).__name__,
+          nao=mol.nao,occ=mol.nelectron//2,active_frozen=nf)
+stage='scf'
+timers={}
+def profile(obj,name,alias=None):
+    """Measure elapsed time spent in a named library routine for each job phase."""
+    original=getattr(obj,name)
+    @functools.wraps(original)
+    def measured(*a,**kw):
+        name2=alias or name
+        if name=='intor':
+            if a[0] is not mol:return original(*a,**kw)
+            op=a[1] if len(a)>1 else kw.get('intor','?')
+            name2='intor_'+op
+        t=time.perf_counter()
+        try:return original(*a,**kw)
+        finally:
+            elapsed=time.perf_counter()-t
+            which=timers.setdefault(stage,{}).setdefault(name2,{'calls':0,'seconds':0.})
+            which['seconds']+=elapsed
+            which['calls']+=1
+    setattr(obj,name,measured)
+for f in ('get_ovlp','get_hcore','get_init_guess','get_veff','get_jk','get_fock','eig'): profile(mf,f)
+profile(gto.Mole,'intor')
+if dftcase:profile(mf._numint,'nr_rks')
+if fitted:profile(df.df.DF,'build','df_build')
+def save():
+    Path('quantities.json').write_text(json.dumps(dict(data,timers=timers),indent=2,allow_nan=False)+'\n')
+t=time.perf_counter()
+reference=mf.kernel()
+data.update(scf_s=time.perf_counter()-t,energy=reference,reference=reference,scf_iter=mf.cycles,scf_converged=bool(mf.converged))
+if fitted:data.update(naux=mf.with_df.get_naoaux())
+if dftcase:data.update(grid_points=len(mf.grids.weights),rsh=list(map(float,mf._numint.rsh_and_hybrid_coeff(mf.xc))))
+save()
+assert mf.converged
+if td:
+    stage='td'
+    t=time.perf_counter()
+    resp=tdscf.TDDFT(mf)
+    resp.nstates=5
+    resp.singlet=True
+    resp.conv_tol=1.e-6
+    resp.max_cycle=150
+    resp.lindep=1.e-14
+    x,_=resp.kernel(x0=resp.get_init_guess(mf,nstates=10))
+    strengths=resp.oscillator_strength(gauge='length')
+    data.update(td_s=time.perf_counter()-t,td_eV=(x*27.211386245988).tolist(),td_f=strengths.tolist(),td_converged=[bool(value) for value in resp.converged])
+    save()
+    assert len(x)==5 and all(resp.converged)
+elif corr:
+    stage='post'
+    t=time.perf_counter()
+    if case=='mp2':
+        post=mp.MP2(mf,frozen=nf)
+        assert not getattr(post,'with_df',None)
+    elif case=='rimp2':
+        post=dfmp2.DFMP2(mf,frozen=nf)
+        post.with_df.auxbasis='cc-pvdz-ri'
+    else:
+        post=dfccsd.RCCSD(mf,frozen=nf)
+        post.with_df.auxbasis='cc-pvdz-ri'
+        post.conv_tol=1.e-8
+        post.conv_tol_normt=1e-7
+        post.max_cycle=100
+    assert post.nocc==mol.nelectron//2-nf
+    if case=='ricct':
+        eris=post.ao2mo()
+        post.kernel(eris=eris)
+        data.update(ccsd=post.e_tot,cc_converged=bool(post.converged))
+        assert post.converged
+        ttrip=time.perf_counter()
+        triples=post.ccsd_t(eris=eris)
+        data.update(triples=triples,triples_s=time.perf_counter()-ttrip)
+        total=post.e_tot+triples
+    else:
+        post.kernel(with_t2=False)
+        total=post.e_tot
+    data.update(post_s=time.perf_counter()-t,energy=total,correlation=total-reference,post_impl=type(post).__name__,post_frozen=nf)
+elif dftcase:
+    stage='gradient'
+    t=time.perf_counter()
+    gd=mf.nuc_grad_method()
+    gd.grid_response=True
+    if fitted:gd.auxbasis_response=True
+    grad=gd.kernel()
+    data.update(gradient_s=time.perf_counter()-t,gradient=grad.tolist())
+data.update(driver_s=time.perf_counter()-start,done=True)
+save()

@@ -17,6 +17,7 @@ revision assisted by artificial intelligence (AI) has made it faster and more
 stable, while adding further correlation methods and support for open-shell
 systems.
 
+**[Validation and speed tests](docs/benchmarks/README.md)**
 
 **Author:** Peter Szabo
 

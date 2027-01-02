@@ -1,0 +1,20 @@
+# Closed-shell cc-pVDZ benchmark. No orbitals are read from disk.
+nproc = 8
+memory = 26702
+
+method = HF-RIJK MP2
+basis = cc-pVDZ
+todo = Gradient
+
+charge = 0
+multi = 1
+xyzfile = mol.xyz
+
+verbosity = 1
+
+@scf
+  jk_basis = def2-universal-jkfit
+  max_iterations = 150
+  energy_threshold = 1e-10
+  density_threshold = 1e-8
+end

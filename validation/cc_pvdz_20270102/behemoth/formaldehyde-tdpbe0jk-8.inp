@@ -1,0 +1,35 @@
+# Closed-shell cc-pVDZ benchmark. No orbitals are read from disk.
+nproc = 8
+memory = 16384
+
+method = RKS PBE0 TDDFT RIJK
+basis = cc-pVDZ
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = mol.xyz
+
+verbosity = 1
+
+@scf
+  jk_basis = def2-universal-jkfit
+  max_iterations = 150
+  energy_threshold = 1e-10
+  density_threshold = 1e-8
+end
+
+@grid
+  radial_points = 75
+  angular_points = 302
+  pruning = none
+end
+
+@tddft
+  roots = 5
+  spin = singlet
+  solver = davidson
+  integrals = fitted
+  tolerance = 1e-6
+  maxiter = 150
+end

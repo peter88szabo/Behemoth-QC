@@ -1,0 +1,5 @@
+id,molecule,program,method,phase,wall_s,exit_status,stopped,SCF_cycles,ccsd_cycles,timeout_s,ccsd_Eh,rebuilt_ccsd_Eh,triples_Eh,total_Eh,peak_tree_rss_MiB,input_id
+phenylalanine-pyscf-ricct-8,phe,py,ricct,Initial launch,2030.2693237839849,-15,time budget,21,18,2030,-553.2466492886014,,,,8938.984375,phenylalanine-pyscf-ricct-8
+phenylalanine-pyscf-ricct-8-singles-doubles,phe,py,ricct,RHF and RI-CCSD,1247.4764814299997,0,,21,18,2030,-553.2466492885982,,,,8936.8203125,phenylalanine-pyscf-ricct-8-restarted
+phenylalanine-pyscf-ricct-8-triples,phe,py,ricct,Rebuild and (T),1867.1596997830202,0,,21,,2030,-553.2466492885982,-553.2466492885982,-0.06944813309953969,-553.3160974216977,5039.28125,phenylalanine-pyscf-ricct-8-restarted
+phenylalanine-psi4-ricct-8,phe,psi,ricct,Initial launch,2030.4401516859652,-15,time budget,13,14,2030,-553.24664930234235,,,,5115.88671875,phenylalanine-psi4-ricct-8

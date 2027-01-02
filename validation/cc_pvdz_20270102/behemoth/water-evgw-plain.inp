@@ -1,0 +1,38 @@
+# Static singlet and triplet BSE spectra for comparison with QuAcK.
+nproc = 4
+memory = 8000
+
+method = HF evGW BSE
+basis = cc-pVDZ
+todo = Energy
+
+charge = 0
+multi = 1
+xyzfile = mol.xyz
+
+@scf
+  max_iterations = 160
+  energy_threshold = 1e-12
+  density_threshold = 1e-10
+end
+
+@gw
+  frozen_core = false
+  screening_frozen_core = 0
+  frozen_virtual = 0
+  integrals = exact
+  screening = rpa
+  frontier_orbitals = 50
+  solver = newton
+  eta = 0
+  sc_iterations = 160
+  sc_threshold = 1e-8
+  sc_diis = 0
+  sc_satellite_weight = 0
+  regularization = none
+end
+
+@bse
+  spin = both
+  roots = 10
+end

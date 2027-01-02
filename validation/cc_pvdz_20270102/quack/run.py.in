@@ -1,0 +1,12 @@
+from pathlib import Path
+import os,shutil,subprocess,sys
+p=Path.cwd()
+q=Path(os.environ['QUACK_ROOT'])
+for d in ['input','int','mol','basis']: (p/d).mkdir()
+shutil.copyfile('mol.xyz','mol/test.xyz')
+for key in ('methods','options'):shutil.copyfile('job.'+key,'input/'+key)
+for key in ('hpc_flags','dft','geminal','mom_occupations.default'):
+    if (q/'input'/key).is_file():shutil.copyfile(q/'input'/key,p/'input'/key)
+args=[sys.executable,str(q/'PyDuck.py'),'--working_dir',str(p),'-x','test','-b',str(q/'basis/cc-pvdz'),'--no_cap']
+subprocess.run(args,check=True)
+if Path('input/molecule').exists():shutil.copyfile('input/molecule','quack-molecule.txt')

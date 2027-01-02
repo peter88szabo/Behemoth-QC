@@ -1,0 +1,136 @@
+"""PySCF RI-CCSD and perturbative triples in two launches.
+
+Run python job.py twice in one new directory. The first call creates
+ccsd.npz with RHF orbitals, CCSD amplitudes and the geometry digest.
+The second recomputes the correlation integrals and uses the same RHF
+orbitals and amplitudes in the standard PySCF (T) routine.
+
+
+The scoped counters only wrap the ordinary PySCF calls. get_veff includes J/K and
+XC. ERIs may be built inside J/K. Timers overlap by design and are never added.
+"""
+import time,os,json,functools
+start=time.perf_counter()
+import numpy as np
+from pathlib import Path
+import pyscf
+from pyscf import gto,scf,dft,mp,cc,tdscf,lib,df
+from pyscf.mp import dfmp2
+from pyscf.cc import dfccsd
+nthreads=@@threads@@
+key='@@key@@'
+case=key.removeprefix('td')
+td=case!=key
+dftcase=case.startswith(('pbe0','wb97x'))
+fitted=case.endswith('jk')
+corr=case in ('mp2','rimp2','ricct')
+lib.num_threads(nthreads)
+atoms=Path('mol.xyz').read_text().splitlines()[2:]
+mol=gto.M(atom='\n'.join(atoms),basis='cc-pvdz',cart=False,unit='Angstrom',symmetry=False,spin=0,charge=0,verbose=5,max_memory=16384)
+mf=dft.RKS(mol) if dftcase else scf.RHF(mol)
+if dftcase:
+    mf.xc=case.removesuffix('jk')
+    mf.grids.atom_grid=(@@radial@@,@@angular@@)
+    mf.grids.radi_method=dft.radi.treutler
+    mf.grids.radii_adjust=dft.radi.becke_atomic_radii_adjust
+    mf.grids.atomic_radii=dft.radi.BRAGG_RADII
+    mf.grids.becke_scheme=dft.gen_grid.original_becke
+    mf.grids.prune=None
+    mf.small_rho_cutoff=0
+if fitted:mf=mf.density_fit(auxbasis='def2-universal-jkfit')
+assert bool(getattr(mf,'with_df',None))==fitted
+assert not (corr and fitted)
+mf.init_guess='atom'
+mf.conv_tol=1.e-10
+mf.conv_tol_grad=1.e-8
+mf.max_cycle=150
+mf.chkfile=None
+nf=sum(sym.split()[0] in ('C','N','O') for sym in atoms if sym.strip()) if corr else 0
+data=dict(software='PySCF',version=pyscf.__version__,key=key,threads=lib.num_threads(),builder=type(mf).__name__,
+          nao=mol.nao,occ=mol.nelectron//2,active_frozen=nf)
+stage='scf'
+timers={}
+def profile(obj,name,alias=None):
+    """Measure elapsed time spent in a named library routine for each job phase."""
+    original=getattr(obj,name)
+    @functools.wraps(original)
+    def measured(*a,**kw):
+        name2=alias or name
+        if name=='intor':
+            if a[0] is not mol:return original(*a,**kw)
+            op=a[1] if len(a)>1 else kw.get('intor','?')
+            name2='intor_'+op
+        t=time.perf_counter()
+        try:return original(*a,**kw)
+        finally:
+            elapsed=time.perf_counter()-t
+            which=timers.setdefault(stage,{}).setdefault(name2,{'calls':0,'seconds':0.})
+            which['seconds']+=elapsed
+            which['calls']+=1
+    setattr(obj,name,measured)
+for f in ('get_ovlp','get_hcore','get_init_guess','get_veff','get_jk','get_fock','eig'): profile(mf,f)
+profile(gto.Mole,'intor')
+if dftcase:profile(mf._numint,'nr_rks')
+if fitted:profile(df.df.DF,'build','df_build')
+def save():
+    Path('quantities.json').write_text(json.dumps(dict(data,timers=timers),indent=2,allow_nan=False)+'\n')
+
+import hashlib
+digest=hashlib.sha256(Path('mol.xyz').read_bytes()).hexdigest()
+cache=Path('ccsd.npz')
+if not cache.exists():
+    t=time.perf_counter()
+    reference=mf.kernel()
+    data.update(scf_s=time.perf_counter()-t,energy=reference,reference=reference,
+                scf_iter=mf.cycles,scf_converged=bool(mf.converged))
+    save()
+    assert mf.converged
+    stage='post'
+    t=time.perf_counter()
+    post=dfccsd.RCCSD(mf,frozen=nf)
+    post.with_df.auxbasis='cc-pvdz-ri'
+    post.conv_tol=1.e-8
+    post.conv_tol_normt=1e-7
+    post.max_cycle=100
+    assert post.nocc==mol.nelectron//2-nf
+    eris=post.ao2mo()
+    post.kernel(eris=eris)
+    assert post.converged
+    data.update(ccsd=post.e_tot,cc_converged=bool(post.converged),
+                cc_elapsed_s=time.perf_counter()-t,post_impl=type(post).__name__,post_frozen=nf)
+    data['checkpoint_stage_s']=time.perf_counter()-start
+    save()
+    np.savez(cache,digest=digest,mo=mf.mo_coeff,occ=mf.mo_occ,eps=mf.mo_energy,
+             t1=post.t1,t2=post.t2,metrics=json.dumps(dict(data,timers=timers)))
+else:
+    stage='restart'
+    with np.load(cache,allow_pickle=False) as z:
+        assert str(z['digest'])==digest
+        stored=json.loads(str(z['metrics']))
+        for key_name in ['version','threads','nao','occ','active_frozen','key','builder']:
+            assert data[key_name]==stored[key_name],key_name
+        previous=stored.pop('timers')
+        timers.update(previous)
+        data.update(stored)
+        mf.mo_coeff=z['mo']
+        mf.mo_occ=z['occ']
+        mf.mo_energy=z['eps']
+        mf.e_tot=reference=data['reference']
+        mf.converged=True
+        post=dfccsd.RCCSD(mf,frozen=nf)
+        post.with_df.auxbasis='cc-pvdz-ri'
+        post.t1=z['t1']
+        post.t2=z['t2']
+    assert post.nocc==mol.nelectron//2-nf
+    t=time.perf_counter()
+    eris=post.ao2mo()
+    calculated=post.energy(post.t1,post.t2,eris)+reference
+    assert abs(calculated-data['ccsd'])<1e-9,(calculated,data['ccsd'])
+    data.update(rebuild_check_Eh=calculated,rebuild_s=time.perf_counter()-t)
+    ttrip=time.perf_counter()
+    triples=post.ccsd_t(t1=post.t1,t2=post.t2,eris=eris)
+    t_end=time.perf_counter()
+    total=data['ccsd']+triples
+    data.update(triples=triples,triples_s=t_end-ttrip,post_s=data['cc_elapsed_s']+t_end-t,
+                energy=total,correlation=total-reference,driver_s=data['checkpoint_stage_s']+t_end-start,done=True)
+    save()

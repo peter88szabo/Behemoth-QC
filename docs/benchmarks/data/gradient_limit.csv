@@ -1,0 +1,2 @@
+id,program,method,cores,molecule,iterations,scf_energy_Eh,SCF_s,stopped_at_s,stop,exit_code
+phenylalanine-behemoth-wb97x-8,bh,wb97x,8,phe,16,-554.6878140962,45.689,2030.943025755987,time budget,-15

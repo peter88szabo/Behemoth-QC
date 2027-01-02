@@ -1,0 +1,79 @@
+molecule,method,program,cores,stage,radial,angular,scheme,partition,pruning,points,id
+phe,pbe0,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-pbe0-8
+phe,pbe0,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,520952,phenylalanine-pyscf-pbe0-8
+phe,pbe0,psi,8,timed,75,302,Treutler,Becke,flat,475861,phenylalanine-psi4-pbe0-8
+phe,pbe0jk,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-pbe0jk-8
+phe,pbe0jk,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,520952,phenylalanine-pyscf-pbe0jk-8
+phe,pbe0jk,psi,8,timed,75,302,Treutler,Becke,flat,475861,phenylalanine-psi4-pbe0jk-8
+phe,wb97x,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-wb97x-8-sp
+phe,wb97x,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,520952,phenylalanine-pyscf-wb97x-8
+phe,wb97x,psi,8,timed,75,302,Treutler,Becke,flat,475861,phenylalanine-psi4-wb97x-8
+phe,wb97xjk,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-wb97xjk-8
+phe,wb97xjk,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,520952,phenylalanine-pyscf-wb97xjk-8
+phe,wb97xjk,psi,8,timed,75,302,Treutler,Becke,flat,475861,phenylalanine-psi4-wb97xjk-8
+phe,pbe0jk,bh,4,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-pbe0jk-4
+phe,pbe0jk,py,4,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,520952,phenylalanine-pyscf-pbe0jk-4
+phe,pbe0jk,psi,4,timed,75,302,Treutler,Becke,flat,475861,phenylalanine-psi4-pbe0jk-4
+phe,pbe0jk,bh,1,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-pbe0jk-1
+phe,pbe0jk,py,1,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,520952,phenylalanine-pyscf-pbe0jk-1
+phe,pbe0jk,psi,1,timed,75,302,Treutler,Becke,flat,475861,phenylalanine-psi4-pbe0jk-1
+oh,pbe0,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,338548,isoprene-oh-behemoth-pbe0-8
+oh,pbe0,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,339752,isoprene-oh-pyscf-pbe0-8
+oh,pbe0,psi,8,timed,75,302,Treutler,Becke,flat,316281,isoprene-oh-psi4-pbe0-8
+oh,pbe0jk,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,338548,isoprene-oh-behemoth-pbe0jk-8
+oh,pbe0jk,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,339752,isoprene-oh-pyscf-pbe0jk-8
+oh,pbe0jk,psi,8,timed,75,302,Treutler,Becke,flat,316281,isoprene-oh-psi4-pbe0jk-8
+ch2o,pbe0,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-pbe0-8
+ch2o,pbe0,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-pbe0-8
+ch2o,pbe0,psi,8,timed,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-pbe0-8
+ch2o,pbe0jk,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-pbe0jk-8
+ch2o,pbe0jk,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-pbe0jk-8
+ch2o,pbe0jk,psi,8,timed,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-pbe0jk-8
+ch2o,wb97x,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-wb97x-8
+ch2o,wb97x,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-wb97x-8
+ch2o,wb97x,psi,8,timed,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-wb97x-8
+ch2o,wb97xjk,bh,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-wb97xjk-8
+ch2o,wb97xjk,py,8,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-wb97xjk-8
+ch2o,wb97xjk,psi,8,timed,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-wb97xjk-8
+ch2o,pbe0jk,bh,4,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-pbe0jk-4
+ch2o,pbe0jk,py,4,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-pbe0jk-4
+ch2o,pbe0jk,psi,4,timed,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-pbe0jk-4
+ch2o,pbe0jk,bh,1,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-pbe0jk-1
+ch2o,pbe0jk,py,1,timed,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-pbe0jk-1
+ch2o,pbe0jk,psi,1,timed,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-pbe0jk-1
+ch2o,pbe0,bh,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,353234,formaldehyde-behemoth-pbe0-8-grid2
+ch2o,pbe0,py,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg",none,354000,formaldehyde-pyscf-pbe0-8-grid2
+ch2o,pbe0,psi,8,control,150,590,Treutler,Becke,flat,337255,formaldehyde-psi4-pbe0-8-grid2
+ch2o,wb97x,bh,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,353234,formaldehyde-behemoth-wb97x-8-grid2
+ch2o,wb97x,py,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg",none,354000,formaldehyde-pyscf-wb97x-8-grid2
+ch2o,wb97x,psi,8,control,150,590,Treutler,Becke,flat,337255,formaldehyde-psi4-wb97x-8-grid2
+ch2o,wb97xjk,bh,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,353234,formaldehyde-behemoth-wb97xjk-8-grid2
+ch2o,wb97xjk,py,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg",none,354000,formaldehyde-pyscf-wb97xjk-8-grid2
+ch2o,wb97xjk,psi,8,control,150,590,Treutler,Becke,flat,337255,formaldehyde-psi4-wb97xjk-8-grid2
+ch2o,wb97x,bh,8,control,200,974,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,777426,formaldehyde-behemoth-wb97x-8-grid3
+ch2o,wb97x,py,8,control,200,974,Treutler–Ahlrichs M4,"Becke, Bragg",none,779200,formaldehyde-pyscf-wb97x-8-grid3
+ch2o,wb97x,psi,8,control,200,974,Treutler,Becke,flat,737396,formaldehyde-psi4-wb97x-8-grid3
+ch2o,tdpbe0,bh,8,td,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-tdpbe0-8
+ch2o,tdpbe0,py,8,td,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-tdpbe0-8
+ch2o,tdpbe0,psi,8,td,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-tdpbe0-8
+ch2o,tdpbe0jk,bh,8,td,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-tdpbe0jk-8
+ch2o,tdpbe0jk,py,8,td,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-tdpbe0jk-8-seeds2
+ch2o,tdpbe0jk,psi,8,td,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-tdpbe0jk-8
+ch2o,tdwb97x,bh,8,td,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,90391,formaldehyde-behemoth-tdwb97x-8
+ch2o,tdwb97x,bh,8,td_control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,353234,formaldehyde-behemoth-tdwb97x-8-grid2
+ch2o,tdwb97x,py,8,td,75,302,Treutler–Ahlrichs M4,"Becke, Bragg",none,90600,formaldehyde-pyscf-tdwb97x-8
+ch2o,tdwb97x,py,8,td_control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg",none,354000,formaldehyde-pyscf-tdwb97x-8-grid2
+ch2o,tdwb97x,psi,8,td,75,302,Treutler,Becke,flat,86916,formaldehyde-psi4-tdwb97x-8
+ch2o,tdwb97x,psi,8,td_control,150,590,Treutler,Becke,flat,337255,formaldehyde-psi4-tdwb97x-8-grid2
+phe,pbe0jksp,bh,1,scaling,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-pbe0jksp-1
+phe,pbe0jksp,bh,4,scaling,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-pbe0jksp-4
+phe,pbe0jksp,bh,8,scaling,75,302,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,519096,phenylalanine-behemoth-pbe0jksp-8
+phe,pbe0,bh,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,2027688,phenylalanine-behemoth-pbe0-8-fine
+phe,pbe0,py,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg",none,2035504,phenylalanine-pyscf-pbe0-8-fine
+phe,pbe0,psi,8,control,150,590,Treutler,Becke,flat,1842691,phenylalanine-psi4-pbe0-8-fine
+phe,wb97xjk,bh,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,2027688,phenylalanine-behemoth-wb97xjk-8-fine
+phe,wb97xjk,py,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg",none,2035504,phenylalanine-pyscf-wb97xjk-8-fine
+phe,wb97xjk,psi,8,control,150,590,Treutler,Becke,flat,1842691,phenylalanine-psi4-wb97xjk-8-fine
+oh,pbe0,bh,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg–Slater",none,1322505,isoprene-oh-behemoth-pbe0-8-fine
+oh,pbe0,py,8,control,150,590,Treutler–Ahlrichs M4,"Becke, Bragg",none,1327504,isoprene-oh-pyscf-pbe0-8-fine
+oh,pbe0,psi,8,control,150,590,Treutler,Becke,flat,1224577,isoprene-oh-psi4-pbe0-8-fine

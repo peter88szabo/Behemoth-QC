@@ -1,0 +1,4 @@
+case,state,reason
+phenylalanine-behemoth-mp2jkg-1,skipped,"The same thread-independent 27,540.9 MiB test failed at 8 cores with 26,702 MiB specified (28 GB)."
+phenylalanine-behemoth-mp2jkg-4,skipped,"The same thread-independent 27,540.9 MiB test failed at 8 cores with 26,702 MiB specified (28 GB)."
+phenylalanine-behemoth-mp2jkg-8-cap28,failed,"behemoth: in-core PT2 derivative panels require at least 27540.9 MiB, exceeding the 24310 MiB limit"
