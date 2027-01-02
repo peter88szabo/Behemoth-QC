@@ -134,6 +134,36 @@ where
     })
 }
 
+/// Contract full packed three-centre and metric adjoints for a fitted
+/// gradient (Eh/bohr). Use the same ordered panel kernel as the SCF
+/// derivative, with the entire auxiliary space as one input panel. For
+/// spherical functions, transform the scalar adjoint to Cartesian form
+/// once per shell triple before taking the dot product with its jets.
+/// Thus we do not transform nine separate Cartesian derivative tensors.
+/// A screen can zero out an adjoint, but a vanishing *integral* never
+/// suppresses its derivative. No integral or coefficient cutoff is used.
+pub(crate) fn contract_ri_panel_derivatives(
+    molecule: &Molecule,
+    auxiliary_basis: &RiAuxiliaryBasis,
+    representation: RhfBasisRepresentation,
+    three_center_bar: &Array2<f64>,
+    metric_bar: &Array2<f64>,
+) -> Result<RiFittedDerivativeGradient> {
+    let metric =
+        contract_ri_metric_derivatives(molecule, auxiliary_basis, representation, metric_bar)?;
+    let three_center = contract_ri_three_center_derivative_panel(
+        molecule,
+        auxiliary_basis,
+        representation,
+        0..auxiliary_basis.shells().len(),
+        three_center_bar,
+    )?;
+    Ok(RiFittedDerivativeGradient {
+        three_center,
+        metric,
+    })
+}
+
 /// Contracts a packed-pair by auxiliary-function panel. Auxiliary shell bounds
 /// prevent revisiting other panels; AO off-diagonal weights belong in `bar`.
 pub(crate) fn contract_ri_three_center_derivative_panel(
@@ -813,6 +843,51 @@ fn reduce_gradients_in_task_order(
 mod rijk_regression_tests {
     use super::*;
     use crate::integrals::ri_three_center::build_ri_coulomb_integrals;
+
+    /// Compare separate metric and three-centre terms against differentiating
+    /// the integrals first. Distinct atoms, dissimilar angular momenta, zero
+    /// rows, nonsymmetric metric weights and a strided input are intentional.
+    #[test]
+    fn pt2_half_transformed_derivatives_match_unscreened_jets() {
+        let molecule = Molecule::new(
+            "3
+Asymmetric H2O
+O   0.06  0.10   0.13
+H  -0.75  0.01  -0.47
+H   0.80 -0.07  -0.44
+",
+        )
+        .basis("cc-pvdz");
+        for rep in [RhfBasisRepresentation::Cartesian, RhfBasisRepresentation::Spherical] {
+            let aux = RiAuxiliaryBasis::load_coulomb_exchange(
+                &molecule, "def2-universal-jkfit", rep,
+            ).unwrap();
+            let n = number_of_orbital_functions(&molecule, rep).unwrap();
+            let m = aux.number_of_functions();
+            let bar = Array2::from_shape_fn((m, n * (n + 1) / 2), |(p, k)| {
+                if k % 5 == 0 { 0. } else { ((p * 19 + k * 7) as f64).cos() * 0.021 }
+            }).reversed_axes();
+            let w = Array2::from_shape_fn((m, m), |(i, j)| {
+                ((11 * i + 17 * j + 5) as f64).sin() * 0.017
+            });
+            let expected = contract_ri_coulomb_derivatives(&molecule, &aux, rep, &bar, &w).unwrap();
+            for threads in [1, 4] {
+                let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
+                let actual = pool.install(|| {
+                    contract_ri_panel_derivatives(&molecule, &aux, rep, &bar, &w).unwrap()
+                });
+                for (a, b) in [
+                    (&actual.three_center, &expected.three_center),
+                    (&actual.metric, &expected.metric),
+                ] {
+                    assert_eq!(a.len(), 3);
+                    for (x, y) in a.iter().flatten().zip(b.iter().flatten()) {
+                        assert!((x - y).abs() < 1e-10, "{rep:?}, {threads} threads: {x} vs {y}");
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn rijk_same_atom_derivatives_cancel_but_coincident_atoms_do_not() {

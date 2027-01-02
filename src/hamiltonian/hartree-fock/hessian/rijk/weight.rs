@@ -501,7 +501,7 @@ impl<'a, const S: usize> DensityWeight<'a, S> {
                 }
             }
             let result =
-                crate::integrals::ri_three_center_gradient::contract_ri_coulomb_derivatives(
+                crate::integrals::ri_three_center_gradient::contract_ri_panel_derivatives(
                     mol,
                     ri.aux,
                     ri.aux.representation(),

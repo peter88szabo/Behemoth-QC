@@ -13,7 +13,7 @@ use crate::integrals::molecular_spherical_basis::MolecularSphericalBasis;
 use crate::integrals::one_electron_derivative_contraction::contract_one_electron_derivatives;
 use crate::integrals::ri_auxiliary_basis::RiAuxiliaryBasis;
 use crate::integrals::ri_three_center::build_ri_coulomb_integrals;
-use crate::integrals::ri_three_center_gradient::contract_ri_coulomb_derivatives;
+use crate::integrals::ri_three_center_gradient::contract_ri_panel_derivatives;
 use crate::molecule::Molecule;
 
 use super::gradient_intermediates::build_ri_gradient_intermediates;
@@ -162,7 +162,7 @@ pub fn closed_shell_frozen_core_ri_mp2_gradient(
     drop(metric);
     let fitted_adjoint_seconds = adjoint_start.elapsed().as_secs_f64();
     let fitted_start = Instant::now();
-    let fitted = contract_ri_coulomb_derivatives(
+    let fitted = contract_ri_panel_derivatives(
         molecule,
         &auxiliary_basis,
         reference.basis_representation,

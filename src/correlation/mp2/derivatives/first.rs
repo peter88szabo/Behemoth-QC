@@ -21,7 +21,7 @@ use crate::hamiltonian::hartree_fock::{
 };
 use crate::integrals::{
     molecular_spherical_basis::MolecularSphericalBasis, ri_auxiliary_basis::RiAuxiliaryBasis,
-    ri_three_center_gradient::contract_ri_coulomb_derivatives,
+    ri_three_center_gradient::contract_ri_panel_derivatives,
 };
 use crate::molecule::Molecule;
 use crate::numeric::memory::{packed_eri_bytes, MemoryBudget};
@@ -195,7 +195,7 @@ fn fitted(
     drop(b);
     let bar_b = x.reverse_columns(&z);
     timer.mark("RI orbital and AO pullback");
-    let force = contract_ri_coulomb_derivatives(mol, &aux, aux.representation(), &bar_b, &bar_v)?;
+    let force = contract_ri_panel_derivatives(mol, &aux, aux.representation(), &bar_b, &bar_v)?;
     timer.mark("RI explicit integral derivatives");
     for ((dest, three), metric) in gradient
         .iter_mut()
